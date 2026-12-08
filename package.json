@@ -1,0 +1,45 @@
+{
+  "name": "km-pdf-comparison",
+  "version": "1.0.0",
+  "description": "KM PDF Comparison - so sánh bản vẽ PDF giữa các phiên bản",
+  "main": "main.js",
+  "author": "Karma",
+  "license": "MIT",
+  "scripts": {
+    "prepare-vendor": "node scripts/copy-vendor.js",
+    "start": "npm run prepare-vendor && electron .",
+    "test": "node test/engine.test.js && node test/riot/run-all.js",
+    "dist": "npm run prepare-vendor && electron-builder --win portable --x64"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8",
+    "jspdf": "^2.5.1",
+    "pdfjs-dist": "3.11.174",
+    "pdf-lib": "^1.17.1"
+  },
+  "build": {
+    "appId": "com.karma.kmpdfcomparison",
+    "productName": "KM PDF Comparison",
+    "directories": {
+      "output": "dist"
+    },
+    "asar": false,
+    "files": [
+      "main.js",
+      "preload.js",
+      "package.json",
+      "src/**/*",
+      "!src/vendor/**/*.map",
+      "build/icon.png"
+    ],
+    "win": {
+      "target": "portable",
+      "icon": "build/icon.png",
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "KM-PDF-Comparison-Portable.exe"
+    }
+  }
+}

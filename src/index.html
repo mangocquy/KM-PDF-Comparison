@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' blob: data:; font-src 'self' data:">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KM PDF Comparison — So sánh bản vẽ</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ============ THANH TRÊN ============ -->
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><rect x="2" y="3" width="17" height="22" rx="3" fill="#e5484d" opacity=".9"/><rect x="13" y="7" width="17" height="22" rx="3" fill="#2fb36d" opacity=".85" style="mix-blend-mode:screen"/></svg>
+      <div><b>KM PDF Comparison</b><small>So sánh bản vẽ PDF</small></div>
+    </div>
+
+    <div class="files">
+      <div class="slot" id="slotA" data-side="A">
+        <span class="tag a">A · Cũ</span>
+        <span class="fname" id="nameA" title="">Chưa chọn file</span>
+        <button class="btn sm" id="btnOpenA">Mở…</button>
+        <button class="clear-btn" id="clearA" title="Bỏ file A" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>Bỏ</button>
+      </div>
+      <button class="icon-btn" id="btnSwap" title="Đổi chỗ A ⇄ B"><svg viewBox="0 0 24 24"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg></button>
+      <div class="slot" id="slotB" data-side="B">
+        <span class="tag b">B · Mới</span>
+        <span class="fname" id="nameB" title="">Chưa chọn file</span>
+        <button class="btn sm" id="btnOpenB">Mở…</button>
+        <button class="clear-btn" id="clearB" title="Bỏ file B" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>Bỏ</button>
+      </div>
+    </div>
+
+    <div class="pager" id="pager" hidden>
+      <button class="icon-btn" id="pgPrev" title="Trang trước (PageUp)"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <label class="pg">Trang <input type="number" id="pgA" min="1" value="1"><span id="pgTotA">/ 1</span></label>
+      <label class="pg" id="pgBWrap" hidden>B <input type="number" id="pgB" min="1" value="1"><span id="pgTotB">/ 1</span></label>
+      <button class="icon-btn" id="pgNext" title="Trang sau (PageDown)"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+      <label class="chk" title="Chuyển trang cùng lúc cho cả A và B"><input type="checkbox" id="pgSync" checked><span>Đồng bộ</span></label>
+    </div>
+
+    <div class="actions">
+      <div class="menu-wrap">
+        <button class="btn primary" id="btnExport"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg>Xuất kết quả</button>
+        <div class="menu" id="exportMenu" hidden>
+          <button data-exp="png">Ảnh PNG (chồng hình + khung)</button>
+          <button data-exp="pdf">Báo cáo PDF (nét vector, có ảnh từng vùng)</button>
+          <button data-exp="pdfmark">PDF bản vẽ B có khung đánh dấu (vector, khổ gốc)</button>
+          <button data-exp="csv">Danh sách thay đổi (CSV)</button>
+        </div>
+      </div>
+      <button class="btn ghost" id="btnAbout" title="Giới thiệu về phần mềm và tác giả"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>Giới thiệu</button>
+      <button class="icon-btn" id="btnHelp" title="Hướng dẫn & phím tắt (F1)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 1 1 3.6 2.4c-.8.4-1.1 1-1.1 1.8M12 17h.01"/></svg></button>
+    </div>
+  </header>
+
+  <!-- ============ THANH CÔNG CỤ ============ -->
+  <div class="toolbar">
+    <div class="seg" id="modeSeg" role="tablist">
+      <button data-mode="overlay" class="on" title="Phím 1"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="12" height="12" rx="2"/><rect x="9" y="8" width="12" height="12" rx="2"/></svg>Chồng hình</button>
+      <button data-mode="diff" title="Phím 2"><svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/><circle cx="12" cy="12" r="8"/></svg>Khác biệt</button>
+      <button data-mode="side" title="Phím 3"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="8" height="14" rx="1.5"/><rect x="13" y="5" width="8" height="14" rx="1.5"/></svg>Song song</button>
+      <button data-mode="swipe" title="Phím 4"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/></svg>Kéo thanh</button>
+      <button data-mode="blink" title="Phím 5 · Cách tốt để thấy chuyển động khi nét thay đổi"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Nhấp nháy</button>
+    </div>
+
+    <div class="tgroup">
+      <button class="icon-btn" id="zOut" title="Thu nhỏ (−)"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+      <button class="zoomval" id="zVal" title="Về 100%">100%</button>
+      <button class="icon-btn" id="zIn" title="Phóng to (+)"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button class="icon-btn" id="zFit" title="Vừa khung (F)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+
+    <label class="chk" title="Hiện khung quanh vùng thay đổi (B)"><input type="checkbox" id="optBoxes" checked><span>Khung vùng thay đổi</span></label>
+    <div class="spacer"></div>
+    <div class="kpi" id="kpi" hidden>
+      <div class="kpi-sim"><span id="kpiSim">—</span><small>giống nhau</small></div>
+      <div class="kpi-chip add"><b id="kpiAdd">0</b> thêm</div>
+      <div class="kpi-chip rem"><b id="kpiRem">0</b> xoá</div>
+      <div class="kpi-chip chg"><b id="kpiChg">0</b> đổi</div>
+    </div>
+  </div>
+
+  <!-- ============ KHÔNG GIAN LÀM VIỆC ============ -->
+  <main class="workspace">
+    <section id="viewer" class="viewer">
+      <div id="stage" class="stage"></div>
+
+      <div id="empty" class="empty">
+        <div class="empty-inner">
+          <h1>So sánh hai phiên bản bản vẽ PDF</h1>
+          <p>Thả file vào hai ô bên dưới (hoặc nhấn để chọn). Chương trình tự căn chỉnh hai bản và tô màu phần khác nhau.</p>
+          <div class="drops">
+            <button class="drop a" id="dropA"><svg viewBox="0 0 24 24"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><b>Bản cũ (A)</b><span>Thả PDF vào đây</span></button>
+            <button class="drop b" id="dropB"><svg viewBox="0 0 24 24"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><b>Bản mới (B)</b><span>Thả PDF vào đây</span></button>
+          </div>
+          <div class="legend-row">
+            <span><i class="sw" style="background:var(--colA)"></i>Chỉ có ở bản cũ = đã xoá</span>
+            <span><i class="sw" style="background:var(--colB)"></i>Chỉ có ở bản mới = thêm mới</span>
+            <span><i class="sw dark"></i>Giữ nguyên</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="notice" class="notice" hidden></div>
+      <div id="hud" class="hud" hidden></div>
+      <div id="busy" class="busy" hidden><div class="spin"></div><span id="busyText">Đang so sánh…</span></div>
+      <div id="dropOverlay" class="drop-overlay" hidden><div>Thả file PDF để mở</div></div>
+    </section>
+
+    <aside class="side">
+      <nav class="tabs" id="tabs">
+        <button data-tab="changes" class="on">Thay đổi <em id="tabCount">0</em></button>
+        <button data-tab="pages">Các trang</button>
+        <button data-tab="settings">Cài đặt</button>
+      </nav>
+
+      <div class="panel" id="panel-changes">
+        <div class="filters" id="filters">
+          <button data-f="all" class="on">Tất cả <em>0</em></button>
+          <button data-f="added" class="add">Thêm <em>0</em></button>
+          <button data-f="removed" class="rem">Xoá <em>0</em></button>
+          <button data-f="changed" class="chg">Đổi <em>0</em></button>
+        </div>
+        <div class="reviewbar" id="reviewbar"><div class="bar"><i id="reviewFill"></i></div><span id="reviewText">Đã duyệt 0/0</span></div>
+        <ul class="rlist" id="rlist"></ul>
+        <div class="hint" id="rhint">Chưa có kết quả. Mở đủ hai file để bắt đầu.</div>
+      </div>
+
+      <div class="panel" id="panel-pages" hidden>
+        <div class="pages-head">
+          <button class="btn" id="btnScan">Quét tất cả trang</button>
+          <span class="muted" id="scanInfo">So sánh nhanh từng cặp trang</span>
+        </div>
+        <div class="bar thick" id="scanBarWrap" hidden><i id="scanBar"></i></div>
+        <ul class="plist" id="plist"></ul>
+      </div>
+
+      <div class="panel" id="panel-settings" hidden></div>
+    </aside>
+  </main>
+
+  <footer class="status">
+    <span id="stInfo">Sẵn sàng</span>
+    <span class="spacer"></span>
+    <span id="stCrisp" class="crisp-badge"></span>
+    <span id="stCursor"></span>
+    <span id="stShift"></span>
+  </footer>
+</div>
+
+<input type="file" id="fileA" accept="application/pdf,.pdf" hidden>
+<input type="file" id="fileB" accept="application/pdf,.pdf" hidden>
+
+<div class="modal" id="modalLicense" hidden>
+  <form class="card lic" id="licForm" autocomplete="off">
+    <div class="lic-head"><div class="about-logo sm"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect x="2" y="3" width="17" height="22" rx="3" fill="#e5484d" opacity=".9"/><rect x="13" y="7" width="17" height="22" rx="3" fill="#2fb36d" opacity=".85" style="mix-blend-mode:screen"/></svg></div>
+      <div><h3 id="licTitle">Kích hoạt KM PDF Comparison</h3><p class="lic-sub">Phần mềm miễn phí — mỗi người dùng một key gắn với số điện thoại hoặc email của mình.</p></div></div>
+    <ol class="lic-steps">
+      <li>Xin key miễn phí từ tác giả: <span id="licContact"></span></li>
+      <li>Nhập đúng số điện thoại hoặc email đã đăng ký và dán key nhận được vào bên dưới.</li>
+    </ol>
+    <label class="lic-lab" for="licPhone">Số điện thoại hoặc email đã đăng ký</label>
+    <input id="licPhone" type="text" placeholder="VD: 0912 345 678 hoặc ten@email.com">
+    <label class="lic-lab" for="licKey">Key kích hoạt</label>
+    <textarea id="licKey" rows="4" spellcheck="false" placeholder="KM1.…"></textarea>
+    <div class="lic-err" id="licErr" role="alert" hidden></div>
+    <p class="lic-note">Thông tin đăng ký và key chỉ được lưu trên máy này để kiểm tra, không gửi đi đâu.</p>
+    <div class="row"><button type="button" class="btn" id="licCancel">Để sau</button><button class="btn primary" id="licOk">Kích hoạt</button></div>
+  </form>
+</div>
+
+<div class="modal" id="modalPwd" hidden>
+  <form class="card" id="pwdForm">
+    <h3>File có mật khẩu</h3>
+    <p id="pwdMsg">Nhập mật khẩu để mở file.</p>
+    <input type="password" id="pwdInput" autocomplete="off">
+    <div class="row"><button type="button" class="btn" id="pwdCancel">Huỷ</button><button class="btn primary">Mở</button></div>
+  </form>
+</div>
+
+<div class="modal" id="modalHelp" hidden>
+  <div class="card wide">
+    <h3>Hướng dẫn nhanh</h3>
+    <ol class="steps">
+      <li>Mở <b>bản cũ (A)</b> và <b>bản mới (B)</b>. Có thể kéo thả file vào cửa sổ.</li>
+      <li>Chương trình tự căn chỉnh hai bản, nên không cần xuất file cùng gốc toạ độ.</li>
+      <li>Xem kết quả: <span class="redt">đỏ = chỉ có ở bản cũ (xoá)</span>, <span class="grnt">xanh = chỉ có ở bản mới (thêm)</span>, xám đen = giữ nguyên.</li>
+      <li>Bên phải là danh sách vùng thay đổi: nhấn để nhảy tới vùng, tích ô vuông khi đã kiểm tra xong.</li>
+      <li>Nhiều nhiễu (bản scan)? Vào <b>Cài đặt</b> chọn mẫu <i>Bản scan</i> hoặc tăng “Dung sai nét”.</li>
+    </ol>
+    <div class="keys">
+      <div><kbd>1</kbd>…<kbd>5</kbd> Chồng hình · Khác biệt · Song song · Kéo thanh · Nhấp nháy</div>
+      <div><kbd>N</kbd> / <kbd>P</kbd> Vùng thay đổi tiếp / trước</div>
+      <div><kbd>Space</kbd> Đánh dấu đã duyệt vùng đang chọn</div>
+      <div><kbd>PageUp</kbd> <kbd>PageDown</kbd> Đổi trang</div>
+      <div><kbd>F</kbd> Vừa khung · <kbd>+</kbd> <kbd>−</kbd> Thu phóng · <kbd>B</kbd> Bật/tắt khung</div>
+      <div>Cuộn chuột = thu phóng · Kéo = di chuyển · Giữ <kbd>Shift</kbd> + cuộn = cuộn ngang</div>
+    </div>
+    <div class="row"><button class="btn primary" id="helpClose">Đã hiểu</button></div>
+  </div>
+</div>
+
+
+<div class="modal" id="modalAbout" hidden>
+  <div class="card about">
+    <button class="icon-btn about-x" id="aboutClose" title="Đóng (Esc)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <header class="about-head">
+      <div class="about-logo"><svg viewBox="0 0 32 32" width="44" height="44" aria-hidden="true"><rect x="2" y="3" width="17" height="22" rx="3" fill="#e5484d" opacity=".9"/><rect x="13" y="7" width="17" height="22" rx="3" fill="#2fb36d" opacity=".85" style="mix-blend-mode:screen"/></svg></div>
+      <div>
+        <h2>KM PDF Comparison</h2>
+        <p class="about-tag">Đối chiếu hai phiên bản bản vẽ PDF nhanh, rõ ràng và đáng tin cậy.</p>
+        <span class="pill">Phiên bản 1.0.0</span><span class="pill free">Miễn phí</span>
+        <div class="lic-line" id="aboutLic"></div>
+      </div>
+    </header>
+
+    <section>
+      <h3>Về phần mềm</h3>
+      <p>Trong thiết kế và thi công, một nét vẽ bị thay đổi mà không ai để ý có thể kéo theo sai sót tốn kém ở công trường. <b>KM PDF Comparison</b> được tạo ra để giải quyết đúng việc đó: đặt hai phiên bản của cùng một bản vẽ cạnh nhau, tự căn chỉnh, rồi chỉ ra từng chỗ thêm, xoá hoặc thay đổi để người kiểm tra không bỏ sót chi tiết nào.</p>
+      <p>Phần mềm hoàn toàn <b>miễn phí</b> — mỗi người dùng nhận một key riêng, gắn với số điện thoại hoặc email của mình — dành cho kiến trúc sư, kỹ sư, người làm hồ sơ và bất kỳ ai cần kiểm tra, đối chiếu giữa các lần phát hành bản vẽ.</p>
+    </section>
+
+    <section class="feat">
+      <div><b>Tự căn chỉnh</b><span>Hai bản lệch vị trí hoặc khác khổ giấy vẫn được đối chiếu chính xác.</span></div>
+      <div><b>Nhiều cách xem</b><span>Chồng hình, khác biệt, song song, kéo thanh và nhấp nháy.</span></div>
+      <div><b>Zoom luôn nét</b><span>Nét vector được dựng lại ở độ phân giải màn hình khi phóng to.</span></div>
+      <div><b>Báo cáo vector</b><span>Xuất PDF giữ nguyên chất lượng bản vẽ gốc, kèm danh sách vùng thay đổi.</span></div>
+    </section>
+
+    <section class="privacy">
+      <h3>Riêng tư tuyệt đối</h3>
+      <p>Mọi xử lý diễn ra ngay trên máy của bạn. File bản vẽ không được tải lên bất kỳ máy chủ nào.</p>
+    </section>
+
+    <section class="author">
+      <div class="avatar">K</div>
+      <div>
+        <h3>Tác giả</h3>
+        <div class="author-name">Karma</div>
+        <p>Phát triển với mong muốn trao cho cộng đồng làm thiết kế và xây dựng một công cụ kiểm tra bản vẽ hữu ích, dễ dùng và không phải trả phí. Mọi góp ý để phần mềm tốt hơn đều rất đáng quý.</p>
+      </div>
+    </section>
+
+    <p class="disclaimer">Kết quả so sánh mang tính hỗ trợ kiểm tra. Hãy luôn đối chiếu lại với bản vẽ gốc trước các quyết định quan trọng.</p>
+    <footer class="about-foot"><span>© 2026 Karma. Bảo lưu mọi quyền.</span><button class="btn primary" id="aboutOk">Đóng</button></footer>
+  </div>
+</div>
+
+<div id="toasts" class="toasts"></div>
+
+<script src="vendor/pdf.min.js"></script>
+<script src="vendor/jspdf.umd.min.js"></script>
+<script src="vendor/pdf-lib.min.js"></script>
+<script src="license-pub.js"></script>
+<script src="license-config.js"></script>
+<script src="license.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

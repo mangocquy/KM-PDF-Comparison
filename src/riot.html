@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:">
+<title>KM riot — đo đạc & markup bản vẽ PDF</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="riot.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><rect x="2" y="3" width="17" height="22" rx="3" fill="#e5484d" opacity=".9"/><rect x="13" y="7" width="17" height="22" rx="3" fill="#2fb36d" opacity=".85" style="mix-blend-mode:screen"/></svg>
+      <div><b>KM PDF Comparison</b><small>Đo đạc &amp; markup bản vẽ PDF</small></div>
+    </div>
+    <div class="files">
+      <div class="slot" id="slotR">
+        <span class="tag a">PDF</span>
+        <span class="fname" id="fileName">Chưa mở file</span>
+        <button class="btn sm" id="btnOpen">Mở…</button>
+        <button class="clear-btn" id="btnClose" title="Đóng file đang mở, quay về trạng thái trống" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>Bỏ</button>
+      </div>
+    </div>
+    <div class="pager">
+      <button class="icon-btn" id="pgPrev" title="Trang trước"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <label class="pg">Trang <input id="pgNum" type="number" min="1" value="1"><span id="pgTotal">/ 0</span></label>
+      <button class="icon-btn" id="pgNext" title="Trang sau"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button class="icon-btn" id="zoomOut" title="Thu nhỏ"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+      <span id="zoomLbl" class="zoom-lbl">125%</span>
+      <button class="icon-btn" id="zoomIn" title="Phóng to"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button class="btn sm" id="zoomFit" title="Vừa chiều rộng">Vừa</button>
+      <label class="bgop" title="Độ đậm của PDF nền (0–100%): giảm để nhìn rõ các nét đo, markup mới vẽ"><span>PDF nền</span><input type="range" id="bgOpacity" min="0" max="100" step="1" value="100"><output id="bgOpLbl">100%</output></label>
+    </div>
+    <div class="actions">
+      <button class="btn" id="btnUndo" title="Hoàn tác (Ctrl+Z)"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+      <button class="btn" id="btnCsv"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg>Xuất CSV</button>
+      <button class="btn primary" id="btnSave"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/></svg>Lưu PDF</button>
+      <button class="btn" id="btnExportView" title="Xuất bản sao PDF giống như đang xem: PDF nền mờ đúng mức thanh trượt &quot;PDF nền&quot;, cùng các nét đo/markup"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg>Xuất như đang xem</button>
+    </div>
+  </header>
+  <div class="riot-body">
+    <nav class="tools" id="tools"></nav>
+    <div class="center">
+      <div class="ribbon" id="ribbon"></div>
+    <main class="stage" id="stage">
+      <div class="drop" id="drop"><div class="dropbox" id="dropBox"><svg viewBox="0 0 24 24" width="64" height="64" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M12 18v-6m-3 3l3-3 3 3"/></svg><b>Kéo thả file PDF vào đây</b><span>hoặc bấm vào ô này để chọn file</span></div></div>
+      <div class="pagewrap" id="pageWrap" hidden><canvas id="cv"></canvas><svg id="ov" xmlns="http://www.w3.org/2000/svg"></svg></div>
+    </main>
+    </div>
+    <aside class="side" id="side">
+      <section><h4>Tỉ lệ trang <span id="calInfo" class="pill">chưa chỉnh</span></h4>
+        <p class="hint">Dùng công cụ <b>Chỉnh tỉ lệ</b> (K): bấm 2 điểm trên một kích thước đã ghi trong bản vẽ rồi nhập số thật.</p></section>
+      <section><h4>Nhóm đo</h4>
+        <div class="row"><select id="grpSel"></select><input type="color" id="grpColor" value="#185fa5"><button class="btn sm" id="grpAdd">+ Nhóm</button></div>
+        <div id="grpList" class="list"></div></section>
+      <section id="ptSel" hidden><h4>Điểm / đường đã chọn <span id="ptSelInfo" class="pill"></span></h4>
+        <div class="row"><span class="hint">Màu</span><input type="color" id="ptColor" value="#185fa5"><select id="ptGroup"></select></div>
+        <div class="row"><input type="text" id="ptName" placeholder="Đặt tên cho các đối tượng đã chọn, VD: Ổ cắm"><button class="btn sm" id="ptNameGo">Đặt tên</button></div>
+        <div class="row"><input type="text" id="ptNewName" placeholder="Tên nhóm mới, VD: Dây điện"><button class="btn sm" id="ptNewGo">Tạo nhóm &amp; gán</button></div>
+        <p class="hint">Mỗi nhóm có một màu; đối tượng gán vào nhóm sẽ lấy màu của nhóm.</p></section>
+      <section id="shSec" hidden><h4>Shape (chữ nhật · elip · mây)</h4>
+        <div class="row"><span class="hint">Độ tô</span><input type="range" id="shFill" min="0" max="100" value="0" title="0% = chỉ có viền, 100% = tô đặc"><output id="shFillLbl">0%</output><input type="color" id="shColor" value="#e5383b" title="Màu viền và màu tô"></div>
+        <p class="hint">0% chỉ có viền; 100% tô đặc cùng màu viền. Chỉnh được cho shape đang chọn và áp dụng cho shape vẽ tiếp theo.</p></section>
+      <section id="lnSec"><h4>Đường line</h4>
+        <p class="hint">Phím L: bấm từng điểm để vẽ; Esc kết thúc đường đang vẽ (Esc lần nữa để thoát lệnh).</p>
+        <div id="lnList" class="list"></div>
+        <div class="row"><button class="btn sm" id="lnTblPlace">Đặt bảng thống kê đường line</button><button class="btn sm" id="lnTblOff">Bỏ bảng</button></div>
+        <p class="hint" id="lnInfo"></p></section>
+      <section id="ptSec"><h4>Điểm</h4>
+        <p class="hint">Chọn nhiều điểm hoặc đường: quét khung bằng lệnh Chọn (V) hoặc giữ Shift và bấm từng đối tượng, rồi gán nhóm ở mục "Điểm / đường đã chọn".</p>
+        <div id="ptList" class="list"></div>
+        <div class="row"><button class="btn sm" id="ptTblPlace">Đặt bảng thống kê điểm</button><button class="btn sm" id="ptTblOff">Bỏ bảng</button></div>
+        <p class="hint" id="ptInfo"></p></section>
+      <section><h4>Zone <span id="zoneTotal" class="pill"></span></h4>
+        <div class="row zm"><span class="hint">Kiểu bo:</span><button class="btn sm" data-zm="rect">Chữ nhật</button><button class="btn sm" data-zm="zig">Zigzag</button><button class="btn sm" data-zm="circle">Tròn</button></div>
+        <div id="zoneList" class="list"></div>
+        <div class="row"><button class="btn sm" id="tblPlace">Đặt bảng thống kê</button><button class="btn sm" id="tblNew">Bảng ở trang mới</button><button class="btn sm" id="tblOff">Bỏ bảng</button></div>
+        <p class="hint" id="tblInfo"></p></section>
+    </aside>
+  </div>
+  <footer class="status"><span id="stTool"></span><span id="stHint"></span><span id="stScale"></span></footer>
+</div>
+
+<input type="file" id="fileIn" accept="application/pdf,.pdf" hidden>
+
+<div class="modal" id="modalCal" hidden>
+  <form class="card" id="calForm" autocomplete="off">
+    <h3>Chỉnh tỉ lệ bản vẽ</h3>
+    <p class="hint">Nhập kích thước thật của đoạn vừa bấm (ví dụ <b>3600</b>, <b>3,6 m</b>, <b>360 cm</b>). Không ghi đơn vị thì hiểu là mm.</p>
+    <input id="calVal" type="text" placeholder="VD: 3600">
+    <label class="chk"><input type="checkbox" id="calAll"><span>Áp dụng tỉ lệ này cho mọi trang</span></label>
+    <div class="lic-err" id="calErr" hidden></div>
+    <div class="row"><button type="button" class="btn" id="calCancel">Hủy</button><button class="btn primary">Áp dụng</button></div>
+  </form>
+</div>
+<div class="modal" id="modalText" hidden>
+  <form class="card" id="txtForm" autocomplete="off">
+    <h3>Ghi chú</h3>
+    <textarea id="txtVal" rows="3" placeholder="Nhập nội dung ghi chú"></textarea>
+    <div class="row"><button type="button" class="btn" id="txtCancel">Hủy</button><button class="btn primary">Thêm</button></div>
+  </form>
+</div>
+<div id="toasts"></div>
+
+<script src="vendor/pdf.min.js"></script>
+<script src="vendor/pdf-lib.min.js"></script>
+<script src="riot/calibration.js"></script>
+<script src="riot/shapes.js"></script>
+<script src="riot/groups.js"></script>
+<script src="riot/snapping.js"></script>
+<script src="riot/vsnap.js"></script>
+<script src="riot/labels.js"></script>
+<script src="riot/zones.js"></script>
+<script src="riot/model.js"></script>
+<script src="riot/dimension.js"></script>
+<script src="riot/pdfwrite.js"></script>
+<script src="riot-app.js"></script>
+</body>
+</html>
