@@ -32,20 +32,45 @@ function inlineStyles(html) {
     (_, f) => `<style>\n${read(path.join(src, f))}\n</style>`);
 }
 
+// Bản web chạy script inline và nạp pdf.js qua blob URL, nên CSP trong trang con phải cho phép điều đó.
+// (Bản Electron không có vấn đề này vì không dùng srcdoc.)
+function allowInlineAndBlob(html) {
+  return html.replace(/script-src 'self';/, () => "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:;");
+}
+
+// Bản web: worker và pdf.js được nạp từ blob URL trong trang cha, không phải file cạnh index.html
+function webText(f, text) {
+  if (f === 'worker.js') {
+    // engine.js đã được ghép sẵn vào cùng blob worker, nên bỏ importScripts('engine.js')
+    if (!text.includes("importScripts('engine.js');")) throw new Error('worker.js đã đổi');
+    return text.split("importScripts('engine.js');").join('');
+  }
+  if (f !== 'app.js') return text;
+  const rules = [
+    ['new Worker(this.url)', 'new Worker(window.__WORKER_URL || this.url)'],
+    ["pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';", ''],
+  ];
+  for (const [from, to] of rules) {
+    if (!text.includes(from)) throw new Error('Không tìm thấy đoạn cần vá trong app.js: ' + from);
+    text = text.split(from).join(to);
+  }
+  return text;
+}
+
 function buildCmp(html) {
   const ids = [];
-  let doc = inlineStyles(html);
+  let doc = allowInlineAndBlob(inlineStyles(html));
   doc = doc.replace(/<script src="([^"]+)"><\/script>\n?/g, (m, f) => {
     if (f === PDFJS_SKIP || MISSING_OK.includes(f)) return '';
     const id = CMP_IDS[f];
     if (!id) throw new Error('Chưa khai báo id cho ' + f);
     ids.push(id);
-    return `<script type="text/plain" id="${id}">${readAny(f)}</script>\n`;
+    return `<script type="text/plain" id="${id}">${webText(f, readAny(f))}</script>\n`;
   });
   // worker dùng engine + worker.js, nằm trong cùng khối
-  doc = doc.replace('</body>', () => `<script type="text/plain" id="s_wk">${read(path.join(src, 'worker.js'))}</script>\n</body>`);
+  doc = doc.replace('</body>', () => `<script type="text/plain" id="s_wk">${webText('worker.js', read(path.join(src, 'worker.js')))}</script>\n</body>`);
   const loader = `<script type="module">
-const L=parent.__KMLIB; const lib=await import(L.pdf); lib.GlobalWorkerOptions.workerSrc=L.worker; window.pdfjsLib=lib;
+const L=parent.__KMLIB; await import(L.pdf); const lib=window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc=L.worker; window.pdfjsLib=lib;
 const T=(id)=>document.getElementById(id).textContent;
 window.__WORKER_URL=URL.createObjectURL(new Blob([T('s_eng')+'\\n'+T('s_wk')],{type:'text/javascript'}));
 for(const id of ${JSON.stringify(ids)}){const s=document.createElement('script');s.textContent=T(id);document.body.appendChild(s);}
@@ -54,12 +79,12 @@ for(const id of ${JSON.stringify(ids)}){const s=document.createElement('script')
 }
 
 function buildRiot(html) {
-  let doc = inlineStyles(html);
+  let doc = allowInlineAndBlob(inlineStyles(html));
   doc = doc.replace(/<script src="([^"]+)"><\/script>\n?/g, (m, f) => {
     if (f === PDFJS_SKIP || MISSING_OK.includes(f)) return '';
     return `<script>${readAny(f)}</script>\n`;
   });
-  const loader = '<script type="module">const L=parent.__KMLIB;const lib=await import(L.pdf);lib.GlobalWorkerOptions.workerSrc=L.worker;window.pdfjsLib=lib;</script>';
+  const loader = '<script type="module">const L=parent.__KMLIB;await import(L.pdf);const lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc=L.worker;window.pdfjsLib=lib;</script>';
   return doc.replace('</body>', () => loader + '\n</body>');
 }
 
@@ -76,7 +101,7 @@ function findVendor(f) {
 }
 
 function buildOuter() {
-  const shell = read(path.join(src, 'shell.html'));
+  const shell = allowInlineAndBlob(read(path.join(src, 'shell.html')));
   const cmp = buildCmp(read(path.join(src, 'index.html')));
   const riot = buildRiot(read(path.join(src, 'riot.html')));
   const libs = `<script>

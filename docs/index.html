@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src 'self'; worker-src 'self' blob:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src 'self'; worker-src 'self' blob:">
 <title>KM PDF Comparison</title>
 <style>
 :root{--bg:#0e1116;--panel:#171c26;--panel2:#1d2431;--line:#2a3342;--text:#e6eaf2;--muted:#8b97ab;--accent:#4c8dff;font-family:"Segoe UI",system-ui,Roboto,Arial,sans-serif}
@@ -33,7 +33,7 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font-size:
 &lt;html lang=&quot;vi&quot;&gt;
 &lt;head&gt;
 &lt;meta charset=&quot;utf-8&quot;&gt;
-&lt;meta http-equiv=&quot;Content-Security-Policy&quot; content=&quot;default-src &#39;self&#39;; script-src &#39;self&#39;; style-src &#39;self&#39; &#39;unsafe-inline&#39;; img-src &#39;self&#39; data: blob:; worker-src &#39;self&#39; blob:; connect-src &#39;self&#39; blob: data:; font-src &#39;self&#39; data:&quot;&gt;
+&lt;meta http-equiv=&quot;Content-Security-Policy&quot; content=&quot;default-src &#39;self&#39;; script-src &#39;self&#39; &#39;unsafe-inline&#39; &#39;unsafe-eval&#39; blob:; style-src &#39;self&#39; &#39;unsafe-inline&#39;; img-src &#39;self&#39; data: blob:; worker-src &#39;self&#39; blob:; connect-src &#39;self&#39; blob: data:; font-src &#39;self&#39; data:&quot;&gt;
 &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
 &lt;title&gt;KM PDF Comparison — So sánh bản vẽ&lt;/title&gt;
 &lt;style&gt;
@@ -916,7 +916,7 @@ kbd{display:inline-block;min-width:22px;text-align:center;padding:1px 6px;margin
   class WorkerClient {
     constructor(url) { this.url = url; this.spawn(); }
     spawn() {
-      this.w = new Worker(this.url); this.p = new Map(); this.n = 0;
+      this.w = new Worker(window.__WORKER_URL || this.url); this.p = new Map(); this.n = 0;
       this.w.onmessage = (e) =&gt; {
         const { id, error, result } = e.data; const h = this.p.get(id); if (!h) return; this.p.delete(id);
         error ? h.rej(new Error(error)) : h.res(result);
@@ -942,7 +942,7 @@ kbd{display:inline-block;min-width:22px;text-align:center;padding:1px 6px;margin
   const debounce = (fn, ms) =&gt; { let t; return (...a) =&gt; { clearTimeout(t); t = setTimeout(() =&gt; fn(...a), ms); }; };
 
   /* ================== mở file ================== */
-  pdfjsLib.GlobalWorkerOptions.workerSrc = &#39;vendor/pdf.worker.min.js&#39;;
+  
 
   function askPassword(wrong) {
     return new Promise((resolve) =&gt; {
@@ -2028,7 +2028,7 @@ kbd{display:inline-block;min-width:22px;text-align:center;padding:1px 6px;margin
 })();
 &lt;/script&gt;
 &lt;script type=&quot;text/plain&quot; id=&quot;s_wk&quot;&gt;/* Web Worker: chạy so sánh nặng ngoài luồng giao diện */
-importScripts(&#39;engine.js&#39;);
+
 self.onmessage = (e) =&gt; {
   const { id, rgbaA, rgbaB, w, h, params } = e.data;
   try {
@@ -2040,7 +2040,7 @@ self.onmessage = (e) =&gt; {
 };
 &lt;/script&gt;
 &lt;script type=&quot;module&quot;&gt;
-const L=parent.__KMLIB; const lib=await import(L.pdf); lib.GlobalWorkerOptions.workerSrc=L.worker; window.pdfjsLib=lib;
+const L=parent.__KMLIB; await import(L.pdf); const lib=window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc=L.worker; window.pdfjsLib=lib;
 const T=(id)=&gt;document.getElementById(id).textContent;
 window.__WORKER_URL=URL.createObjectURL(new Blob([T(&#39;s_eng&#39;)+&#39;\n&#39;+T(&#39;s_wk&#39;)],{type:&#39;text/javascript&#39;}));
 for(const id of [&quot;s_pdflib&quot;,&quot;s_licc&quot;,&quot;s_lic&quot;,&quot;s_eng&quot;,&quot;s_app&quot;]){const s=document.createElement(&#39;script&#39;);s.textContent=T(id);document.body.appendChild(s);}
@@ -2052,7 +2052,7 @@ for(const id of [&quot;s_pdflib&quot;,&quot;s_licc&quot;,&quot;s_lic&quot;,&quot
 &lt;html lang=&quot;vi&quot;&gt;
 &lt;head&gt;
 &lt;meta charset=&quot;utf-8&quot;&gt;
-&lt;meta http-equiv=&quot;Content-Security-Policy&quot; content=&quot;default-src &#39;self&#39;; script-src &#39;self&#39;; style-src &#39;self&#39; &#39;unsafe-inline&#39;; img-src &#39;self&#39; data: blob:; worker-src &#39;self&#39; blob:&quot;&gt;
+&lt;meta http-equiv=&quot;Content-Security-Policy&quot; content=&quot;default-src &#39;self&#39;; script-src &#39;self&#39; &#39;unsafe-inline&#39; &#39;unsafe-eval&#39; blob:; style-src &#39;self&#39; &#39;unsafe-inline&#39;; img-src &#39;self&#39; data: blob:; worker-src &#39;self&#39; blob:&quot;&gt;
 &lt;title&gt;KM riot — đo đạc &amp; markup bản vẽ PDF&lt;/title&gt;
 &lt;style&gt;
 :root{
@@ -4640,7 +4640,7 @@ a.btn{text-decoration:none;color:var(--text)}
   init();
 })();
 &lt;/script&gt;
-&lt;script type=&quot;module&quot;&gt;const L=parent.__KMLIB;const lib=await import(L.pdf);lib.GlobalWorkerOptions.workerSrc=L.worker;window.pdfjsLib=lib;&lt;/script&gt;
+&lt;script type=&quot;module&quot;&gt;const L=parent.__KMLIB;await import(L.pdf);const lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc=L.worker;window.pdfjsLib=lib;&lt;/script&gt;
 &lt;/body&gt;
 &lt;/html&gt;
 "></iframe>
