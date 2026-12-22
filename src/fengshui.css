@@ -127,3 +127,54 @@ textarea{height:230px;font:13px ui-monospace,Menlo,Consolas,monospace;background
 #t1 .side{overflow-x:hidden}
 .compassP{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;pointer-events:none}
 .brand svg{fill:none;stroke:#e6eaf2;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* ===== Bố cục giống PDF Tabulation: thanh trên (mở file, trang, zoom), cột công cụ, ribbon, thanh trạng thái ===== */
+.topbar{gap:12px;flex-wrap:wrap;row-gap:8px}
+.topbar .brand{min-width:0;white-space:nowrap}
+.topbar .btn,.topbar .pager,.topbar .bgop{white-space:nowrap;flex-shrink:0}
+.files{display:flex;align-items:center;gap:8px;flex:1 1 220px;min-width:0;overflow:hidden}
+.slot{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:5px 6px 5px 8px;min-width:0;flex:1;max-width:380px}
+.slot .fname{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+.slot.has .fname{color:var(--text)}
+.slot .tag{font-size:11px;font-weight:600;padding:3px 8px;border-radius:6px;white-space:nowrap;text-transform:none;letter-spacing:0}
+.slot .tag.a{background:color-mix(in srgb,#e5484d 22%,transparent);color:#ff8a8c}
+.btn.sm{padding:4px 10px;font-size:12px}
+.btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.clear-btn{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:8px;border:1px solid #5a2a2d;background:#2a1618;color:#ff9a9c;font-size:12px}
+.clear-btn:hover{background:#3a1c1f;border-color:#8a3a3f}
+.clear-btn svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.4}
+.pager{display:flex;align-items:center;gap:6px}
+.pg{display:flex;align-items:center;gap:6px;color:var(--muted);margin:0}
+.pg input{width:52px;padding:5px 6px;text-align:center}
+.icon-btn{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:8px;border:1px solid transparent;background:transparent;color:#c3cbda}
+.icon-btn:hover:not(:disabled){background:var(--panel2);border-color:var(--line)}
+.icon-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.icon-btn:disabled{opacity:.4;cursor:not-allowed}
+.zoom-lbl{min-width:44px;text-align:center;color:var(--muted)}
+.bgop{display:inline-flex;align-items:center;gap:6px;margin-left:4px;font-size:12px;color:var(--muted);margin-bottom:0}.bgop input{width:56px}.bgop output{min-width:34px;text-align:right}
+.actions{display:flex;align-items:center;gap:6px}
+body.nt1 .tb-plan{display:none}
+/* cột công cụ trái */
+.tools{order:0;display:flex;flex-direction:column;gap:4px;padding:8px 6px;background:var(--panel);border-right:1px solid var(--line);overflow:auto;width:72px;flex:none}
+.tools .tb{display:flex;flex-direction:column;align-items:center;gap:2px;background:transparent;border:1px solid transparent;border-radius:8px;padding:5px 2px;font-size:10px;color:var(--muted);line-height:1.1}
+.tools .tb svg{width:33px;height:33px;color:var(--text);fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.tools .tb:hover:not(:disabled){background:var(--panel2)}
+.tools .tb.on{background:#27324a;border-color:#3a4a6c;color:#fff}
+.tools .tb.on svg{color:#fff}
+.tools .tb:disabled{opacity:.38;cursor:not-allowed}
+.tools .sep{height:1px;background:var(--line);margin:4px 2px}
+/* ribbon */
+.ribbon{display:flex;align-items:stretch;background:var(--bg2);border-bottom:1px solid var(--line);padding:4px 8px;overflow-x:auto;flex:none}
+.ribbon .rg{display:flex;flex-direction:column;align-items:center;padding:0 14px;border-right:1px solid var(--line)}
+.ribbon .rg:last-child{border-right:0}
+.ribbon .rl{order:-1;font-size:10px;color:var(--muted);margin:0 0 2px;letter-spacing:.3px}
+.ribbon .rr{display:flex;gap:14px;align-items:center;min-height:26px}
+.ribbon .rr label{display:flex;align-items:center;gap:6px;margin:0;color:var(--muted);font-size:12px}
+.ribbon .rr input[type=range]{width:120px}
+.ribbon .rr b{min-width:46px;color:var(--text)}
+/* khung chính */
+#t1 .plan{padding:0;overflow:hidden}
+#t1 .plan .stage{margin:0;border:0;border-radius:0;flex:1;min-height:260px}
+#t1 .plan .card{display:none}
+.status #pHint{flex:1;white-space:normal}
+.status{align-items:center}

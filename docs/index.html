@@ -4792,6 +4792,57 @@ textarea{height:230px;font:13px ui-monospace,Menlo,Consolas,monospace;background
 .compassP{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;pointer-events:none}
 .brand svg{fill:none;stroke:#e6eaf2;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 
+/* ===== Bố cục giống PDF Tabulation: thanh trên (mở file, trang, zoom), cột công cụ, ribbon, thanh trạng thái ===== */
+.topbar{gap:12px;flex-wrap:wrap;row-gap:8px}
+.topbar .brand{min-width:0;white-space:nowrap}
+.topbar .btn,.topbar .pager,.topbar .bgop{white-space:nowrap;flex-shrink:0}
+.files{display:flex;align-items:center;gap:8px;flex:1 1 220px;min-width:0;overflow:hidden}
+.slot{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:5px 6px 5px 8px;min-width:0;flex:1;max-width:380px}
+.slot .fname{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+.slot.has .fname{color:var(--text)}
+.slot .tag{font-size:11px;font-weight:600;padding:3px 8px;border-radius:6px;white-space:nowrap;text-transform:none;letter-spacing:0}
+.slot .tag.a{background:color-mix(in srgb,#e5484d 22%,transparent);color:#ff8a8c}
+.btn.sm{padding:4px 10px;font-size:12px}
+.btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.clear-btn{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:8px;border:1px solid #5a2a2d;background:#2a1618;color:#ff9a9c;font-size:12px}
+.clear-btn:hover{background:#3a1c1f;border-color:#8a3a3f}
+.clear-btn svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.4}
+.pager{display:flex;align-items:center;gap:6px}
+.pg{display:flex;align-items:center;gap:6px;color:var(--muted);margin:0}
+.pg input{width:52px;padding:5px 6px;text-align:center}
+.icon-btn{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:8px;border:1px solid transparent;background:transparent;color:#c3cbda}
+.icon-btn:hover:not(:disabled){background:var(--panel2);border-color:var(--line)}
+.icon-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.icon-btn:disabled{opacity:.4;cursor:not-allowed}
+.zoom-lbl{min-width:44px;text-align:center;color:var(--muted)}
+.bgop{display:inline-flex;align-items:center;gap:6px;margin-left:4px;font-size:12px;color:var(--muted);margin-bottom:0}.bgop input{width:56px}.bgop output{min-width:34px;text-align:right}
+.actions{display:flex;align-items:center;gap:6px}
+body.nt1 .tb-plan{display:none}
+/* cột công cụ trái */
+.tools{order:0;display:flex;flex-direction:column;gap:4px;padding:8px 6px;background:var(--panel);border-right:1px solid var(--line);overflow:auto;width:72px;flex:none}
+.tools .tb{display:flex;flex-direction:column;align-items:center;gap:2px;background:transparent;border:1px solid transparent;border-radius:8px;padding:5px 2px;font-size:10px;color:var(--muted);line-height:1.1}
+.tools .tb svg{width:33px;height:33px;color:var(--text);fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.tools .tb:hover:not(:disabled){background:var(--panel2)}
+.tools .tb.on{background:#27324a;border-color:#3a4a6c;color:#fff}
+.tools .tb.on svg{color:#fff}
+.tools .tb:disabled{opacity:.38;cursor:not-allowed}
+.tools .sep{height:1px;background:var(--line);margin:4px 2px}
+/* ribbon */
+.ribbon{display:flex;align-items:stretch;background:var(--bg2);border-bottom:1px solid var(--line);padding:4px 8px;overflow-x:auto;flex:none}
+.ribbon .rg{display:flex;flex-direction:column;align-items:center;padding:0 14px;border-right:1px solid var(--line)}
+.ribbon .rg:last-child{border-right:0}
+.ribbon .rl{order:-1;font-size:10px;color:var(--muted);margin:0 0 2px;letter-spacing:.3px}
+.ribbon .rr{display:flex;gap:14px;align-items:center;min-height:26px}
+.ribbon .rr label{display:flex;align-items:center;gap:6px;margin:0;color:var(--muted);font-size:12px}
+.ribbon .rr input[type=range]{width:120px}
+.ribbon .rr b{min-width:46px;color:var(--text)}
+/* khung chính */
+#t1 .plan{padding:0;overflow:hidden}
+#t1 .plan .stage{margin:0;border:0;border-radius:0;flex:1;min-height:260px}
+#t1 .plan .card{display:none}
+.status #pHint{flex:1;white-space:normal}
+.status{align-items:center}
+
 &lt;/style&gt;
 &lt;/head&gt;
 &lt;body&gt;
@@ -4800,6 +4851,29 @@ textarea{height:230px;font:13px ui-monospace,Menlo,Consolas,monospace;background
     &lt;div class=&quot;brand&quot;&gt;
       &lt;svg viewBox=&quot;0 0 24 24&quot; width=&quot;34&quot; height=&quot;34&quot; aria-hidden=&quot;true&quot;&gt;&lt;circle cx=&quot;12&quot; cy=&quot;12&quot; r=&quot;9&quot;/&gt;&lt;path d=&quot;M15.5 8.5l-2 5-5 2 2-5z&quot;/&gt;&lt;/svg&gt;
       &lt;div&gt;&lt;b&gt;PDF feng shui&lt;/b&gt;&lt;small&gt;Phong thủy xây dựng · Bát Trạch, hạn làm nhà, Lỗ Ban, ngũ hành&lt;/small&gt;&lt;/div&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;files tb-plan&quot;&gt;
+      &lt;div class=&quot;slot&quot; id=&quot;slotR&quot;&gt;
+        &lt;span class=&quot;tag a&quot;&gt;PDF&lt;/span&gt;
+        &lt;span class=&quot;fname&quot; id=&quot;pName&quot;&gt;Chưa mở file&lt;/span&gt;
+        &lt;button class=&quot;btn sm&quot; id=&quot;pAdd&quot; title=&quot;Mở file PDF mặt bằng&quot;&gt;Mở…&lt;/button&gt;
+        &lt;button class=&quot;clear-btn&quot; id=&quot;pClose&quot; title=&quot;Đóng file đang mở, quay về trạng thái trống&quot; hidden&gt;&lt;svg viewBox=&quot;0 0 24 24&quot;&gt;&lt;path d=&quot;M6 6l12 12M18 6L6 18&quot;/&gt;&lt;/svg&gt;Bỏ&lt;/button&gt;
+        &lt;input type=&quot;file&quot; id=&quot;pFile&quot; accept=&quot;application/pdf,.pdf&quot; hidden&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;pager tb-plan&quot;&gt;
+      &lt;button class=&quot;icon-btn&quot; id=&quot;pPrev&quot; title=&quot;Trang trước&quot; disabled&gt;&lt;svg viewBox=&quot;0 0 24 24&quot; width=&quot;18&quot; height=&quot;18&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M15 6l-6 6 6 6&quot;/&gt;&lt;/svg&gt;&lt;/button&gt;
+      &lt;label class=&quot;pg&quot; id=&quot;pPageBox&quot;&gt;Trang &lt;input id=&quot;pPage&quot; type=&quot;number&quot; min=&quot;1&quot; value=&quot;1&quot;&gt;&lt;span id=&quot;pPages&quot;&gt;/ 0&lt;/span&gt;&lt;/label&gt;
+      &lt;button class=&quot;icon-btn&quot; id=&quot;pNext&quot; title=&quot;Trang sau&quot; disabled&gt;&lt;svg viewBox=&quot;0 0 24 24&quot; width=&quot;18&quot; height=&quot;18&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M9 6l6 6-6 6&quot;/&gt;&lt;/svg&gt;&lt;/button&gt;
+      &lt;button class=&quot;icon-btn&quot; id=&quot;pZoomOut&quot; title=&quot;Thu nhỏ&quot; disabled&gt;&lt;svg viewBox=&quot;0 0 24 24&quot; width=&quot;18&quot; height=&quot;18&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M5 12h14&quot;/&gt;&lt;/svg&gt;&lt;/button&gt;
+      &lt;span id=&quot;pZoomLbl&quot; class=&quot;zoom-lbl&quot;&gt;100%&lt;/span&gt;
+      &lt;button class=&quot;icon-btn&quot; id=&quot;pZoomIn&quot; title=&quot;Phóng to&quot; disabled&gt;&lt;svg viewBox=&quot;0 0 24 24&quot; width=&quot;18&quot; height=&quot;18&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M12 5v14M5 12h14&quot;/&gt;&lt;/svg&gt;&lt;/button&gt;
+      &lt;button class=&quot;btn sm&quot; id=&quot;pFit&quot; title=&quot;Vừa khung&quot; disabled&gt;Vừa&lt;/button&gt;
+      &lt;label class=&quot;bgop&quot; title=&quot;Độ đậm của PDF nền (0–100%): giảm để nhìn rõ la bàn Bát Trạch&quot;&gt;&lt;span&gt;PDF nền&lt;/span&gt;&lt;input type=&quot;range&quot; id=&quot;pBgOp&quot; min=&quot;0&quot; max=&quot;100&quot; step=&quot;1&quot; value=&quot;100&quot;&gt;&lt;output id=&quot;pBgLbl&quot;&gt;100%&lt;/output&gt;&lt;/label&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;actions tb-plan&quot;&gt;
+      &lt;button class=&quot;btn&quot; id=&quot;pUndo&quot; title=&quot;Hoàn tác (Ctrl+Z)&quot; disabled&gt;&lt;svg viewBox=&quot;0 0 24 24&quot; width=&quot;18&quot; height=&quot;18&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M9 14L4 9l5-5&quot;/&gt;&lt;path d=&quot;M4 9h10a6 6 0 0 1 0 12h-3&quot;/&gt;&lt;/svg&gt;&lt;/button&gt;
+      &lt;button class=&quot;btn primary&quot; id=&quot;pExport&quot; title=&quot;Xuất ảnh PNG giống như đang xem: mặt bằng đã quay, la bàn Bát Trạch, hoa gió&quot; disabled&gt;&lt;svg viewBox=&quot;0 0 24 24&quot;&gt;&lt;path d=&quot;M12 3v12m0 0l-4-4m4 4l4-4M4 19h16&quot;/&gt;&lt;/svg&gt;Xuất như đang xem&lt;/button&gt;
     &lt;/div&gt;
   &lt;/header&gt;
   &lt;div class=&quot;toolbar&quot;&gt;
@@ -4875,29 +4949,26 @@ textarea{height:230px;font:13px ui-monospace,Menlo,Consolas,monospace;background
       &lt;/div&gt;
     &lt;/div&gt;
     &lt;/div&gt;
+  &lt;nav class=&quot;tools&quot;&gt;
+    &lt;button class=&quot;tb on&quot; id=&quot;pSelect&quot; title=&quot;Chọn / kéo mặt bằng&quot;&gt;&lt;svg viewBox=&quot;0 0 24 24&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M5 3l14 8-6 2 4 7-3 1-4-7-5 4z&quot;/&gt;&lt;/svg&gt;Chọn&lt;/button&gt;
+    &lt;div class=&quot;sep&quot;&gt;&lt;/div&gt;
+    &lt;button class=&quot;tb&quot; id=&quot;pCalib&quot; title=&quot;Chọn hướng Nam – Bắc: chấm điểm 1 phía Nam rồi điểm 2 phía Bắc, mặt bằng tự quay&quot; disabled&gt;&lt;svg viewBox=&quot;0 0 24 24&quot; aria-hidden=&quot;true&quot;&gt;&lt;circle cx=&quot;12&quot; cy=&quot;19&quot; r=&quot;2&quot;/&gt;&lt;circle cx=&quot;12&quot; cy=&quot;5&quot; r=&quot;2&quot;/&gt;&lt;path d=&quot;M12 7v10&quot;/&gt;&lt;/svg&gt;Nam–Bắc&lt;/button&gt;
+    &lt;button class=&quot;tb&quot; id=&quot;pCenter&quot; title=&quot;Chọn lại tâm Bát Trạch: bấm vào giữa ngôi nhà&quot; disabled&gt;&lt;svg viewBox=&quot;0 0 24 24&quot; aria-hidden=&quot;true&quot;&gt;&lt;circle cx=&quot;12&quot; cy=&quot;12&quot; r=&quot;6&quot;/&gt;&lt;path d=&quot;M12 2v5M12 17v5M2 12h5M17 12h5&quot;/&gt;&lt;/svg&gt;Tâm nhà&lt;/button&gt;
+    &lt;div class=&quot;sep&quot;&gt;&lt;/div&gt;
+    &lt;button class=&quot;tb&quot; id=&quot;pL90&quot; title=&quot;Xoay mặt bằng trái 90°&quot; disabled&gt;&lt;svg viewBox=&quot;0 0 24 24&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M4 12a8 8 0 1 0 3-6.2&quot;/&gt;&lt;path d=&quot;M4 3v5h5&quot;/&gt;&lt;/svg&gt;Xoay trái&lt;/button&gt;
+    &lt;button class=&quot;tb&quot; id=&quot;pR90&quot; title=&quot;Xoay mặt bằng phải 90°&quot; disabled&gt;&lt;svg viewBox=&quot;0 0 24 24&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M20 12a8 8 0 1 1-3-6.2&quot;/&gt;&lt;path d=&quot;M20 3v5h-5&quot;/&gt;&lt;/svg&gt;Xoay phải&lt;/button&gt;
+    &lt;button class=&quot;tb&quot; id=&quot;pNorthUp&quot; title=&quot;Quay mặt bằng để hướng Bắc nằm phía trên&quot; disabled&gt;&lt;svg viewBox=&quot;0 0 24 24&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M12 3l5 9H7z&quot;/&gt;&lt;path d=&quot;M12 12v9&quot;/&gt;&lt;/svg&gt;Bắc lên&lt;/button&gt;
+    &lt;div class=&quot;sep&quot;&gt;&lt;/div&gt;
+    &lt;button class=&quot;tb on&quot; id=&quot;pShowBtn&quot; title=&quot;Hiện / ẩn la bàn Bát Trạch&quot;&gt;&lt;svg viewBox=&quot;0 0 24 24&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M8 3h8l5 5v8l-5 5H8l-5-5V8z&quot;/&gt;&lt;circle cx=&quot;12&quot; cy=&quot;12&quot; r=&quot;3&quot;/&gt;&lt;/svg&gt;Bát Trạch&lt;/button&gt;
+    &lt;input type=&quot;checkbox&quot; id=&quot;pShow&quot; checked hidden&gt;
+  &lt;/nav&gt;
   &lt;div class=&quot;plan&quot;&gt;
-    &lt;div class=&quot;card&quot; style=&quot;padding:12px&quot;&gt;
-      &lt;div class=&quot;ptools&quot;&gt;
-        &lt;button class=&quot;btn primary plus&quot; id=&quot;pAdd&quot; title=&quot;Thêm file PDF mặt bằng&quot;&gt;+&lt;/button&gt;
-        &lt;input type=&quot;file&quot; id=&quot;pFile&quot; accept=&quot;application/pdf,.pdf&quot; hidden&gt;
-        &lt;span class=&quot;pname&quot; id=&quot;pName&quot;&gt;Chưa có mặt bằng&lt;/span&gt;
-        &lt;label class=&quot;inline pg&quot; id=&quot;pPageBox&quot; hidden&gt;Trang &lt;input type=&quot;number&quot; id=&quot;pPage&quot; value=&quot;1&quot; min=&quot;1&quot; style=&quot;width:64px&quot;&gt; / &lt;span id=&quot;pPages&quot;&gt;1&lt;/span&gt;&lt;/label&gt;
-        &lt;span class=&quot;sep&quot;&gt;&lt;/span&gt;
-        &lt;button class=&quot;btn&quot; id=&quot;pCalib&quot; disabled title=&quot;Chọn điểm 1 (Nam) rồi điểm 2 (Bắc) trên mặt bằng&quot;&gt;Chọn hướng Nam – Bắc&lt;/button&gt;
-        &lt;button class=&quot;btn&quot; id=&quot;pCenter&quot; disabled title=&quot;Bấm vào tâm ngôi nhà để đặt la bàn Bát Trạch&quot;&gt;Chọn lại tâm Bát Trạch&lt;/button&gt;
-        &lt;label class=&quot;inline&quot;&gt;&lt;input type=&quot;checkbox&quot; id=&quot;pShow&quot; checked&gt; Hiện Bát Trạch&lt;/label&gt;
-      &lt;/div&gt;
-      &lt;div class=&quot;ptools&quot; style=&quot;margin-top:8px&quot;&gt;
-        &lt;label class=&quot;inline&quot;&gt;Xoay &lt;input type=&quot;range&quot; id=&quot;pRot&quot; min=&quot;0&quot; max=&quot;360&quot; step=&quot;0.5&quot; value=&quot;0&quot; style=&quot;width:200px&quot;&gt;&lt;b id=&quot;pRotV&quot; style=&quot;min-width:48px&quot;&gt;0°&lt;/b&gt;&lt;/label&gt;
-        &lt;button class=&quot;btn&quot; id=&quot;pL90&quot; title=&quot;Xoay trái 90°&quot;&gt;⟲ 90°&lt;/button&gt;
-        &lt;button class=&quot;btn&quot; id=&quot;pR90&quot; title=&quot;Xoay phải 90°&quot;&gt;⟳ 90°&lt;/button&gt;
-        &lt;button class=&quot;btn&quot; id=&quot;pNorthUp&quot; disabled title=&quot;Quay mặt bằng để hướng Bắc nằm phía trên&quot;&gt;Quay Bắc lên trên&lt;/button&gt;
-        &lt;span class=&quot;sep&quot;&gt;&lt;/span&gt;
-        &lt;label class=&quot;inline&quot;&gt;Cỡ la bàn &lt;input type=&quot;range&quot; id=&quot;pSize&quot; min=&quot;5&quot; max=&quot;100&quot; value=&quot;80&quot; style=&quot;width:140px&quot;&gt;&lt;/label&gt;
-        &lt;label class=&quot;inline&quot;&gt;Độ mờ &lt;input type=&quot;range&quot; id=&quot;pAlpha&quot; min=&quot;10&quot; max=&quot;90&quot; value=&quot;45&quot; style=&quot;width:100px&quot;&gt;&lt;/label&gt;
-        &lt;button class=&quot;btn&quot; id=&quot;pFit&quot;&gt;Vừa khung&lt;/button&gt;
-      &lt;/div&gt;
-      &lt;div class=&quot;hint&quot; id=&quot;pHint&quot; style=&quot;margin-top:8px&quot;&gt;Kéo thả file PDF mặt bằng vào khung bên dưới. Sau đó Bát Trạch sẽ hiện trên mặt bằng; nhập ngày sinh chủ nhà ở cột bên phải để biết cung số.&lt;/div&gt;
+    &lt;div class=&quot;ribbon&quot; id=&quot;ribbon&quot;&gt;
+      &lt;div class=&quot;rg&quot;&gt;&lt;div class=&quot;rl&quot;&gt;La bàn Bát Trạch&lt;/div&gt;&lt;div class=&quot;rb rr&quot;&gt;
+        &lt;label&gt;Cỡ &lt;input type=&quot;range&quot; id=&quot;pSize&quot; min=&quot;5&quot; max=&quot;100&quot; value=&quot;80&quot;&gt;&lt;/label&gt;
+        &lt;label&gt;Độ mờ &lt;input type=&quot;range&quot; id=&quot;pAlpha&quot; min=&quot;10&quot; max=&quot;90&quot; value=&quot;45&quot;&gt;&lt;/label&gt;&lt;/div&gt;&lt;/div&gt;
+      &lt;div class=&quot;rg&quot;&gt;&lt;div class=&quot;rl&quot;&gt;Xoay mặt bằng&lt;/div&gt;&lt;div class=&quot;rb rr&quot;&gt;
+        &lt;label&gt;&lt;input type=&quot;range&quot; id=&quot;pRot&quot; min=&quot;0&quot; max=&quot;360&quot; step=&quot;0.5&quot; value=&quot;0&quot; disabled&gt;&lt;b id=&quot;pRotV&quot;&gt;0°&lt;/b&gt;&lt;/label&gt;&lt;/div&gt;&lt;/div&gt;
     &lt;/div&gt;
     &lt;div class=&quot;stage&quot; id=&quot;pStage&quot;&gt;
       &lt;div class=&quot;empty&quot; id=&quot;pEmpty&quot; role=&quot;button&quot; tabindex=&quot;0&quot;&gt;&lt;i&gt;+&lt;/i&gt;&lt;b&gt;Kéo thả file PDF mặt bằng vào đây&lt;/b&gt;&lt;span&gt;hoặc bấm để chọn file · chưa có la bàn Bát Trạch cho đến khi nạp mặt bằng&lt;/span&gt;&lt;/div&gt;
@@ -4972,7 +5043,7 @@ textarea{height:230px;font:13px ui-monospace,Menlo,Consolas,monospace;background
   &lt;/section&gt;
   &lt;/div&gt;
   &lt;/main&gt;
-  &lt;footer class=&quot;status&quot;&gt;&lt;span&gt;Dùng để tham khảo; đối chiếu với tài liệu bạn tin cậy trước khi tư vấn.&lt;/span&gt;&lt;/footer&gt;
+  &lt;footer class=&quot;status&quot;&gt;&lt;span id=&quot;pHint&quot;&gt;Kéo thả file PDF mặt bằng vào khung. Sau đó Bát Trạch sẽ hiện trên mặt bằng; nhập ngày sinh chủ nhà ở cột bên phải để biết cung số.&lt;/span&gt;&lt;span id=&quot;disc&quot; hidden&gt;Dùng để tham khảo; đối chiếu với tài liệu bạn tin cậy trước khi tư vấn.&lt;/span&gt;&lt;/footer&gt;
 &lt;/div&gt;
 &lt;script&gt;/* PDF feng shui — tra cứu phong thủy xây dựng: Bát Trạch, hạn làm nhà, Lỗ Ban, ngũ hành nạp âm. */
 (function () {
@@ -5383,6 +5454,8 @@ document.querySelectorAll(&#39;#nav button&#39;).forEach(b=&gt;b.addEventListene
   document.querySelectorAll(&#39;#nav button&#39;).forEach(x=&gt;x.classList.toggle(&#39;on&#39;,x===b));
   document.querySelectorAll(&#39;.tab&#39;).forEach(t=&gt;t.classList.toggle(&#39;on&#39;,t.id===b.dataset.tab));
   $(&#39;content&#39;).scrollTop=0;
+  document.body.classList.toggle(&#39;nt1&#39;,b.dataset.tab!==&#39;t1&#39;);
+  $(&#39;pHint&#39;).hidden=b.dataset.tab!==&#39;t1&#39;; $(&#39;disc&#39;).hidden=b.dataset.tab===&#39;t1&#39;;
   document.querySelector(&#39;.wrap&#39;).classList.toggle(&#39;full&#39;,b.dataset.tab===&#39;t1&#39;);
   if(window.FS_onShow) window.FS_onShow(b.dataset.tab);
 }));
@@ -5405,6 +5478,13 @@ const $ = (id) =&gt; document.getElementById(id);
 const stage = $(&#39;pStage&#39;), wrap = $(&#39;pWrap&#39;), cv = $(&#39;pCanvas&#39;), over = $(&#39;pOver&#39;), rose = $(&#39;pRose&#39;);
 const SVGNS = &#39;http://www.w3.org/2000/svg&#39;;
 const S = { doc: null, W: 0, H: 0, s: 1, tx: 0, ty: 0, rot: 0, theta: 0, calibrated: false, pS: null, pN: null, center: null, mode: &#39;idle&#39;, needFit: false, token: 0, anim: 0 };
+const hist = [];
+const snap = () =&gt; ({ pS: S.pS, pN: S.pN, theta: S.theta, calibrated: S.calibrated, center: S.center, rot: S.rot });
+function pushHist() { hist.push(snap()); if (hist.length &gt; 50) hist.shift(); $(&#39;pUndo&#39;).disabled = false; }
+function undo() {
+  const h = hist.pop(); if (!h) return; Object.assign(S, { pS: h.pS, pN: h.pN, theta: h.theta, calibrated: h.calibrated, center: h.center });
+  setMode(&#39;idle&#39;); rotateTo(h.rot, 400); $(&#39;pNorthUp&#39;).disabled = !S.calibrated; $(&#39;pUndo&#39;).disabled = !hist.length; redraw(); $(&#39;pHint&#39;).textContent = &#39;Đã hoàn tác.&#39;;
+}
 const norm = (a) =&gt; ((a % 360) + 360) % 360;
 const rad = (d) =&gt; d * Math.PI / 180;
 
@@ -5416,6 +5496,7 @@ function applyView() {
   wrap.style.transform = &#39;translate(&#39; + S.tx + &#39;px,&#39; + S.ty + &#39;px) rotate(&#39; + S.rot + &#39;deg) scale(&#39; + S.s + &#39;)&#39;;
   $(&#39;pRot&#39;).value = norm(S.rot); $(&#39;pRotV&#39;).textContent = Math.round(norm(S.rot) * 10) / 10 + &#39;°&#39;;
   drawRose(); placeCompass();
+  $(&#39;pZoomLbl&#39;).textContent = Math.round(S.s * (S.sc || 1) * 100) + &#39;%&#39;;
 }
 function stageSize() { const r = stage.getBoundingClientRect(); return { w: r.width, h: r.height }; }
 function fitScale(rot) { const z = stageSize(), c = Math.abs(Math.cos(rad(rot))), n = Math.abs(Math.sin(rad(rot))); const bw = S.W * c + S.H * n, bh = S.W * n + S.H * c; return Math.min(z.w / bw, z.h / bh) * 0.94; }
@@ -5538,22 +5619,22 @@ function setMode(m) {
   $(&#39;pCalib&#39;).classList.toggle(&#39;on&#39;, m === &#39;pickS&#39; || m === &#39;pickN&#39;); $(&#39;pCenter&#39;).classList.toggle(&#39;on&#39;, m === &#39;pickC&#39;);
   if (HINT[m]) $(&#39;pHint&#39;).innerHTML = HINT[m];
 }
-function enableTools(on) { [&#39;pCalib&#39;, &#39;pCenter&#39;].forEach((i) =&gt; { $(i).disabled = !on; }); $(&#39;pNorthUp&#39;).disabled = !(on &amp;&amp; S.calibrated); }
+function enableTools(on) { [&#39;pCalib&#39;, &#39;pCenter&#39;, &#39;pL90&#39;, &#39;pR90&#39;, &#39;pPrev&#39;, &#39;pNext&#39;, &#39;pZoomIn&#39;, &#39;pZoomOut&#39;, &#39;pFit&#39;, &#39;pExport&#39;, &#39;pRot&#39;].forEach((i) =&gt; { $(i).disabled = !on; }); $(&#39;pNorthUp&#39;).disabled = !(on &amp;&amp; S.calibrated); $(&#39;pUndo&#39;).disabled = !(on &amp;&amp; hist.length); }
 function handlePick(p) {
   if (S.mode === &#39;pickS&#39;) { S.pS = p; S.pN = null; S.calibrated = false; $(&#39;pNorthUp&#39;).disabled = true; setMode(&#39;pickN&#39;); redraw(); }
   else if (S.mode === &#39;pickN&#39;) {
     const dx = p.x - S.pS.x, dy = p.y - S.pS.y;
     if (Math.hypot(dx, dy) &lt; 5) { $(&#39;pHint&#39;).innerHTML = &#39;Hai điểm quá gần nhau, hãy chọn điểm Bắc xa hơn.&#39;; return; }
-    S.pN = p; S.theta = Math.atan2(dx, -dy) * 180 / Math.PI; S.calibrated = true; $(&#39;pNorthUp&#39;).disabled = false;
+    pushHist(); S.pN = p; S.theta = Math.atan2(dx, -dy) * 180 / Math.PI; S.calibrated = true; $(&#39;pNorthUp&#39;).disabled = false;
     rotateTo(-S.theta, 800);
     $(&#39;pHint&#39;).innerHTML = &#39;Đã quay mặt bằng, Bắc nằm phía trên; Bát Trạch đứng yên. Nếu tâm chưa đúng, bấm &quot;Chọn lại tâm Bát Trạch&quot;.&#39;;
     setMode(&#39;idle&#39;); redraw();
-  } else if (S.mode === &#39;pickC&#39;) { S.center = p; setMode(&#39;idle&#39;); $(&#39;pHint&#39;).innerHTML = &#39;Đã đặt la bàn Bát Trạch vào tâm nhà. Chỉnh cỡ và độ mờ bằng thanh trượt; muốn dời thì bấm &quot;Chọn lại tâm Bát Trạch&quot;.&#39;; redraw(); }
+  } else if (S.mode === &#39;pickC&#39;) { pushHist(); S.center = p; setMode(&#39;idle&#39;); $(&#39;pHint&#39;).innerHTML = &#39;Đã đặt la bàn Bát Trạch vào tâm nhà. Chỉnh cỡ và độ mờ bằng thanh trượt; muốn dời thì bấm &quot;Chọn lại tâm Bát Trạch&quot;.&#39;; redraw(); }
 }
 
 /* ---------- nạp PDF ---------- */
 async function renderPage(n) {
-  const my = ++S.token, page = await S.doc.getPage(n), v0 = page.getViewport({ scale: 1 }), sc = Math.min(4, 3200 / Math.max(v0.width, v0.height)), vp = page.getViewport({ scale: sc });
+  const my = ++S.token, page = await S.doc.getPage(n), v0 = page.getViewport({ scale: 1 }), sc = Math.min(4, 3200 / Math.max(v0.width, v0.height)), vp = page.getViewport({ scale: sc }); S.sc = sc; S.page = n;
   cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
   await page.render({ canvasContext: cv.getContext(&#39;2d&#39;), viewport: vp, background: &#39;#ffffff&#39; }).promise;
   if (my !== S.token) return;
@@ -5575,7 +5656,7 @@ async function loadFile(file) {
     const doc = await lib.getDocument({ data: bytes, cMapUrl: &#39;vendor/cmaps/&#39;, cMapPacked: true, standardFontDataUrl: &#39;vendor/standard_fonts/&#39; }).promise;
     S.doc = doc; resetPlan();
     $(&#39;pName&#39;).textContent = file.name; $(&#39;pName&#39;).title = file.name;
-    $(&#39;pPages&#39;).textContent = doc.numPages; $(&#39;pPage&#39;).max = doc.numPages; $(&#39;pPage&#39;).value = 1; $(&#39;pPageBox&#39;).hidden = doc.numPages &lt; 2;
+    $(&#39;pPages&#39;).textContent = &#39;/ &#39; + doc.numPages; $(&#39;pPage&#39;).max = doc.numPages; $(&#39;pPage&#39;).value = 1; $(&#39;slotR&#39;).classList.add(&#39;has&#39;); $(&#39;pClose&#39;).hidden = false; hist.length = 0;
     await renderPage(1); S.center = { x: S.W / 2, y: S.H / 2 }; enableTools(true); fit(); redraw();
     $(&#39;pHint&#39;).innerHTML = &#39;Bát Trạch đã đặt giữa mặt bằng: bấm &quot;Chọn lại tâm Bát Trạch&quot; rồi chấm vào giữa ngôi nhà, nhập ngày sinh chủ nhà ở cột bên phải để biết cung số. Bấm &quot;&lt;b&gt;Chọn hướng Nam – Bắc&lt;/b&gt;&quot;: chấm điểm 1 phía Nam, điểm 2 phía Bắc, mặt bằng sẽ tự quay cho Bắc lên trên. Có thể kéo để di chuyển, lăn chuột để phóng to.&#39;;
   } catch (e) { $(&#39;pHint&#39;).textContent = &#39;Không mở được file PDF: &#39; + (e &amp;&amp; e.message || e); }
@@ -5629,7 +5710,43 @@ $(&#39;pSize&#39;).addEventListener(&#39;input&#39;, placeCompass);
 window.FS_onChange = () =&gt; { if (S.doc) { buildCompass(); drawLegend(); } };
 window.FS_onShow = (tab) =&gt; { if (tab === &#39;t1&#39; &amp;&amp; S.doc) requestAnimationFrame(() =&gt; { if (S.needFit) fit(); }); };
 if (window.ResizeObserver) new ResizeObserver(() =&gt; { if (S.doc &amp;&amp; (S.needFit || !userView) &amp;&amp; stageSize().w &gt; 10) { cancelAnimationFrame(S.anim); fit(); } }).observe(stage);
-drawRose(); rose.style.display = &#39;none&#39;;
+
+$(&#39;pSelect&#39;).addEventListener(&#39;click&#39;, () =&gt; { setMode(&#39;idle&#39;); $(&#39;pHint&#39;).textContent = &#39;Kéo để di chuyển mặt bằng, lăn chuột để phóng to.&#39;; });
+$(&#39;pShowBtn&#39;).addEventListener(&#39;click&#39;, () =&gt; { $(&#39;pShow&#39;).checked = !$(&#39;pShow&#39;).checked; $(&#39;pShowBtn&#39;).classList.toggle(&#39;on&#39;, $(&#39;pShow&#39;).checked); buildCompass(); });
+$(&#39;pUndo&#39;).addEventListener(&#39;click&#39;, undo);
+document.addEventListener(&#39;keydown&#39;, (e) =&gt; { if (e.ctrlKey &amp;&amp; (e.key === &#39;z&#39; || e.key === &#39;Z&#39;) &amp;&amp; S.doc &amp;&amp; !/input|textarea|select/i.test((e.target.tagName || &#39;&#39;))) { e.preventDefault(); undo(); } });
+function gotoPage(n) { if (!S.doc) return; n = Math.max(1, Math.min(S.doc.numPages, n | 0)); $(&#39;pPage&#39;).value = n; $(&#39;pPage&#39;).dispatchEvent(new Event(&#39;change&#39;)); }
+$(&#39;pPrev&#39;).addEventListener(&#39;click&#39;, () =&gt; gotoPage((parseInt($(&#39;pPage&#39;).value) || 1) - 1));
+$(&#39;pNext&#39;).addEventListener(&#39;click&#39;, () =&gt; gotoPage((parseInt($(&#39;pPage&#39;).value) || 1) + 1));
+function zoomBy(k) { if (!S.doc) return; const z = stageSize(), p = toPlan(z.w / 2, z.h / 2); S.s = Math.max(0.02, Math.min(40, S.s * k)); const c = Math.cos(rad(S.rot)), n = Math.sin(rad(S.rot)), x = (p.x - S.W / 2) * S.s, y = (p.y - S.H / 2) * S.s; S.tx = z.w / 2 - (x * c - y * n); S.ty = z.h / 2 - (x * n + y * c); userView = true; applyView(); }
+$(&#39;pZoomIn&#39;).addEventListener(&#39;click&#39;, () =&gt; zoomBy(1.25));
+$(&#39;pZoomOut&#39;).addEventListener(&#39;click&#39;, () =&gt; zoomBy(0.8));
+$(&#39;pBgOp&#39;).addEventListener(&#39;input&#39;, (e) =&gt; { cv.style.opacity = e.target.value / 100; $(&#39;pBgLbl&#39;).textContent = e.target.value + &#39;%&#39;; });
+$(&#39;pClose&#39;).addEventListener(&#39;click&#39;, () =&gt; {
+  cancelAnimationFrame(S.anim); S.token++; S.doc = null; resetPlan(); hist.length = 0; wrap.style.display = &#39;none&#39;; $(&#39;pEmpty&#39;).style.display = &#39;&#39;; rose.style.display = &#39;none&#39;;
+  comp.innerHTML = &#39;&#39;; compG = null; over.innerHTML = &#39;&#39;; $(&#39;pName&#39;).textContent = &#39;Chưa mở file&#39;; $(&#39;pName&#39;).title = &#39;&#39;; $(&#39;slotR&#39;).classList.remove(&#39;has&#39;); $(&#39;pClose&#39;).hidden = true;
+  $(&#39;pPages&#39;).textContent = &#39;/ 0&#39;; $(&#39;pPage&#39;).value = 1; $(&#39;pZoomLbl&#39;).textContent = &#39;100%&#39;; enableTools(false); drawLegend(); applyView();
+  $(&#39;pHint&#39;).textContent = &#39;Kéo thả file PDF mặt bằng vào khung. Sau đó Bát Trạch sẽ hiện trên mặt bằng; nhập ngày sinh chủ nhà ở cột bên phải để biết cung số.&#39;;
+});
+/* xuất PNG như đang xem: mặt bằng đã quay + ghim Nam/Bắc + la bàn + hoa gió */
+async function svgToImg(svgEl, w, h, vb) {
+  const c = svgEl.cloneNode(true); c.setAttribute(&#39;xmlns&#39;, SVGNS); c.setAttribute(&#39;width&#39;, w); c.setAttribute(&#39;height&#39;, h); if (vb) c.setAttribute(&#39;viewBox&#39;, vb); c.removeAttribute(&#39;style&#39;); c.removeAttribute(&#39;class&#39;);
+  const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(c)], { type: &#39;image/svg+xml;charset=utf-8&#39; }));
+  try { const im = new Image(); im.src = url; await im.decode(); return im; } finally { setTimeout(() =&gt; URL.revokeObjectURL(url), 2000); }
+}
+$(&#39;pExport&#39;).addEventListener(&#39;click&#39;, async () =&gt; {
+  if (!S.doc) return; const z = stageSize(), K = 2, out = document.createElement(&#39;canvas&#39;); out.width = Math.round(z.w * K); out.height = Math.round(z.h * K);
+  const x = out.getContext(&#39;2d&#39;); x.fillStyle = &#39;#0b0e13&#39;; x.fillRect(0, 0, out.width, out.height);
+  try {
+    x.save(); x.scale(K, K); x.translate(S.tx, S.ty); x.rotate(rad(S.rot)); x.scale(S.s, S.s);
+    x.globalAlpha = parseInt($(&#39;pBgOp&#39;).value) / 100; x.drawImage(cv, -S.W / 2, -S.H / 2); x.globalAlpha = 1;
+    x.drawImage(await svgToImg(over, S.W, S.H, &#39;0 0 &#39; + S.W + &#39; &#39; + S.H), -S.W / 2, -S.H / 2, S.W, S.H); x.restore();
+    if (compG) x.drawImage(await svgToImg(comp, z.w, z.h, &#39;0 0 &#39; + z.w + &#39; &#39; + z.h), 0, 0, out.width, out.height);
+    x.drawImage(await svgToImg(rose, 132, 132, &#39;-64 -64 128 128&#39;), out.width - (12 + 132) * K, 12 * K, 132 * K, 132 * K);
+    out.toBlob((b) =&gt; { const a = document.createElement(&#39;a&#39;); a.href = URL.createObjectURL(b); a.download = ($(&#39;pName&#39;).textContent || &#39;mat-bang&#39;).replace(/\.pdf$/i, &#39;&#39;) + &#39;-bat-trach.png&#39;; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() =&gt; URL.revokeObjectURL(a.href), 3000); $(&#39;pHint&#39;).textContent = &#39;Đã xuất ảnh PNG giống như đang xem.&#39;; }, &#39;image/png&#39;);
+  } catch (e) { $(&#39;pHint&#39;).textContent = &#39;Không xuất được ảnh: &#39; + (e &amp;&amp; e.message || e); }
+});
+drawRose(); rose.style.display = &#39;none&#39;; enableTools(false); applyView();
 })();
 &lt;/script&gt;
 &lt;script type=&quot;module&quot;&gt;const L=parent.__KMLIB;await import(L.pdf);const lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc=L.worker;window.pdfjsLib=lib;&lt;/script&gt;

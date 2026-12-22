@@ -5,6 +5,13 @@ const $ = (id) => document.getElementById(id);
 const stage = $('pStage'), wrap = $('pWrap'), cv = $('pCanvas'), over = $('pOver'), rose = $('pRose');
 const SVGNS = 'http://www.w3.org/2000/svg';
 const S = { doc: null, W: 0, H: 0, s: 1, tx: 0, ty: 0, rot: 0, theta: 0, calibrated: false, pS: null, pN: null, center: null, mode: 'idle', needFit: false, token: 0, anim: 0 };
+const hist = [];
+const snap = () => ({ pS: S.pS, pN: S.pN, theta: S.theta, calibrated: S.calibrated, center: S.center, rot: S.rot });
+function pushHist() { hist.push(snap()); if (hist.length > 50) hist.shift(); $('pUndo').disabled = false; }
+function undo() {
+  const h = hist.pop(); if (!h) return; Object.assign(S, { pS: h.pS, pN: h.pN, theta: h.theta, calibrated: h.calibrated, center: h.center });
+  setMode('idle'); rotateTo(h.rot, 400); $('pNorthUp').disabled = !S.calibrated; $('pUndo').disabled = !hist.length; redraw(); $('pHint').textContent = 'Đã hoàn tác.';
+}
 const norm = (a) => ((a % 360) + 360) % 360;
 const rad = (d) => d * Math.PI / 180;
 
@@ -16,6 +23,7 @@ function applyView() {
   wrap.style.transform = 'translate(' + S.tx + 'px,' + S.ty + 'px) rotate(' + S.rot + 'deg) scale(' + S.s + ')';
   $('pRot').value = norm(S.rot); $('pRotV').textContent = Math.round(norm(S.rot) * 10) / 10 + '°';
   drawRose(); placeCompass();
+  $('pZoomLbl').textContent = Math.round(S.s * (S.sc || 1) * 100) + '%';
 }
 function stageSize() { const r = stage.getBoundingClientRect(); return { w: r.width, h: r.height }; }
 function fitScale(rot) { const z = stageSize(), c = Math.abs(Math.cos(rad(rot))), n = Math.abs(Math.sin(rad(rot))); const bw = S.W * c + S.H * n, bh = S.W * n + S.H * c; return Math.min(z.w / bw, z.h / bh) * 0.94; }
@@ -138,22 +146,22 @@ function setMode(m) {
   $('pCalib').classList.toggle('on', m === 'pickS' || m === 'pickN'); $('pCenter').classList.toggle('on', m === 'pickC');
   if (HINT[m]) $('pHint').innerHTML = HINT[m];
 }
-function enableTools(on) { ['pCalib', 'pCenter'].forEach((i) => { $(i).disabled = !on; }); $('pNorthUp').disabled = !(on && S.calibrated); }
+function enableTools(on) { ['pCalib', 'pCenter', 'pL90', 'pR90', 'pPrev', 'pNext', 'pZoomIn', 'pZoomOut', 'pFit', 'pExport', 'pRot'].forEach((i) => { $(i).disabled = !on; }); $('pNorthUp').disabled = !(on && S.calibrated); $('pUndo').disabled = !(on && hist.length); }
 function handlePick(p) {
   if (S.mode === 'pickS') { S.pS = p; S.pN = null; S.calibrated = false; $('pNorthUp').disabled = true; setMode('pickN'); redraw(); }
   else if (S.mode === 'pickN') {
     const dx = p.x - S.pS.x, dy = p.y - S.pS.y;
     if (Math.hypot(dx, dy) < 5) { $('pHint').innerHTML = 'Hai điểm quá gần nhau, hãy chọn điểm Bắc xa hơn.'; return; }
-    S.pN = p; S.theta = Math.atan2(dx, -dy) * 180 / Math.PI; S.calibrated = true; $('pNorthUp').disabled = false;
+    pushHist(); S.pN = p; S.theta = Math.atan2(dx, -dy) * 180 / Math.PI; S.calibrated = true; $('pNorthUp').disabled = false;
     rotateTo(-S.theta, 800);
     $('pHint').innerHTML = 'Đã quay mặt bằng, Bắc nằm phía trên; Bát Trạch đứng yên. Nếu tâm chưa đúng, bấm "Chọn lại tâm Bát Trạch".';
     setMode('idle'); redraw();
-  } else if (S.mode === 'pickC') { S.center = p; setMode('idle'); $('pHint').innerHTML = 'Đã đặt la bàn Bát Trạch vào tâm nhà. Chỉnh cỡ và độ mờ bằng thanh trượt; muốn dời thì bấm "Chọn lại tâm Bát Trạch".'; redraw(); }
+  } else if (S.mode === 'pickC') { pushHist(); S.center = p; setMode('idle'); $('pHint').innerHTML = 'Đã đặt la bàn Bát Trạch vào tâm nhà. Chỉnh cỡ và độ mờ bằng thanh trượt; muốn dời thì bấm "Chọn lại tâm Bát Trạch".'; redraw(); }
 }
 
 /* ---------- nạp PDF ---------- */
 async function renderPage(n) {
-  const my = ++S.token, page = await S.doc.getPage(n), v0 = page.getViewport({ scale: 1 }), sc = Math.min(4, 3200 / Math.max(v0.width, v0.height)), vp = page.getViewport({ scale: sc });
+  const my = ++S.token, page = await S.doc.getPage(n), v0 = page.getViewport({ scale: 1 }), sc = Math.min(4, 3200 / Math.max(v0.width, v0.height)), vp = page.getViewport({ scale: sc }); S.sc = sc; S.page = n;
   cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
   await page.render({ canvasContext: cv.getContext('2d'), viewport: vp, background: '#ffffff' }).promise;
   if (my !== S.token) return;
@@ -175,7 +183,7 @@ async function loadFile(file) {
     const doc = await lib.getDocument({ data: bytes, cMapUrl: 'vendor/cmaps/', cMapPacked: true, standardFontDataUrl: 'vendor/standard_fonts/' }).promise;
     S.doc = doc; resetPlan();
     $('pName').textContent = file.name; $('pName').title = file.name;
-    $('pPages').textContent = doc.numPages; $('pPage').max = doc.numPages; $('pPage').value = 1; $('pPageBox').hidden = doc.numPages < 2;
+    $('pPages').textContent = '/ ' + doc.numPages; $('pPage').max = doc.numPages; $('pPage').value = 1; $('slotR').classList.add('has'); $('pClose').hidden = false; hist.length = 0;
     await renderPage(1); S.center = { x: S.W / 2, y: S.H / 2 }; enableTools(true); fit(); redraw();
     $('pHint').innerHTML = 'Bát Trạch đã đặt giữa mặt bằng: bấm "Chọn lại tâm Bát Trạch" rồi chấm vào giữa ngôi nhà, nhập ngày sinh chủ nhà ở cột bên phải để biết cung số. Bấm "<b>Chọn hướng Nam – Bắc</b>": chấm điểm 1 phía Nam, điểm 2 phía Bắc, mặt bằng sẽ tự quay cho Bắc lên trên. Có thể kéo để di chuyển, lăn chuột để phóng to.';
   } catch (e) { $('pHint').textContent = 'Không mở được file PDF: ' + (e && e.message || e); }
@@ -229,5 +237,41 @@ $('pSize').addEventListener('input', placeCompass);
 window.FS_onChange = () => { if (S.doc) { buildCompass(); drawLegend(); } };
 window.FS_onShow = (tab) => { if (tab === 't1' && S.doc) requestAnimationFrame(() => { if (S.needFit) fit(); }); };
 if (window.ResizeObserver) new ResizeObserver(() => { if (S.doc && (S.needFit || !userView) && stageSize().w > 10) { cancelAnimationFrame(S.anim); fit(); } }).observe(stage);
-drawRose(); rose.style.display = 'none';
+
+$('pSelect').addEventListener('click', () => { setMode('idle'); $('pHint').textContent = 'Kéo để di chuyển mặt bằng, lăn chuột để phóng to.'; });
+$('pShowBtn').addEventListener('click', () => { $('pShow').checked = !$('pShow').checked; $('pShowBtn').classList.toggle('on', $('pShow').checked); buildCompass(); });
+$('pUndo').addEventListener('click', undo);
+document.addEventListener('keydown', (e) => { if (e.ctrlKey && (e.key === 'z' || e.key === 'Z') && S.doc && !/input|textarea|select/i.test((e.target.tagName || ''))) { e.preventDefault(); undo(); } });
+function gotoPage(n) { if (!S.doc) return; n = Math.max(1, Math.min(S.doc.numPages, n | 0)); $('pPage').value = n; $('pPage').dispatchEvent(new Event('change')); }
+$('pPrev').addEventListener('click', () => gotoPage((parseInt($('pPage').value) || 1) - 1));
+$('pNext').addEventListener('click', () => gotoPage((parseInt($('pPage').value) || 1) + 1));
+function zoomBy(k) { if (!S.doc) return; const z = stageSize(), p = toPlan(z.w / 2, z.h / 2); S.s = Math.max(0.02, Math.min(40, S.s * k)); const c = Math.cos(rad(S.rot)), n = Math.sin(rad(S.rot)), x = (p.x - S.W / 2) * S.s, y = (p.y - S.H / 2) * S.s; S.tx = z.w / 2 - (x * c - y * n); S.ty = z.h / 2 - (x * n + y * c); userView = true; applyView(); }
+$('pZoomIn').addEventListener('click', () => zoomBy(1.25));
+$('pZoomOut').addEventListener('click', () => zoomBy(0.8));
+$('pBgOp').addEventListener('input', (e) => { cv.style.opacity = e.target.value / 100; $('pBgLbl').textContent = e.target.value + '%'; });
+$('pClose').addEventListener('click', () => {
+  cancelAnimationFrame(S.anim); S.token++; S.doc = null; resetPlan(); hist.length = 0; wrap.style.display = 'none'; $('pEmpty').style.display = ''; rose.style.display = 'none';
+  comp.innerHTML = ''; compG = null; over.innerHTML = ''; $('pName').textContent = 'Chưa mở file'; $('pName').title = ''; $('slotR').classList.remove('has'); $('pClose').hidden = true;
+  $('pPages').textContent = '/ 0'; $('pPage').value = 1; $('pZoomLbl').textContent = '100%'; enableTools(false); drawLegend(); applyView();
+  $('pHint').textContent = 'Kéo thả file PDF mặt bằng vào khung. Sau đó Bát Trạch sẽ hiện trên mặt bằng; nhập ngày sinh chủ nhà ở cột bên phải để biết cung số.';
+});
+/* xuất PNG như đang xem: mặt bằng đã quay + ghim Nam/Bắc + la bàn + hoa gió */
+async function svgToImg(svgEl, w, h, vb) {
+  const c = svgEl.cloneNode(true); c.setAttribute('xmlns', SVGNS); c.setAttribute('width', w); c.setAttribute('height', h); if (vb) c.setAttribute('viewBox', vb); c.removeAttribute('style'); c.removeAttribute('class');
+  const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(c)], { type: 'image/svg+xml;charset=utf-8' }));
+  try { const im = new Image(); im.src = url; await im.decode(); return im; } finally { setTimeout(() => URL.revokeObjectURL(url), 2000); }
+}
+$('pExport').addEventListener('click', async () => {
+  if (!S.doc) return; const z = stageSize(), K = 2, out = document.createElement('canvas'); out.width = Math.round(z.w * K); out.height = Math.round(z.h * K);
+  const x = out.getContext('2d'); x.fillStyle = '#0b0e13'; x.fillRect(0, 0, out.width, out.height);
+  try {
+    x.save(); x.scale(K, K); x.translate(S.tx, S.ty); x.rotate(rad(S.rot)); x.scale(S.s, S.s);
+    x.globalAlpha = parseInt($('pBgOp').value) / 100; x.drawImage(cv, -S.W / 2, -S.H / 2); x.globalAlpha = 1;
+    x.drawImage(await svgToImg(over, S.W, S.H, '0 0 ' + S.W + ' ' + S.H), -S.W / 2, -S.H / 2, S.W, S.H); x.restore();
+    if (compG) x.drawImage(await svgToImg(comp, z.w, z.h, '0 0 ' + z.w + ' ' + z.h), 0, 0, out.width, out.height);
+    x.drawImage(await svgToImg(rose, 132, 132, '-64 -64 128 128'), out.width - (12 + 132) * K, 12 * K, 132 * K, 132 * K);
+    out.toBlob((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = ($('pName').textContent || 'mat-bang').replace(/\.pdf$/i, '') + '-bat-trach.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000); $('pHint').textContent = 'Đã xuất ảnh PNG giống như đang xem.'; }, 'image/png');
+  } catch (e) { $('pHint').textContent = 'Không xuất được ảnh: ' + (e && e.message || e); }
+});
+drawRose(); rose.style.display = 'none'; enableTools(false); applyView();
 })();

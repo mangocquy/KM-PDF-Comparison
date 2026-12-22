@@ -407,6 +407,8 @@ document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',(
   document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x===b));
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.id===b.dataset.tab));
   $('content').scrollTop=0;
+  document.body.classList.toggle('nt1',b.dataset.tab!=='t1');
+  $('pHint').hidden=b.dataset.tab!=='t1'; $('disc').hidden=b.dataset.tab==='t1';
   document.querySelector('.wrap').classList.toggle('full',b.dataset.tab==='t1');
   if(window.FS_onShow) window.FS_onShow(b.dataset.tab);
 }));
