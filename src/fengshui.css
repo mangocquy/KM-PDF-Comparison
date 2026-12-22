@@ -126,3 +126,4 @@ textarea{height:230px;font:13px ui-monospace,Menlo,Consolas,monospace;background
 .row.tight input{min-width:0;width:100%}
 #t1 .side{overflow-x:hidden}
 .compassP{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;pointer-events:none}
+.brand svg{fill:none;stroke:#e6eaf2;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
