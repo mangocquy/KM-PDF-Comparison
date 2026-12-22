@@ -1,0 +1,97 @@
+// Đóng gói bản web một file (docs/index.html) cho GitHub Pages từ thư mục src/.
+// Chạy: node scripts/build-web.js   (cần node_modules có pdfjs-dist và pdf-lib)
+const fs = require('fs');
+const path = require('path');
+
+const root = path.join(__dirname, '..');
+const src = path.join(root, 'src');
+const nm = path.join(root, 'node_modules');
+const out = path.join(root, 'docs', 'index.html');
+
+const read = (p) => fs.readFileSync(p, 'utf8');
+const b64 = (p) => fs.readFileSync(p).toString('base64');
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+// pdf.js được nạp qua blob URL từ trang cha (window.__KMLIB), không nhúng trực tiếp
+const PDFJS_SKIP = 'vendor/pdf.min.js';
+// Các file nằm trong src/ nhưng cố ý không đóng gói (file không tồn tại thì bỏ qua)
+const MISSING_OK = ['license-pub.js', 'vendor/jspdf.umd.min.js'];
+
+// Id dùng trong trang cmp: mỗi script được nhúng dạng text/plain rồi nạp lại khi chạy
+const CMP_IDS = {
+  'vendor/pdf-lib.min.js': 's_pdflib',
+  'license-config.js': 's_licc',
+  'license.js': 's_lic',
+  'engine.js': 's_eng',
+  'app.js': 's_app',
+};
+
+function inlineStyles(html) {
+  return html.replace(/<link rel="stylesheet" href="([^"]+)">/g,
+    (_, f) => `<style>\n${read(path.join(src, f))}\n</style>`);
+}
+
+function buildCmp(html) {
+  const ids = [];
+  let doc = inlineStyles(html);
+  doc = doc.replace(/<script src="([^"]+)"><\/script>\n?/g, (m, f) => {
+    if (f === PDFJS_SKIP || MISSING_OK.includes(f)) return '';
+    const id = CMP_IDS[f];
+    if (!id) throw new Error('Chưa khai báo id cho ' + f);
+    ids.push(id);
+    return `<script type="text/plain" id="${id}">${readAny(f)}</script>\n`;
+  });
+  // worker dùng engine + worker.js, nằm trong cùng khối
+  doc = doc.replace('</body>', () => `<script type="text/plain" id="s_wk">${read(path.join(src, 'worker.js'))}</script>\n</body>`);
+  const loader = `<script type="module">
+const L=parent.__KMLIB; const lib=await import(L.pdf); lib.GlobalWorkerOptions.workerSrc=L.worker; window.pdfjsLib=lib;
+const T=(id)=>document.getElementById(id).textContent;
+window.__WORKER_URL=URL.createObjectURL(new Blob([T('s_eng')+'\\n'+T('s_wk')],{type:'text/javascript'}));
+for(const id of ${JSON.stringify(ids)}){const s=document.createElement('script');s.textContent=T(id);document.body.appendChild(s);}
+</script>`;
+  return doc.replace('</body>', () => loader + '\n</body>');
+}
+
+function buildRiot(html) {
+  let doc = inlineStyles(html);
+  doc = doc.replace(/<script src="([^"]+)"><\/script>\n?/g, (m, f) => {
+    if (f === PDFJS_SKIP || MISSING_OK.includes(f)) return '';
+    return `<script>${readAny(f)}</script>\n`;
+  });
+  const loader = '<script type="module">const L=parent.__KMLIB;const lib=await import(L.pdf);lib.GlobalWorkerOptions.workerSrc=L.worker;window.pdfjsLib=lib;</script>';
+  return doc.replace('</body>', () => loader + '\n</body>');
+}
+
+function readAny(f) {
+  return f.startsWith('vendor/') ? read(findVendor(f)) : read(path.join(src, f));
+}
+
+function findVendor(f) {
+  const map = {
+    'vendor/pdf-lib.min.js': path.join(nm, 'pdf-lib', 'dist', 'pdf-lib.min.js'),
+  };
+  if (!map[f]) throw new Error('Không biết file vendor ' + f);
+  return map[f];
+}
+
+function buildOuter() {
+  const shell = read(path.join(src, 'shell.html'));
+  const cmp = buildCmp(read(path.join(src, 'index.html')));
+  const riot = buildRiot(read(path.join(src, 'riot.html')));
+  const libs = `<script>
+const b=(s)=>{const a=atob(s),u=new Uint8Array(a.length);for(let i=0;i<a.length;i++)u[i]=a.charCodeAt(i);return URL.createObjectURL(new Blob([u],{type:"text/javascript"}));};
+window.__KMLIB={pdf:b("${b64(path.join(nm, 'pdfjs-dist', 'build', 'pdf.min.js'))}"),worker:b("${b64(path.join(nm, 'pdfjs-dist', 'build', 'pdf.worker.min.js'))}")};
+</script>`;
+  let html = shell.replace(/<link rel="stylesheet" href="shell.css">/, () => `<style>\n${read(path.join(src, 'shell.css'))}\n</style>`);
+  html = html.replace('<iframe id="frCmp" class="fr on" title="So sánh bản vẽ" src="index.html"></iframe>',
+    () => `<iframe id="frCmp" class="fr on" title="So sánh bản vẽ" srcdoc="${esc(cmp)}"></iframe>`);
+  html = html.replace('<iframe id="frRiot" class="fr" title="KM riot" data-src="riot.html"></iframe>',
+    () => `<iframe id="frRiot" class="fr" title="KM riot" data-srcdoc="${esc(riot)}"></iframe>`);
+  html = html.replace('<script src="shell.js"></script>', () => libs + `\n<script>${read(path.join(src, 'shell.js'))}</script>`);
+  if (html.includes('src="index.html"') || html.includes('data-src="riot.html"')) throw new Error('Thiếu iframe trong shell.html');
+  return html;
+}
+
+fs.writeFileSync(out, buildOuter(), 'utf8');
+console.log('Đã tạo ' + path.relative(root, out) + ' (' + fs.statSync(out).size + ' bytes)');
