@@ -11,5 +11,5 @@ where node >nul 2>nul || (echo Chua cai Node.js. Tai ban LTS tai https://nodejs.
 call npm install || (echo npm install loi & pause & exit /b 1)
 call npm run dist || (echo Build loi & pause & exit /b 1)
 echo.
-echo Xong! File nam o: %CD%\dist\KM-PDF-Comparison-Portable.exe
+echo Xong! File nam o: %CD%\dist\KM-PDF-tools-Portable.exe
 pause

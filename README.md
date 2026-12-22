@@ -8,11 +8,11 @@
 
 1. Cài **Node.js bản LTS** từ https://nodejs.org (nếu chưa có).
 2. Nhấp đúp **`build.bat`** (hoặc mở terminal tại thư mục này và chạy `npm install` rồi `npm run dist`).
-3. Chờ vài phút. File thành phẩm: **`dist\KM-PDF-Comparison-Portable.exe`** — copy đi đâu cũng chạy được.
+3. Chờ vài phút. File thành phẩm: **`dist\KM-PDF-tools-Portable.exe`** — copy đi đâu cũng chạy được.
 
 Muốn chạy thử không đóng gói: nhấp đúp `run-dev.bat`.
 
-Có thể mở nhanh bằng dòng lệnh hoặc "Open with": `KM-PDF-Comparison-Portable.exe cu.pdf moi.pdf`.
+Có thể mở nhanh bằng dòng lệnh hoặc "Open with": `KM-PDF-tools-Portable.exe cu.pdf moi.pdf`.
 
 ## Chức năng
 

@@ -39,7 +39,7 @@
       "signAndEditExecutable": false
     },
     "portable": {
-      "artifactName": "KM-PDF-Comparison-Portable.exe"
+      "artifactName": "KM-PDF-tools-Portable.exe"
     }
   }
 }
