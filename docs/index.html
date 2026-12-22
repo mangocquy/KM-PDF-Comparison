@@ -4842,6 +4842,11 @@ body.nt1 .tb-plan{display:none}
 #t1 .plan .card{display:none}
 .status #pHint{flex:1;white-space:normal}
 .status{align-items:center}
+/* ô ngày/tháng/năm/giờ: bỏ nút tăng giảm để không che chữ số */
+.row.tight input[type=number]{-moz-appearance:textfield;appearance:textfield}
+.row.tight input[type=number]::-webkit-outer-spin-button,.row.tight input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+#lunarInfo.ok{color:#5fd493;font-size:13px;margin-top:6px}
+#lunarInfo.ok b{color:var(--text)}
 
 &lt;/style&gt;
 &lt;/head&gt;
@@ -4899,7 +4904,7 @@ body.nt1 .tb-plan{display:none}
         &lt;div class=&quot;row tight&quot;&gt;
           &lt;div&gt;&lt;label for=&quot;sd&quot;&gt;Ngày&lt;/label&gt;&lt;input type=&quot;number&quot; id=&quot;sd&quot; value=&quot;&quot; min=&quot;1&quot; max=&quot;31&quot; placeholder=&quot;dd&quot;&gt;&lt;/div&gt;
           &lt;div&gt;&lt;label for=&quot;sm&quot;&gt;Tháng&lt;/label&gt;&lt;input type=&quot;number&quot; id=&quot;sm&quot; value=&quot;&quot; min=&quot;1&quot; max=&quot;12&quot; placeholder=&quot;mm&quot;&gt;&lt;/div&gt;
-          &lt;div style=&quot;flex:1.4&quot;&gt;&lt;label for=&quot;sy&quot;&gt;Năm&lt;/label&gt;&lt;input type=&quot;number&quot; id=&quot;sy&quot; value=&quot;&quot; min=&quot;1900&quot; max=&quot;2099&quot; placeholder=&quot;yyyy&quot;&gt;&lt;/div&gt;
+          &lt;div style=&quot;flex:2&quot;&gt;&lt;label for=&quot;sy&quot;&gt;Năm&lt;/label&gt;&lt;input type=&quot;number&quot; id=&quot;sy&quot; value=&quot;&quot; min=&quot;1900&quot; max=&quot;2099&quot; placeholder=&quot;yyyy&quot;&gt;&lt;/div&gt;
           &lt;div&gt;&lt;label for=&quot;sh&quot;&gt;Giờ&lt;/label&gt;&lt;input type=&quot;number&quot; id=&quot;sh&quot; value=&quot;8&quot; min=&quot;0&quot; max=&quot;23&quot;&gt;&lt;/div&gt;
         &lt;/div&gt;
         &lt;label class=&quot;inline&quot; style=&quot;margin-top:8px&quot;&gt;&lt;input type=&quot;checkbox&quot; id=&quot;tyNext&quot;&gt; Sinh giờ Tý (23h–1h) tính sang ngày hôm sau&lt;/label&gt;
@@ -5198,7 +5203,7 @@ function han(by,bu){
 function syncLunar(){
   const d=parseInt($(&#39;sd&#39;).value), m=parseInt($(&#39;sm&#39;).value), y=parseInt($(&#39;sy&#39;).value), h=parseInt($(&#39;sh&#39;).value);
   const info=$(&#39;lunarInfo&#39;);
-  const clear=(msg)=&gt;{ $(&#39;ld&#39;).value=&#39;&#39;; $(&#39;lm&#39;).value=&#39;&#39;; $(&#39;by&#39;).value=&#39;&#39;; $(&#39;lcc&#39;).value=&#39;&#39;; $(&#39;lunarFlag&#39;).textContent=&#39;&#39;; info.textContent=msg; };
+  const clear=(msg)=&gt;{ $(&#39;ld&#39;).value=&#39;&#39;; $(&#39;lm&#39;).value=&#39;&#39;; $(&#39;by&#39;).value=&#39;&#39;; $(&#39;lcc&#39;).value=&#39;&#39;; $(&#39;lunarFlag&#39;).textContent=&#39;&#39;; info.textContent=msg; info.classList.remove(&#39;ok&#39;); };
   if(!d||!m||!y||isNaN(h)){ clear(&#39;Nhập đủ ngày, tháng, năm dương lịch.&#39;); return; }
   if(y&lt;1900||y&gt;2099){ clear(&#39;Năm dương lịch cần từ 1900 đến 2099.&#39;); return; }
   const dt=new Date(Date.UTC(y,m-1,d));
@@ -5210,7 +5215,8 @@ function syncLunar(){
   $(&#39;ld&#39;).value=r[0]; $(&#39;lm&#39;).value=r[1]+(r[3]?&#39; (nhuận)&#39;:&#39;&#39;); $(&#39;by&#39;).value=r[2];
   $(&#39;lcc&#39;).value=CAN[((r[2]-4)%10+10)%10]+&#39; &#39;+CHI[chiOf(r[2])];
   $(&#39;lunarFlag&#39;).textContent=shifted?&#39;· tính theo ngày sau (giờ Tý)&#39;:&#39;&#39;;
-  info.textContent=&#39;&#39;;
+  info.innerHTML=&#39;&lt;b&gt;Quy đổi âm lịch:&lt;/b&gt; ngày &#39;+r[0]+&#39; tháng &#39;+r[1]+(r[3]?&#39; (nhuận)&#39;:&#39;&#39;)+&#39; năm &#39;+r[2]+&#39; (&#39;+$(&#39;lcc&#39;).value+&#39;)&#39;;
+  info.classList.add(&#39;ok&#39;);
 }
 
 /* ---------------- Tab 1 ---------------- */

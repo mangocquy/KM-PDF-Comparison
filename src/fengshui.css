@@ -178,3 +178,8 @@ body.nt1 .tb-plan{display:none}
 #t1 .plan .card{display:none}
 .status #pHint{flex:1;white-space:normal}
 .status{align-items:center}
+/* ô ngày/tháng/năm/giờ: bỏ nút tăng giảm để không che chữ số */
+.row.tight input[type=number]{-moz-appearance:textfield;appearance:textfield}
+.row.tight input[type=number]::-webkit-outer-spin-button,.row.tight input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+#lunarInfo.ok{color:#5fd493;font-size:13px;margin-top:6px}
+#lunarInfo.ok b{color:var(--text)}
