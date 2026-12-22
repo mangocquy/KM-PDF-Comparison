@@ -3,7 +3,8 @@
 html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font-size:13px;overflow:hidden}
 #shell{display:flex;flex-direction:column;height:100%}
 .tabs{display:flex;align-items:flex-end;gap:2px;padding:6px 10px 0;background:#0b0e13;border-bottom:1px solid var(--line);flex:none}
-.brand{font-weight:800;letter-spacing:1px;color:var(--accent);padding:0 12px 8px 4px}
+.brand{display:flex;align-items:center;padding:0 14px 6px 6px}
+.brand svg{display:block;filter:drop-shadow(0 2px 6px #2a56d055)}
 .tab{display:flex;align-items:center;gap:8px;padding:8px 18px;border:1px solid transparent;border-bottom:0;border-radius:9px 9px 0 0;background:transparent;color:var(--muted);font:inherit;font-weight:600;cursor:pointer}
 .tab svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tab:hover{background:var(--panel2);color:var(--text)}

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 128" width="800" height="256" role="img" aria-label="KM - PDF tools">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6aa6ff"/><stop offset="1" stop-color="#2a56d0"/></linearGradient>
+    <linearGradient id="sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#g)"/>
+  <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#sh)"/>
+  <g stroke="#fff" stroke-opacity=".10" stroke-width="1"><path d="M24 20V108M44 20V108M64 20V108M84 20V108M104 20V108"/><path d="M20 24H108M20 44H108M20 64H108M20 84H108M20 104H108"/></g>
+  <g fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path d="M27 34V80"/><path d="M51 34L27 58L53 80"/><path d="M68 80V34L84 62L100 34V80"/></g>
+  <g stroke="#fff" stroke-opacity=".7" stroke-width="3" stroke-linecap="round" fill="none"><path d="M27 98H100"/><path d="M27 93V103M100 93V103"/><path d="M23 102L31 94M96 102L104 94"/></g>
+  <circle cx="84" cy="62" r="6.5" fill="#f5c26b" stroke="#2a56d0" stroke-width="3"/>
+  <text x="150" y="70" font-family="Segoe UI,Inter,Arial,sans-serif" font-size="62" font-weight="800" fill="#e6eaf2" letter-spacing="1">KM</text>
+  <text x="150" y="104" font-family="Segoe UI,Inter,Arial,sans-serif" font-size="27" font-weight="500" fill="#8b97ab" letter-spacing="3">PDF TOOLS</text>
+</svg>

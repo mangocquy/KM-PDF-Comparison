@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="512" height="512" role="img" aria-label="KM">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6aa6ff"/>
+      <stop offset="1" stop-color="#2a56d0"/>
+    </linearGradient>
+    <linearGradient id="sh" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".28"/>
+      <stop offset=".55" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#g)"/>
+  <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#sh)"/>
+  <!-- lưới bản vẽ mờ -->
+  <g stroke="#fff" stroke-opacity=".10" stroke-width="1">
+    <path d="M24 20V108M44 20V108M64 20V108M84 20V108M104 20V108"/>
+    <path d="M20 24H108M20 44H108M20 64H108M20 84H108M20 104H108"/>
+  </g>
+  <!-- chữ K và M bằng nét thẳng như đường vẽ -->
+  <g fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M27 34V80"/>
+    <path d="M51 34L27 58L53 80"/>
+    <path d="M68 80V34L84 62L100 34V80"/>
+  </g>
+  <!-- đường kích thước (dimension line) -->
+  <g stroke="#fff" stroke-opacity=".7" stroke-width="3" stroke-linecap="round" fill="none">
+    <path d="M27 98H100"/>
+    <path d="M27 93V103M100 93V103"/>
+    <path d="M23 102L31 94M96 102L104 94"/>
+  </g>
+  <!-- điểm chọn (pick point) -->
+  <circle cx="84" cy="62" r="6.5" fill="#f5c26b" stroke="#2a56d0" stroke-width="3"/>
+</svg>
