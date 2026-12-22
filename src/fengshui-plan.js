@@ -35,15 +35,18 @@ function rotateTo(target, ms) {
 
 /* ---------- hoa gió ---------- */
 function drawRose() {
-  const ang = S.rot + (S.calibrated ? S.theta : 0);
-  const t = (x, y, s, fill, w) => '<text x="' + x + '" y="' + y + '" text-anchor="middle" dominant-baseline="central" font-size="' + (w || 12) + '" font-weight="700" fill="' + fill + '" transform="rotate(' + (-ang) + ' ' + x + ' ' + y + ')">' + s + '</text>';
-  rose.innerHTML = '<circle r="56" fill="#0e1116" fill-opacity=".72" stroke="#364154"/><circle r="30" fill="none" stroke="#2a3342"/>' +
-    '<g transform="rotate(' + ang + ')">' +
-    '<path d="M0 -44L7 0L-7 0Z" fill="#e5483b"/><path d="M0 44L7 0L-7 0Z" fill="#8b97ab"/>' +
-    '<path d="M44 0L0 7L0 -7Z" fill="#4c8dff" opacity=".8"/><path d="M-44 0L0 7L0 -7Z" fill="#4c8dff" opacity=".8"/>' +
-    '<circle r="3" fill="#e6eaf2"/>' + t(0, -50, 'B', '#ff8f91', 13) + t(0, 50, 'N', '#cdd8f1', 12) + t(50, 0, 'Đ', '#8fb6ff', 12) + t(-50, 0, 'T', '#8fb6ff', 12) + '</g>' +
-    '<text y="75" x="0" text-anchor="middle" font-size="0"></text>';
-  rose.setAttribute('aria-label', 'Hoa gió: B=Bắc, N=Nam, Đ=Đông, T=Tây');
+  // Hoa gió Nam–Bắc cố định ở góc phải trên: Bắc luôn ở trên, không quay theo mặt bằng
+  const P = (r, d) => [r * Math.sin(rad(d)), -r * Math.cos(rad(d))];
+  const star = (r, w, fill, d) => { const [x, y] = P(r, d), [lx, ly] = P(w, d - 45), [rx, ry] = P(w, d + 45); return '<path d="M' + x + ' ' + y + 'L' + rx + ' ' + ry + 'L0 0L' + lx + ' ' + ly + 'Z" fill="' + fill + '"/>'; };
+  const T = (txt, r, d, size, fill) => { const [x, y] = P(r, d); return '<text x="' + x + '" y="' + y + '" text-anchor="middle" dominant-baseline="central" font-size="' + size + '" font-weight="700" fill="' + fill + '" stroke="#0e1116" stroke-width="2.4" paint-order="stroke">' + txt + '</text>'; };
+  let h = '<circle r="58" fill="#0e1116" fill-opacity=".72" stroke="#364154"/><circle r="40" fill="none" stroke="#2a3342"/>';
+  [45, 135, 225, 315].forEach((d) => { h += star(30, 10, '#5b6b86', d); });
+  h += star(46, 9, '#e5483b', 0) + star(46, 9, '#cdd8f1', 180) + star(46, 9, '#4c8dff', 90) + star(46, 9, '#4c8dff', 270);
+  h += '<circle r="3" fill="#e6eaf2"/>';
+  h += T('BẮC', 52, 0, 10, '#ff8f91') + T('NAM', 52, 180, 10, '#e6eaf2') + T('ĐÔNG', 51, 90, 9, '#8fb6ff') + T('TÂY', 51, 270, 9, '#8fb6ff');
+  h += T('ĐB', 38, 45, 6, '#8b97ab') + T('ĐN', 38, 135, 6, '#8b97ab') + T('TN', 38, 225, 6, '#8b97ab') + T('TB', 38, 315, 6, '#8b97ab');
+  rose.innerHTML = h;
+  rose.setAttribute('aria-label', 'Hoa gió Nam – Bắc cố định, Bắc ở trên');
 }
 
 /* ---------- lớp phủ: ghim Nam/Bắc + la bàn Bát Trạch ---------- */
@@ -121,7 +124,7 @@ function drawLegend() {
   if (!S.doc) { lg.style.display = 'none'; return; }
   lg.style.display = '';
   let h = st ? 'Cung phi <b>' + st.tri + '</b> (Kua ' + st.k + ') · ' + (st.dong ? 'Đông' : 'Tây') + ' tứ mệnh<br><span style="color:#5fd493">■</span> 4 hướng tốt &nbsp; <span style="color:#ff8f91">■</span> 4 hướng xấu' + (st.door ? ' &nbsp; <span style="color:#f5c26b">▭</span> cửa chính' : '') : 'Nhập ngày sinh ở mục 1 để tô hướng tốt / xấu theo cung phi.';
-  h += '<br>' + (S.calibrated ? 'Bắc lệch ' + Math.round(norm(S.theta) * 10) / 10 + '° so với mặt bằng gốc. La bàn đứng yên (Bắc ở trên), chỉ mặt bằng quay.' : 'Chưa chọn Nam – Bắc: tạm coi phía trên mặt bằng là Bắc.');
+  h += '<br>' + (S.calibrated ? 'Bắc lệch ' + Math.round(norm(S.theta) * 10) / 10 + '° so với mặt bằng gốc. La bàn và hoa gió đứng yên (Bắc ở trên), chỉ mặt bằng quay.' : 'Chưa chọn Nam – Bắc: tạm coi phía trên mặt bằng là Bắc.');
   lg.innerHTML = h;
 }
 function redraw() { drawOverlay(); buildCompass(); drawLegend(); drawRose(); }

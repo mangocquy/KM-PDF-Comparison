@@ -4903,7 +4903,7 @@ textarea{height:230px;font:13px ui-monospace,Menlo,Consolas,monospace;background
         &lt;svg id=&quot;pOver&quot; xmlns=&quot;http://www.w3.org/2000/svg&quot;&gt;&lt;/svg&gt;
       &lt;/div&gt;
       &lt;svg class=&quot;compassP&quot; id=&quot;pCompass&quot; xmlns=&quot;http://www.w3.org/2000/svg&quot;&gt;&lt;/svg&gt;
-      &lt;svg class=&quot;rose&quot; id=&quot;pRose&quot; viewBox=&quot;-60 -60 120 120&quot; width=&quot;120&quot; height=&quot;120&quot;&gt;&lt;/svg&gt;
+      &lt;svg class=&quot;rose&quot; id=&quot;pRose&quot; viewBox=&quot;-64 -64 128 128&quot; width=&quot;132&quot; height=&quot;132&quot;&gt;&lt;/svg&gt;
       &lt;div class=&quot;legendP&quot; id=&quot;pLegend&quot;&gt;&lt;/div&gt;
     &lt;/div&gt;
   &lt;/div&gt;
@@ -5432,15 +5432,18 @@ function rotateTo(target, ms) {
 
 /* ---------- hoa gió ---------- */
 function drawRose() {
-  const ang = S.rot + (S.calibrated ? S.theta : 0);
-  const t = (x, y, s, fill, w) =&gt; &#39;&lt;text x=&quot;&#39; + x + &#39;&quot; y=&quot;&#39; + y + &#39;&quot; text-anchor=&quot;middle&quot; dominant-baseline=&quot;central&quot; font-size=&quot;&#39; + (w || 12) + &#39;&quot; font-weight=&quot;700&quot; fill=&quot;&#39; + fill + &#39;&quot; transform=&quot;rotate(&#39; + (-ang) + &#39; &#39; + x + &#39; &#39; + y + &#39;)&quot;&gt;&#39; + s + &#39;&lt;/text&gt;&#39;;
-  rose.innerHTML = &#39;&lt;circle r=&quot;56&quot; fill=&quot;#0e1116&quot; fill-opacity=&quot;.72&quot; stroke=&quot;#364154&quot;/&gt;&lt;circle r=&quot;30&quot; fill=&quot;none&quot; stroke=&quot;#2a3342&quot;/&gt;&#39; +
-    &#39;&lt;g transform=&quot;rotate(&#39; + ang + &#39;)&quot;&gt;&#39; +
-    &#39;&lt;path d=&quot;M0 -44L7 0L-7 0Z&quot; fill=&quot;#e5483b&quot;/&gt;&lt;path d=&quot;M0 44L7 0L-7 0Z&quot; fill=&quot;#8b97ab&quot;/&gt;&#39; +
-    &#39;&lt;path d=&quot;M44 0L0 7L0 -7Z&quot; fill=&quot;#4c8dff&quot; opacity=&quot;.8&quot;/&gt;&lt;path d=&quot;M-44 0L0 7L0 -7Z&quot; fill=&quot;#4c8dff&quot; opacity=&quot;.8&quot;/&gt;&#39; +
-    &#39;&lt;circle r=&quot;3&quot; fill=&quot;#e6eaf2&quot;/&gt;&#39; + t(0, -50, &#39;B&#39;, &#39;#ff8f91&#39;, 13) + t(0, 50, &#39;N&#39;, &#39;#cdd8f1&#39;, 12) + t(50, 0, &#39;Đ&#39;, &#39;#8fb6ff&#39;, 12) + t(-50, 0, &#39;T&#39;, &#39;#8fb6ff&#39;, 12) + &#39;&lt;/g&gt;&#39; +
-    &#39;&lt;text y=&quot;75&quot; x=&quot;0&quot; text-anchor=&quot;middle&quot; font-size=&quot;0&quot;&gt;&lt;/text&gt;&#39;;
-  rose.setAttribute(&#39;aria-label&#39;, &#39;Hoa gió: B=Bắc, N=Nam, Đ=Đông, T=Tây&#39;);
+  // Hoa gió Nam–Bắc cố định ở góc phải trên: Bắc luôn ở trên, không quay theo mặt bằng
+  const P = (r, d) =&gt; [r * Math.sin(rad(d)), -r * Math.cos(rad(d))];
+  const star = (r, w, fill, d) =&gt; { const [x, y] = P(r, d), [lx, ly] = P(w, d - 45), [rx, ry] = P(w, d + 45); return &#39;&lt;path d=&quot;M&#39; + x + &#39; &#39; + y + &#39;L&#39; + rx + &#39; &#39; + ry + &#39;L0 0L&#39; + lx + &#39; &#39; + ly + &#39;Z&quot; fill=&quot;&#39; + fill + &#39;&quot;/&gt;&#39;; };
+  const T = (txt, r, d, size, fill) =&gt; { const [x, y] = P(r, d); return &#39;&lt;text x=&quot;&#39; + x + &#39;&quot; y=&quot;&#39; + y + &#39;&quot; text-anchor=&quot;middle&quot; dominant-baseline=&quot;central&quot; font-size=&quot;&#39; + size + &#39;&quot; font-weight=&quot;700&quot; fill=&quot;&#39; + fill + &#39;&quot; stroke=&quot;#0e1116&quot; stroke-width=&quot;2.4&quot; paint-order=&quot;stroke&quot;&gt;&#39; + txt + &#39;&lt;/text&gt;&#39;; };
+  let h = &#39;&lt;circle r=&quot;58&quot; fill=&quot;#0e1116&quot; fill-opacity=&quot;.72&quot; stroke=&quot;#364154&quot;/&gt;&lt;circle r=&quot;40&quot; fill=&quot;none&quot; stroke=&quot;#2a3342&quot;/&gt;&#39;;
+  [45, 135, 225, 315].forEach((d) =&gt; { h += star(30, 10, &#39;#5b6b86&#39;, d); });
+  h += star(46, 9, &#39;#e5483b&#39;, 0) + star(46, 9, &#39;#cdd8f1&#39;, 180) + star(46, 9, &#39;#4c8dff&#39;, 90) + star(46, 9, &#39;#4c8dff&#39;, 270);
+  h += &#39;&lt;circle r=&quot;3&quot; fill=&quot;#e6eaf2&quot;/&gt;&#39;;
+  h += T(&#39;BẮC&#39;, 52, 0, 10, &#39;#ff8f91&#39;) + T(&#39;NAM&#39;, 52, 180, 10, &#39;#e6eaf2&#39;) + T(&#39;ĐÔNG&#39;, 51, 90, 9, &#39;#8fb6ff&#39;) + T(&#39;TÂY&#39;, 51, 270, 9, &#39;#8fb6ff&#39;);
+  h += T(&#39;ĐB&#39;, 38, 45, 6, &#39;#8b97ab&#39;) + T(&#39;ĐN&#39;, 38, 135, 6, &#39;#8b97ab&#39;) + T(&#39;TN&#39;, 38, 225, 6, &#39;#8b97ab&#39;) + T(&#39;TB&#39;, 38, 315, 6, &#39;#8b97ab&#39;);
+  rose.innerHTML = h;
+  rose.setAttribute(&#39;aria-label&#39;, &#39;Hoa gió Nam – Bắc cố định, Bắc ở trên&#39;);
 }
 
 /* ---------- lớp phủ: ghim Nam/Bắc + la bàn Bát Trạch ---------- */
@@ -5518,7 +5521,7 @@ function drawLegend() {
   if (!S.doc) { lg.style.display = &#39;none&#39;; return; }
   lg.style.display = &#39;&#39;;
   let h = st ? &#39;Cung phi &lt;b&gt;&#39; + st.tri + &#39;&lt;/b&gt; (Kua &#39; + st.k + &#39;) · &#39; + (st.dong ? &#39;Đông&#39; : &#39;Tây&#39;) + &#39; tứ mệnh&lt;br&gt;&lt;span style=&quot;color:#5fd493&quot;&gt;■&lt;/span&gt; 4 hướng tốt &amp;nbsp; &lt;span style=&quot;color:#ff8f91&quot;&gt;■&lt;/span&gt; 4 hướng xấu&#39; + (st.door ? &#39; &amp;nbsp; &lt;span style=&quot;color:#f5c26b&quot;&gt;▭&lt;/span&gt; cửa chính&#39; : &#39;&#39;) : &#39;Nhập ngày sinh ở mục 1 để tô hướng tốt / xấu theo cung phi.&#39;;
-  h += &#39;&lt;br&gt;&#39; + (S.calibrated ? &#39;Bắc lệch &#39; + Math.round(norm(S.theta) * 10) / 10 + &#39;° so với mặt bằng gốc. La bàn đứng yên (Bắc ở trên), chỉ mặt bằng quay.&#39; : &#39;Chưa chọn Nam – Bắc: tạm coi phía trên mặt bằng là Bắc.&#39;);
+  h += &#39;&lt;br&gt;&#39; + (S.calibrated ? &#39;Bắc lệch &#39; + Math.round(norm(S.theta) * 10) / 10 + &#39;° so với mặt bằng gốc. La bàn và hoa gió đứng yên (Bắc ở trên), chỉ mặt bằng quay.&#39; : &#39;Chưa chọn Nam – Bắc: tạm coi phía trên mặt bằng là Bắc.&#39;);
   lg.innerHTML = h;
 }
 function redraw() { drawOverlay(); buildCompass(); drawLegend(); drawRose(); }
