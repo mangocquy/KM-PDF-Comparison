@@ -4890,7 +4890,7 @@ textarea{height:230px;font:13px ui-monospace,Menlo,Consolas,monospace;background
         &lt;button class=&quot;btn&quot; id=&quot;pR90&quot; title=&quot;Xoay phải 90°&quot;&gt;⟳ 90°&lt;/button&gt;
         &lt;button class=&quot;btn&quot; id=&quot;pNorthUp&quot; disabled title=&quot;Quay mặt bằng để hướng Bắc nằm phía trên&quot;&gt;Quay Bắc lên trên&lt;/button&gt;
         &lt;span class=&quot;sep&quot;&gt;&lt;/span&gt;
-        &lt;label class=&quot;inline&quot;&gt;Cỡ la bàn &lt;input type=&quot;range&quot; id=&quot;pSize&quot; min=&quot;5&quot; max=&quot;100&quot; value=&quot;50&quot; style=&quot;width:140px&quot;&gt;&lt;/label&gt;
+        &lt;label class=&quot;inline&quot;&gt;Cỡ la bàn &lt;input type=&quot;range&quot; id=&quot;pSize&quot; min=&quot;5&quot; max=&quot;100&quot; value=&quot;80&quot; style=&quot;width:140px&quot;&gt;&lt;/label&gt;
         &lt;label class=&quot;inline&quot;&gt;Độ mờ &lt;input type=&quot;range&quot; id=&quot;pAlpha&quot; min=&quot;10&quot; max=&quot;90&quot; value=&quot;45&quot; style=&quot;width:100px&quot;&gt;&lt;/label&gt;
         &lt;button class=&quot;btn&quot; id=&quot;pFit&quot;&gt;Vừa khung&lt;/button&gt;
       &lt;/div&gt;
@@ -5461,20 +5461,51 @@ function buildCompass() {
   if (!S.doc || !S.center || !$(&#39;pShow&#39;).checked) return;
   const R = 100, a = parseInt($(&#39;pAlpha&#39;).value) / 100, st = window.FS_STATE;
   const g = el(&#39;g&#39;, {});
-  const DIRS = [[&#39;Khảm&#39;, 0, &#39;Bắc&#39;], [&#39;Cấn&#39;, 45, &#39;Đông Bắc&#39;], [&#39;Chấn&#39;, 90, &#39;Đông&#39;], [&#39;Tốn&#39;, 135, &#39;Đông Nam&#39;], [&#39;Ly&#39;, 180, &#39;Nam&#39;], [&#39;Khôn&#39;, 225, &#39;Tây Nam&#39;], [&#39;Đoài&#39;, 270, &#39;Tây&#39;], [&#39;Càn&#39;, 315, &#39;Tây Bắc&#39;]];
+  /* Cấu tạo giống la bàn Bát Trạch mẫu (Bắc ở trên): tâm = cung phi · vòng 1 = quái–hướng · vòng 2 = 8 sao du niên ·
+     vòng 3 = 24 sơn (mỗi quái 3 sơn, 15°) · vòng 4 = vành chia độ 0–360° (0° = Bắc) */
+  const TRI = [[&#39;Khảm&#39;, 0, &#39;Bắc&#39;, [&#39;Nhâm&#39;, &#39;Tý&#39;, &#39;Quý&#39;]], [&#39;Cấn&#39;, 45, &#39;Đông Bắc&#39;, [&#39;Sửu&#39;, &#39;Cấn&#39;, &#39;Dần&#39;]], [&#39;Chấn&#39;, 90, &#39;Đông&#39;, [&#39;Giáp&#39;, &#39;Mão&#39;, &#39;Ất&#39;]], [&#39;Tốn&#39;, 135, &#39;Đông Nam&#39;, [&#39;Thìn&#39;, &#39;Tốn&#39;, &#39;Tỵ&#39;]], [&#39;Ly&#39;, 180, &#39;Nam&#39;, [&#39;Bính&#39;, &#39;Ngọ&#39;, &#39;Đinh&#39;]], [&#39;Khôn&#39;, 225, &#39;Tây Nam&#39;, [&#39;Mùi&#39;, &#39;Khôn&#39;, &#39;Thân&#39;]], [&#39;Đoài&#39;, 270, &#39;Tây&#39;, [&#39;Canh&#39;, &#39;Dậu&#39;, &#39;Tân&#39;]], [&#39;Càn&#39;, 315, &#39;Tây Bắc&#39;, [&#39;Tuất&#39;, &#39;Càn&#39;, &#39;Hợi&#39;]]];
   const P = (r, d) =&gt; [r * Math.sin(rad(d)), -r * Math.cos(rad(d))];
-  DIRS.forEach(([tri, d, name]) =&gt; {
+  const ring = (r0, r1, d0, d1) =&gt; { const [ax, ay] = P(r1, d0), [bx, by] = P(r1, d1), [cx, cy] = P(r0, d1), [dx, dy] = P(r0, d0), big = (d1 - d0) &gt; 180 ? 1 : 0; return &#39;M&#39; + ax + &#39; &#39; + ay + &#39;A&#39; + r1 + &#39; &#39; + r1 + &#39; 0 &#39; + big + &#39; 1 &#39; + bx + &#39; &#39; + by + &#39;L&#39; + cx + &#39; &#39; + cy + &#39;A&#39; + r0 + &#39; &#39; + r0 + &#39; 0 &#39; + big + &#39; 0 &#39; + dx + &#39; &#39; + dy + &#39;Z&#39;; };
+  const halo = (sz) =&gt; ({ stroke: &#39;#0e1116&#39;, &#39;stroke-width&#39;: sz * 0.14, &#39;paint-order&#39;: &#39;stroke&#39; });
+  // chữ nằm dọc theo bán kính (vòng sao) hoặc theo tiếp tuyến (vòng quái, sơn, độ), luôn đọc xuôi
+  const label = (txt, r, d, size, fill, weight, mode) =&gt; {
+    const [x, y] = P(r, d); let ang = mode === &#39;radial&#39; ? d - 90 : d; ang = ((ang % 360) + 360) % 360;
+    if (mode === &#39;radial&#39; ? (ang &gt; 90 &amp;&amp; ang &lt; 270) : (ang &gt; 90 &amp;&amp; ang &lt; 270)) ang += 180;
+    const t = el(&#39;text&#39;, Object.assign({ x: 0, y: 0, &#39;text-anchor&#39;: &#39;middle&#39;, &#39;dominant-baseline&#39;: &#39;central&#39;, &#39;font-size&#39;: size, &#39;font-weight&#39;: weight || 600, fill, transform: &#39;translate(&#39; + x + &#39; &#39; + y + &#39;) rotate(&#39; + ang + &#39;)&#39; }, halo(size)), txt);
+    g.appendChild(t);
+  };
+  const R0 = 18, R1 = 38, R2 = 63, R3 = 83;
+  TRI.forEach(([tri, d, name, sons]) =&gt; {
     const star = st ? st.dirStar[tri] : null, good = star ? st.GOOD_KEYS.includes(star) : null, isDoor = st &amp;&amp; st.door === tri;
-    const [x1, y1] = P(R, d - 22.5), [x2, y2] = P(R, d + 22.5);
-    g.appendChild(el(&#39;path&#39;, { d: &#39;M0 0L&#39; + x1 + &#39; &#39; + y1 + &#39;A&#39; + R + &#39; &#39; + R + &#39; 0 0 1 &#39; + x2 + &#39; &#39; + y2 + &#39;Z&#39;, fill: good === null ? &#39;#4c5a73&#39; : good ? &#39;#2e7d6b&#39; : &#39;#b23a3a&#39;, &#39;fill-opacity&#39;: a, stroke: isDoor ? &#39;#f5c26b&#39; : &#39;#0e1116&#39;, &#39;stroke-width&#39;: isDoor ? 2 : 0.5, &#39;stroke-opacity&#39;: .9 }));
-    const [lx, ly] = P(R * 0.66, d), f = 8.5;
-    g.appendChild(el(&#39;text&#39;, { x: lx, y: ly - f * 0.2, &#39;text-anchor&#39;: &#39;middle&#39;, &#39;font-size&#39;: f, &#39;font-weight&#39;: 800, fill: &#39;#fff&#39;, stroke: &#39;#0e1116&#39;, &#39;stroke-width&#39;: f * 0.12, &#39;paint-order&#39;: &#39;stroke&#39; }, tri));
-    g.appendChild(el(&#39;text&#39;, { x: lx, y: ly + f * 0.95, &#39;text-anchor&#39;: &#39;middle&#39;, &#39;font-size&#39;: f * 0.78, fill: &#39;#fff&#39;, stroke: &#39;#0e1116&#39;, &#39;stroke-width&#39;: f * 0.1, &#39;paint-order&#39;: &#39;stroke&#39; }, (star ? st.BT_NAME[star] : name)));
-    if (star) g.appendChild(el(&#39;text&#39;, { x: lx, y: ly + f * 1.9, &#39;text-anchor&#39;: &#39;middle&#39;, &#39;font-size&#39;: f * 0.62, fill: &#39;#e6eaf2&#39;, stroke: &#39;#0e1116&#39;, &#39;stroke-width&#39;: f * 0.08, &#39;paint-order&#39;: &#39;stroke&#39; }, name));
+    const tone = good === null ? &#39;#4c5a73&#39; : good ? &#39;#2e7d6b&#39; : &#39;#b23a3a&#39;;
+    // vòng 1: quái – hướng
+    g.appendChild(el(&#39;path&#39;, { d: ring(R0, R1, d - 22.5, d + 22.5), fill: &#39;#171c26&#39;, &#39;fill-opacity&#39;: Math.min(0.9, a + 0.2), stroke: &#39;#0e1116&#39;, &#39;stroke-width&#39;: 0.4 }));
+    label(tri + &#39; – &#39; + name, (R0 + R1) / 2, d, 4.6, &#39;#e6eaf2&#39;, 600, &#39;tangent&#39;);
+    // vòng 2: sao du niên (tô xanh = tốt, đỏ = xấu)
+    g.appendChild(el(&#39;path&#39;, { d: ring(R1, R2, d - 22.5, d + 22.5), fill: tone, &#39;fill-opacity&#39;: a, stroke: &#39;#0e1116&#39;, &#39;stroke-width&#39;: 0.5 }));
+    label(star ? st.BT_NAME[star].toUpperCase() : name.toUpperCase(), (R1 + R2) / 2, d, 6.2, &#39;#fff&#39;, 800, &#39;radial&#39;);
+    // vòng 3: 24 sơn
+    sons.forEach((son, i) =&gt; {
+      const sd = d - 15 + i * 15;
+      g.appendChild(el(&#39;path&#39;, { d: ring(R2, R3, sd - 7.5, sd + 7.5), fill: &#39;#2a3342&#39;, &#39;fill-opacity&#39;: a * 0.8, stroke: &#39;#0e1116&#39;, &#39;stroke-width&#39;: 0.35 }));
+      label(son.toUpperCase(), (R2 + R3) / 2, sd, 4.2, &#39;#fff&#39;, 700, &#39;tangent&#39;);
+    });
+    if (isDoor) g.appendChild(el(&#39;path&#39;, { d: ring(R0, R3, d - 22.5, d + 22.5), fill: &#39;none&#39;, stroke: &#39;#f5c26b&#39;, &#39;stroke-width&#39;: 1.6 }));
   });
-  g.appendChild(el(&#39;circle&#39;, { r: R * 0.07, fill: &#39;#171c26&#39;, stroke: &#39;#f5c26b&#39;, &#39;stroke-width&#39;: 1 }));
-  g.appendChild(el(&#39;path&#39;, { d: &#39;M0 &#39; + (-R * 1.12) + &#39;L&#39; + (R * .05) + &#39; &#39; + (-R * 1.02) + &#39;L&#39; + (-R * .05) + &#39; &#39; + (-R * 1.02) + &#39;Z&#39;, fill: &#39;#e5483b&#39; }));
-  g.appendChild(el(&#39;text&#39;, { x: 0, y: -R * 1.16, &#39;text-anchor&#39;: &#39;middle&#39;, &#39;font-size&#39;: 9, &#39;font-weight&#39;: 800, fill: &#39;#ff8f91&#39;, stroke: &#39;#0e1116&#39;, &#39;stroke-width&#39;: 1.2, &#39;paint-order&#39;: &#39;stroke&#39; }, &#39;BẮC&#39;));
+  // vòng 4: vành chia độ
+  g.appendChild(el(&#39;circle&#39;, { r: R3 + 9, fill: &#39;#0e1116&#39;, &#39;fill-opacity&#39;: a * 0.7, stroke: &#39;#364154&#39;, &#39;stroke-width&#39;: 0.5 }));
+  g.appendChild(el(&#39;circle&#39;, { r: R3, fill: &#39;none&#39;, stroke: &#39;#364154&#39;, &#39;stroke-width&#39;: 0.4 }));
+  for (let deg = 0; deg &lt; 360; deg += 5) {
+    const [x1, y1] = P(R3 + 9, deg), [x2, y2] = P(R3 + 9 - (deg % 10 === 0 ? 3 : 1.8), deg);
+    g.appendChild(el(&#39;line&#39;, { x1, y1, x2, y2, stroke: &#39;#cdd8f1&#39;, &#39;stroke-width&#39;: deg % 10 === 0 ? 0.35 : 0.2 }));
+  }
+  for (let deg = 0; deg &lt; 360; deg += 30) label(String(deg), R3 + 4.2, deg, 3.4, &#39;#cdd8f1&#39;, 600, &#39;tangent&#39;);
+  // tâm: cung phi
+  g.appendChild(el(&#39;circle&#39;, { r: R0, fill: &#39;#171c26&#39;, &#39;fill-opacity&#39;: Math.min(0.95, a + 0.35), stroke: &#39;#f5c26b&#39;, &#39;stroke-width&#39;: 0.6 }));
+  g.appendChild(el(&#39;text&#39;, Object.assign({ x: 0, y: st ? -1 : 0, &#39;text-anchor&#39;: &#39;middle&#39;, &#39;dominant-baseline&#39;: &#39;central&#39;, &#39;font-size&#39;: st ? 8.5 : 4.5, &#39;font-weight&#39;: 800, fill: &#39;#e6eaf2&#39; }, halo(8)), st ? st.tri.toUpperCase() : &#39;BÁT TRẠCH&#39;));
+  if (st) g.appendChild(el(&#39;text&#39;, Object.assign({ x: 0, y: 6.5, &#39;text-anchor&#39;: &#39;middle&#39;, &#39;dominant-baseline&#39;: &#39;central&#39;, &#39;font-size&#39;: 3.4, fill: &#39;#8b97ab&#39; }, halo(3)), &#39;Kua &#39; + st.k));
+  g.appendChild(el(&#39;path&#39;, { d: &#39;M0 -112L5 -102L-5 -102Z&#39;, fill: &#39;#e5483b&#39; }));
+  g.appendChild(el(&#39;text&#39;, { x: 0, y: -117, &#39;text-anchor&#39;: &#39;middle&#39;, &#39;font-size&#39;: 9, &#39;font-weight&#39;: 800, fill: &#39;#ff8f91&#39;, stroke: &#39;#0e1116&#39;, &#39;stroke-width&#39;: 1.2, &#39;paint-order&#39;: &#39;stroke&#39; }, &#39;BẮC&#39;));
   comp.appendChild(g); compG = g; placeCompass();
 }
 function placeCompass() {

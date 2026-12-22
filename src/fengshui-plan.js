@@ -64,20 +64,51 @@ function buildCompass() {
   if (!S.doc || !S.center || !$('pShow').checked) return;
   const R = 100, a = parseInt($('pAlpha').value) / 100, st = window.FS_STATE;
   const g = el('g', {});
-  const DIRS = [['Khảm', 0, 'Bắc'], ['Cấn', 45, 'Đông Bắc'], ['Chấn', 90, 'Đông'], ['Tốn', 135, 'Đông Nam'], ['Ly', 180, 'Nam'], ['Khôn', 225, 'Tây Nam'], ['Đoài', 270, 'Tây'], ['Càn', 315, 'Tây Bắc']];
+  /* Cấu tạo giống la bàn Bát Trạch mẫu (Bắc ở trên): tâm = cung phi · vòng 1 = quái–hướng · vòng 2 = 8 sao du niên ·
+     vòng 3 = 24 sơn (mỗi quái 3 sơn, 15°) · vòng 4 = vành chia độ 0–360° (0° = Bắc) */
+  const TRI = [['Khảm', 0, 'Bắc', ['Nhâm', 'Tý', 'Quý']], ['Cấn', 45, 'Đông Bắc', ['Sửu', 'Cấn', 'Dần']], ['Chấn', 90, 'Đông', ['Giáp', 'Mão', 'Ất']], ['Tốn', 135, 'Đông Nam', ['Thìn', 'Tốn', 'Tỵ']], ['Ly', 180, 'Nam', ['Bính', 'Ngọ', 'Đinh']], ['Khôn', 225, 'Tây Nam', ['Mùi', 'Khôn', 'Thân']], ['Đoài', 270, 'Tây', ['Canh', 'Dậu', 'Tân']], ['Càn', 315, 'Tây Bắc', ['Tuất', 'Càn', 'Hợi']]];
   const P = (r, d) => [r * Math.sin(rad(d)), -r * Math.cos(rad(d))];
-  DIRS.forEach(([tri, d, name]) => {
+  const ring = (r0, r1, d0, d1) => { const [ax, ay] = P(r1, d0), [bx, by] = P(r1, d1), [cx, cy] = P(r0, d1), [dx, dy] = P(r0, d0), big = (d1 - d0) > 180 ? 1 : 0; return 'M' + ax + ' ' + ay + 'A' + r1 + ' ' + r1 + ' 0 ' + big + ' 1 ' + bx + ' ' + by + 'L' + cx + ' ' + cy + 'A' + r0 + ' ' + r0 + ' 0 ' + big + ' 0 ' + dx + ' ' + dy + 'Z'; };
+  const halo = (sz) => ({ stroke: '#0e1116', 'stroke-width': sz * 0.14, 'paint-order': 'stroke' });
+  // chữ nằm dọc theo bán kính (vòng sao) hoặc theo tiếp tuyến (vòng quái, sơn, độ), luôn đọc xuôi
+  const label = (txt, r, d, size, fill, weight, mode) => {
+    const [x, y] = P(r, d); let ang = mode === 'radial' ? d - 90 : d; ang = ((ang % 360) + 360) % 360;
+    if (mode === 'radial' ? (ang > 90 && ang < 270) : (ang > 90 && ang < 270)) ang += 180;
+    const t = el('text', Object.assign({ x: 0, y: 0, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': size, 'font-weight': weight || 600, fill, transform: 'translate(' + x + ' ' + y + ') rotate(' + ang + ')' }, halo(size)), txt);
+    g.appendChild(t);
+  };
+  const R0 = 18, R1 = 38, R2 = 63, R3 = 83;
+  TRI.forEach(([tri, d, name, sons]) => {
     const star = st ? st.dirStar[tri] : null, good = star ? st.GOOD_KEYS.includes(star) : null, isDoor = st && st.door === tri;
-    const [x1, y1] = P(R, d - 22.5), [x2, y2] = P(R, d + 22.5);
-    g.appendChild(el('path', { d: 'M0 0L' + x1 + ' ' + y1 + 'A' + R + ' ' + R + ' 0 0 1 ' + x2 + ' ' + y2 + 'Z', fill: good === null ? '#4c5a73' : good ? '#2e7d6b' : '#b23a3a', 'fill-opacity': a, stroke: isDoor ? '#f5c26b' : '#0e1116', 'stroke-width': isDoor ? 2 : 0.5, 'stroke-opacity': .9 }));
-    const [lx, ly] = P(R * 0.66, d), f = 8.5;
-    g.appendChild(el('text', { x: lx, y: ly - f * 0.2, 'text-anchor': 'middle', 'font-size': f, 'font-weight': 800, fill: '#fff', stroke: '#0e1116', 'stroke-width': f * 0.12, 'paint-order': 'stroke' }, tri));
-    g.appendChild(el('text', { x: lx, y: ly + f * 0.95, 'text-anchor': 'middle', 'font-size': f * 0.78, fill: '#fff', stroke: '#0e1116', 'stroke-width': f * 0.1, 'paint-order': 'stroke' }, (star ? st.BT_NAME[star] : name)));
-    if (star) g.appendChild(el('text', { x: lx, y: ly + f * 1.9, 'text-anchor': 'middle', 'font-size': f * 0.62, fill: '#e6eaf2', stroke: '#0e1116', 'stroke-width': f * 0.08, 'paint-order': 'stroke' }, name));
+    const tone = good === null ? '#4c5a73' : good ? '#2e7d6b' : '#b23a3a';
+    // vòng 1: quái – hướng
+    g.appendChild(el('path', { d: ring(R0, R1, d - 22.5, d + 22.5), fill: '#171c26', 'fill-opacity': Math.min(0.9, a + 0.2), stroke: '#0e1116', 'stroke-width': 0.4 }));
+    label(tri + ' – ' + name, (R0 + R1) / 2, d, 4.6, '#e6eaf2', 600, 'tangent');
+    // vòng 2: sao du niên (tô xanh = tốt, đỏ = xấu)
+    g.appendChild(el('path', { d: ring(R1, R2, d - 22.5, d + 22.5), fill: tone, 'fill-opacity': a, stroke: '#0e1116', 'stroke-width': 0.5 }));
+    label(star ? st.BT_NAME[star].toUpperCase() : name.toUpperCase(), (R1 + R2) / 2, d, 6.2, '#fff', 800, 'radial');
+    // vòng 3: 24 sơn
+    sons.forEach((son, i) => {
+      const sd = d - 15 + i * 15;
+      g.appendChild(el('path', { d: ring(R2, R3, sd - 7.5, sd + 7.5), fill: '#2a3342', 'fill-opacity': a * 0.8, stroke: '#0e1116', 'stroke-width': 0.35 }));
+      label(son.toUpperCase(), (R2 + R3) / 2, sd, 4.2, '#fff', 700, 'tangent');
+    });
+    if (isDoor) g.appendChild(el('path', { d: ring(R0, R3, d - 22.5, d + 22.5), fill: 'none', stroke: '#f5c26b', 'stroke-width': 1.6 }));
   });
-  g.appendChild(el('circle', { r: R * 0.07, fill: '#171c26', stroke: '#f5c26b', 'stroke-width': 1 }));
-  g.appendChild(el('path', { d: 'M0 ' + (-R * 1.12) + 'L' + (R * .05) + ' ' + (-R * 1.02) + 'L' + (-R * .05) + ' ' + (-R * 1.02) + 'Z', fill: '#e5483b' }));
-  g.appendChild(el('text', { x: 0, y: -R * 1.16, 'text-anchor': 'middle', 'font-size': 9, 'font-weight': 800, fill: '#ff8f91', stroke: '#0e1116', 'stroke-width': 1.2, 'paint-order': 'stroke' }, 'BẮC'));
+  // vòng 4: vành chia độ
+  g.appendChild(el('circle', { r: R3 + 9, fill: '#0e1116', 'fill-opacity': a * 0.7, stroke: '#364154', 'stroke-width': 0.5 }));
+  g.appendChild(el('circle', { r: R3, fill: 'none', stroke: '#364154', 'stroke-width': 0.4 }));
+  for (let deg = 0; deg < 360; deg += 5) {
+    const [x1, y1] = P(R3 + 9, deg), [x2, y2] = P(R3 + 9 - (deg % 10 === 0 ? 3 : 1.8), deg);
+    g.appendChild(el('line', { x1, y1, x2, y2, stroke: '#cdd8f1', 'stroke-width': deg % 10 === 0 ? 0.35 : 0.2 }));
+  }
+  for (let deg = 0; deg < 360; deg += 30) label(String(deg), R3 + 4.2, deg, 3.4, '#cdd8f1', 600, 'tangent');
+  // tâm: cung phi
+  g.appendChild(el('circle', { r: R0, fill: '#171c26', 'fill-opacity': Math.min(0.95, a + 0.35), stroke: '#f5c26b', 'stroke-width': 0.6 }));
+  g.appendChild(el('text', Object.assign({ x: 0, y: st ? -1 : 0, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': st ? 8.5 : 4.5, 'font-weight': 800, fill: '#e6eaf2' }, halo(8)), st ? st.tri.toUpperCase() : 'BÁT TRẠCH'));
+  if (st) g.appendChild(el('text', Object.assign({ x: 0, y: 6.5, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': 3.4, fill: '#8b97ab' }, halo(3)), 'Kua ' + st.k));
+  g.appendChild(el('path', { d: 'M0 -112L5 -102L-5 -102Z', fill: '#e5483b' }));
+  g.appendChild(el('text', { x: 0, y: -117, 'text-anchor': 'middle', 'font-size': 9, 'font-weight': 800, fill: '#ff8f91', stroke: '#0e1116', 'stroke-width': 1.2, 'paint-order': 'stroke' }, 'BẮC'));
   comp.appendChild(g); compG = g; placeCompass();
 }
 function placeCompass() {
