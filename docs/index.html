@@ -4656,7 +4656,7 @@ a.btn{text-decoration:none;color:var(--text)}
 &lt;html lang=&quot;vi&quot;&gt;
 &lt;head&gt;
 &lt;meta charset=&quot;utf-8&quot;&gt;
-&lt;meta http-equiv=&quot;Content-Security-Policy&quot; content=&quot;default-src &#39;self&#39;; script-src &#39;self&#39; &#39;unsafe-inline&#39; &#39;unsafe-eval&#39; blob:; style-src &#39;self&#39; &#39;unsafe-inline&#39;; img-src &#39;self&#39; data: blob:&quot;&gt;
+&lt;meta http-equiv=&quot;Content-Security-Policy&quot; content=&quot;default-src &#39;self&#39;; script-src &#39;self&#39; &#39;unsafe-inline&#39; &#39;unsafe-eval&#39; blob:; style-src &#39;self&#39; &#39;unsafe-inline&#39;; img-src &#39;self&#39; data: blob:; worker-src &#39;self&#39; blob:&quot;&gt;
 &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
 &lt;title&gt;PDF feng shui — Phong thủy xây dựng&lt;/title&gt;
 &lt;style&gt;
@@ -4736,6 +4736,27 @@ textarea{height:230px;font:13px ui-monospace,Menlo,Consolas,monospace;background
 .dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:middle}
 @media (max-width:760px){.brand small{display:none}}
 
+/* Mặt bằng PDF */
+.wrap.wide{max-width:none}
+.ptools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ptools .sep{width:1px;align-self:stretch;background:var(--line);margin:0 4px}
+.ptools input[type=number]{width:auto}
+.plus{width:38px;height:34px;justify-content:center;font-size:22px;line-height:1;padding:0}
+.pname{color:var(--muted);max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.on{background:#27324a;border-color:#3a4a6c;color:#fff}
+.stage{position:relative;margin-top:12px;height:calc(100vh - 310px);min-height:420px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:radial-gradient(circle at 20% 10%,#171d29 0,transparent 60%),#0b0e13;touch-action:none;cursor:grab}
+.stage.pick{cursor:crosshair}
+.stage.drag{outline:2px dashed var(--accent);outline-offset:-6px}
+.stage .empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:64px;color:#3a4a6c;pointer-events:none;line-height:1}
+.stage .empty span{font-size:14px;color:var(--muted);margin-top:8px}
+.wrapP{position:absolute;left:0;top:0;transform-origin:0 0;display:none}
+.wrapP canvas{position:absolute;display:block;background:#fff;box-shadow:0 8px 30px #000a}
+.wrapP svg{position:absolute;overflow:visible;pointer-events:none}
+.rose{position:absolute;right:12px;top:12px;pointer-events:none;filter:drop-shadow(0 2px 6px #000a)}
+.legendP{position:absolute;left:12px;bottom:12px;background:#0e1116cc;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12px;color:var(--muted);max-width:340px;pointer-events:none}
+.legendP b{color:var(--text)}
+
 &lt;/style&gt;
 &lt;/head&gt;
 &lt;body&gt;
@@ -4749,6 +4770,7 @@ textarea{height:230px;font:13px ui-monospace,Menlo,Consolas,monospace;background
   &lt;div class=&quot;toolbar&quot;&gt;
     &lt;div class=&quot;seg&quot; id=&quot;nav&quot; role=&quot;tablist&quot;&gt;
       &lt;button class=&quot;on&quot; data-tab=&quot;t1&quot;&gt;1 · Cung phi &amp;amp; hạn làm nhà&lt;/button&gt;
+      &lt;button data-tab=&quot;t6&quot;&gt;Mặt bằng PDF &amp;amp; la bàn&lt;/button&gt;
       &lt;button data-tab=&quot;t2&quot;&gt;2 · Checklist mặt bằng&lt;/button&gt;
       &lt;button data-tab=&quot;t3&quot;&gt;3 · Thước Lỗ Ban&lt;/button&gt;
       &lt;button data-tab=&quot;t4&quot;&gt;4 · Ngũ hành &amp;amp; màu sắc&lt;/button&gt;
@@ -4817,6 +4839,42 @@ textarea{height:230px;font:13px ui-monospace,Menlo,Consolas,monospace;background
         &lt;div class=&quot;hint&quot; style=&quot;margin-top:8px&quot;&gt;Tuổi mụ = năm xây − năm sinh + 1. Tam Tai xét theo chi của năm xây. Kim Lâu xét tuổi mụ chia 9. Hoang Ốc xét vòng 6 cung theo đặc tả.&lt;/div&gt;
         &lt;div class=&quot;note&quot;&gt;Bảng Bát Trạch và cách tính cung phi, Hoang Ốc đã đối chiếu với nhiều nguồn tra cứu Việt Nam. Thước Lỗ Ban thì các nguồn còn khác nhau về tên và kích thước cung, nên cần kiểm tra thêm trước khi dùng cho khách.&lt;/div&gt;
       &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/section&gt;
+
+  &lt;!-- ============ TAB 6: MẶT BẰNG PDF ============ --&gt;
+  &lt;section class=&quot;tab&quot; id=&quot;t6&quot;&gt;
+    &lt;div class=&quot;card&quot; style=&quot;padding:12px&quot;&gt;
+      &lt;div class=&quot;ptools&quot;&gt;
+        &lt;button class=&quot;btn primary plus&quot; id=&quot;pAdd&quot; title=&quot;Thêm file PDF mặt bằng&quot;&gt;+&lt;/button&gt;
+        &lt;input type=&quot;file&quot; id=&quot;pFile&quot; accept=&quot;application/pdf,.pdf&quot; hidden&gt;
+        &lt;span class=&quot;pname&quot; id=&quot;pName&quot;&gt;Chưa có mặt bằng. Bấm + hoặc kéo thả file PDF vào đây.&lt;/span&gt;
+        &lt;label class=&quot;inline pg&quot; id=&quot;pPageBox&quot; hidden&gt;Trang &lt;input type=&quot;number&quot; id=&quot;pPage&quot; value=&quot;1&quot; min=&quot;1&quot; style=&quot;width:64px&quot;&gt; / &lt;span id=&quot;pPages&quot;&gt;1&lt;/span&gt;&lt;/label&gt;
+        &lt;span class=&quot;sep&quot;&gt;&lt;/span&gt;
+        &lt;button class=&quot;btn&quot; id=&quot;pCalib&quot; disabled title=&quot;Chọn điểm 1 (Nam) rồi điểm 2 (Bắc) trên mặt bằng&quot;&gt;Chọn hướng Nam – Bắc&lt;/button&gt;
+        &lt;button class=&quot;btn&quot; id=&quot;pCenter&quot; disabled title=&quot;Bấm vào tâm ngôi nhà để đặt la bàn Bát Trạch&quot;&gt;Đặt tâm nhà&lt;/button&gt;
+        &lt;label class=&quot;inline&quot;&gt;&lt;input type=&quot;checkbox&quot; id=&quot;pShow&quot; checked&gt; Hiện Bát Trạch&lt;/label&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;ptools&quot; style=&quot;margin-top:8px&quot;&gt;
+        &lt;label class=&quot;inline&quot;&gt;Xoay &lt;input type=&quot;range&quot; id=&quot;pRot&quot; min=&quot;0&quot; max=&quot;360&quot; step=&quot;0.5&quot; value=&quot;0&quot; style=&quot;width:200px&quot;&gt;&lt;b id=&quot;pRotV&quot; style=&quot;min-width:48px&quot;&gt;0°&lt;/b&gt;&lt;/label&gt;
+        &lt;button class=&quot;btn&quot; id=&quot;pL90&quot; title=&quot;Xoay trái 90°&quot;&gt;⟲ 90°&lt;/button&gt;
+        &lt;button class=&quot;btn&quot; id=&quot;pR90&quot; title=&quot;Xoay phải 90°&quot;&gt;⟳ 90°&lt;/button&gt;
+        &lt;button class=&quot;btn&quot; id=&quot;pNorthUp&quot; disabled title=&quot;Quay mặt bằng để hướng Bắc nằm phía trên&quot;&gt;Quay Bắc lên trên&lt;/button&gt;
+        &lt;span class=&quot;sep&quot;&gt;&lt;/span&gt;
+        &lt;label class=&quot;inline&quot;&gt;Cỡ la bàn &lt;input type=&quot;range&quot; id=&quot;pSize&quot; min=&quot;5&quot; max=&quot;100&quot; value=&quot;50&quot; style=&quot;width:140px&quot;&gt;&lt;/label&gt;
+        &lt;label class=&quot;inline&quot;&gt;Độ mờ &lt;input type=&quot;range&quot; id=&quot;pAlpha&quot; min=&quot;10&quot; max=&quot;90&quot; value=&quot;45&quot; style=&quot;width:100px&quot;&gt;&lt;/label&gt;
+        &lt;button class=&quot;btn&quot; id=&quot;pFit&quot;&gt;Vừa khung&lt;/button&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;hint&quot; id=&quot;pHint&quot; style=&quot;margin-top:8px&quot;&gt;Bước 1: bấm + để thêm mặt bằng. Bước 2: bấm &quot;Chọn hướng Nam – Bắc&quot;, chấm điểm 1 là phía Nam, điểm 2 là phía Bắc; mặt bằng sẽ tự quay cho Bắc lên trên. Bước 3: bấm &quot;Đặt tâm nhà&quot; rồi chấm vào giữa ngôi nhà.&lt;/div&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;stage&quot; id=&quot;pStage&quot;&gt;
+      &lt;div class=&quot;empty&quot; id=&quot;pEmpty&quot;&gt;+&lt;br&gt;&lt;span&gt;Thêm file PDF mặt bằng&lt;/span&gt;&lt;/div&gt;
+      &lt;div class=&quot;wrapP&quot; id=&quot;pWrap&quot;&gt;
+        &lt;canvas id=&quot;pCanvas&quot;&gt;&lt;/canvas&gt;
+        &lt;svg id=&quot;pOver&quot; xmlns=&quot;http://www.w3.org/2000/svg&quot;&gt;&lt;/svg&gt;
+      &lt;/div&gt;
+      &lt;svg class=&quot;rose&quot; id=&quot;pRose&quot; viewBox=&quot;-60 -60 120 120&quot; width=&quot;120&quot; height=&quot;120&quot;&gt;&lt;/svg&gt;
+      &lt;div class=&quot;legendP&quot; id=&quot;pLegend&quot;&gt;&lt;/div&gt;
     &lt;/div&gt;
   &lt;/section&gt;
 
@@ -5076,12 +5134,13 @@ function renderTab1(){
   if(!by||!bu||bu&lt;by){
     $(&#39;kuaBox&#39;).innerHTML=&#39;&lt;div class=&quot;hint&quot;&gt;Nhập năm sinh âm lịch và năm dự kiến xây (năm xây phải sau năm sinh).&lt;/div&gt;&#39;;
     $(&#39;hanBox&#39;).innerHTML=&#39;&lt;h2&gt;Hạn xây dựng&lt;/h2&gt;&lt;div class=&quot;hint&quot;&gt;Chưa đủ dữ liệu.&lt;/div&gt;&#39;;
-    $(&#39;compass&#39;).innerHTML=&#39;&#39;; return;
+    $(&#39;compass&#39;).innerHTML=&#39;&#39;; window.FS_STATE=null; return;
   }
   const k=kuaOf(by,g), tri=KUA_INFO[k];
   const dong=[1,3,4,9].includes(k);
   const arr=BT[k];
   dirStar={}; arr.forEach((tr,i)=&gt;dirStar[tr]=BT_ORDER[i]);
+  window.FS_STATE={k,tri,dong,dirStar,door:Object.keys(TRI_DIR).find(t=&gt;TRI_DIR[t].d===door)||null,TRI_DIR,BT_NAME,GOOD_KEYS};
 
   let html=`&lt;div class=&quot;tag&quot;&gt;Cung phi&lt;/div&gt;
     &lt;div class=&quot;big&quot;&gt;Cung ${tri} · Kua ${k}&lt;/div&gt;
@@ -5274,6 +5333,7 @@ function renderAll(){
   renderTab2();
   renderTab3();
   $(&#39;sumBox&#39;).value=buildSummary();
+  if(window.FS_onChange) window.FS_onChange();
 }
 document.addEventListener(&#39;input&#39;,e=&gt;{
   if(e.target.id===&#39;dimRange&#39;) $(&#39;dimInput&#39;).value=e.target.value;
@@ -5286,6 +5346,8 @@ document.querySelectorAll(&#39;#nav button&#39;).forEach(b=&gt;b.addEventListene
   document.querySelectorAll(&#39;#nav button&#39;).forEach(x=&gt;x.classList.toggle(&#39;on&#39;,x===b));
   document.querySelectorAll(&#39;.tab&#39;).forEach(t=&gt;t.classList.toggle(&#39;on&#39;,t.id===b.dataset.tab));
   $(&#39;content&#39;).scrollTop=0;
+  document.querySelector(&#39;.wrap&#39;).classList.toggle(&#39;wide&#39;,b.dataset.tab===&#39;t6&#39;);
+  if(window.FS_onShow) window.FS_onShow(b.dataset.tab);
 }));
 
 $(&#39;copyBtn&#39;).addEventListener(&#39;click&#39;,()=&gt;{
@@ -5299,6 +5361,189 @@ $(&#39;copyBtn&#39;).addEventListener(&#39;click&#39;,()=&gt;{
 renderAll();
 })();
 &lt;/script&gt;
+&lt;script&gt;/* PDF feng shui — mặt bằng PDF: thêm file, chọn 2 điểm Nam–Bắc để tự quay, hoa gió, đặt la bàn Bát Trạch vào tâm nhà. */
+(function () {
+&#39;use strict&#39;;
+const $ = (id) =&gt; document.getElementById(id);
+const stage = $(&#39;pStage&#39;), wrap = $(&#39;pWrap&#39;), cv = $(&#39;pCanvas&#39;), over = $(&#39;pOver&#39;), rose = $(&#39;pRose&#39;);
+const SVGNS = &#39;http://www.w3.org/2000/svg&#39;;
+const S = { doc: null, W: 0, H: 0, s: 1, tx: 0, ty: 0, rot: 0, theta: 0, calibrated: false, pS: null, pN: null, center: null, mode: &#39;idle&#39;, needFit: false, token: 0, anim: 0 };
+const norm = (a) =&gt; ((a % 360) + 360) % 360;
+const rad = (d) =&gt; d * Math.PI / 180;
+
+/* ---------- hệ toạ độ ---------- */
+function toScreen(p) { const x = (p.x - S.W / 2) * S.s, y = (p.y - S.H / 2) * S.s, c = Math.cos(rad(S.rot)), n = Math.sin(rad(S.rot)); return { x: S.tx + x * c - y * n, y: S.ty + x * n + y * c }; }
+function toPlan(sx, sy) { const x = sx - S.tx, y = sy - S.ty, c = Math.cos(rad(-S.rot)), n = Math.sin(rad(-S.rot)); return { x: (x * c - y * n) / S.s + S.W / 2, y: (x * n + y * c) / S.s + S.H / 2 }; }
+function applyView() {
+  wrap.style.transform = &#39;translate(&#39; + S.tx + &#39;px,&#39; + S.ty + &#39;px) rotate(&#39; + S.rot + &#39;deg) scale(&#39; + S.s + &#39;)&#39;;
+  $(&#39;pRot&#39;).value = norm(S.rot); $(&#39;pRotV&#39;).textContent = Math.round(norm(S.rot) * 10) / 10 + &#39;°&#39;;
+  drawRose();
+}
+function stageSize() { const r = stage.getBoundingClientRect(); return { w: r.width, h: r.height }; }
+function fitScale(rot) { const z = stageSize(), c = Math.abs(Math.cos(rad(rot))), n = Math.abs(Math.sin(rad(rot))); const bw = S.W * c + S.H * n, bh = S.W * n + S.H * c; return Math.min(z.w / bw, z.h / bh) * 0.94; }
+function fit() { if (!S.doc) return; const z = stageSize(); if (z.w &lt; 10) { S.needFit = true; return; } S.needFit = false; S.s = fitScale(S.rot); S.tx = z.w / 2; S.ty = z.h / 2; applyView(); }
+
+/* quay mượt tới góc mới (đi đường ngắn nhất) và vừa khung */
+function rotateTo(target, ms) {
+  cancelAnimationFrame(S.anim);
+  const z = stageSize(); if (z.w &lt; 10) { S.rot = target; S.needFit = true; applyView(); return; }
+  const r0 = S.rot, d = ((norm(target) - norm(r0) + 540) % 360) - 180, s0 = S.s, s1 = fitScale(r0 + d), tx0 = S.tx, ty0 = S.ty, t0 = performance.now();
+  (function step(t) {
+    const k = Math.min(1, (t - t0) / (ms || 700)), e = k &lt; .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    S.rot = r0 + d * e; S.s = s0 + (s1 - s0) * e; S.tx = tx0 + (z.w / 2 - tx0) * e; S.ty = ty0 + (z.h / 2 - ty0) * e; applyView();
+    if (k &lt; 1) S.anim = requestAnimationFrame(step); else { S.rot = norm(r0 + d); applyView(); }
+  })(t0);
+}
+
+/* ---------- hoa gió ---------- */
+function drawRose() {
+  const ang = S.rot + (S.calibrated ? S.theta : 0);
+  const t = (x, y, s, fill, w) =&gt; &#39;&lt;text x=&quot;&#39; + x + &#39;&quot; y=&quot;&#39; + y + &#39;&quot; text-anchor=&quot;middle&quot; dominant-baseline=&quot;central&quot; font-size=&quot;&#39; + (w || 12) + &#39;&quot; font-weight=&quot;700&quot; fill=&quot;&#39; + fill + &#39;&quot; transform=&quot;rotate(&#39; + (-ang) + &#39; &#39; + x + &#39; &#39; + y + &#39;)&quot;&gt;&#39; + s + &#39;&lt;/text&gt;&#39;;
+  rose.innerHTML = &#39;&lt;circle r=&quot;56&quot; fill=&quot;#0e1116&quot; fill-opacity=&quot;.72&quot; stroke=&quot;#364154&quot;/&gt;&lt;circle r=&quot;30&quot; fill=&quot;none&quot; stroke=&quot;#2a3342&quot;/&gt;&#39; +
+    &#39;&lt;g transform=&quot;rotate(&#39; + ang + &#39;)&quot;&gt;&#39; +
+    &#39;&lt;path d=&quot;M0 -44L7 0L-7 0Z&quot; fill=&quot;#e5483b&quot;/&gt;&lt;path d=&quot;M0 44L7 0L-7 0Z&quot; fill=&quot;#8b97ab&quot;/&gt;&#39; +
+    &#39;&lt;path d=&quot;M44 0L0 7L0 -7Z&quot; fill=&quot;#4c8dff&quot; opacity=&quot;.8&quot;/&gt;&lt;path d=&quot;M-44 0L0 7L0 -7Z&quot; fill=&quot;#4c8dff&quot; opacity=&quot;.8&quot;/&gt;&#39; +
+    &#39;&lt;circle r=&quot;3&quot; fill=&quot;#e6eaf2&quot;/&gt;&#39; + t(0, -50, &#39;B&#39;, &#39;#ff8f91&#39;, 13) + t(0, 50, &#39;N&#39;, &#39;#cdd8f1&#39;, 12) + t(50, 0, &#39;Đ&#39;, &#39;#8fb6ff&#39;, 12) + t(-50, 0, &#39;T&#39;, &#39;#8fb6ff&#39;, 12) + &#39;&lt;/g&gt;&#39; +
+    &#39;&lt;text y=&quot;75&quot; x=&quot;0&quot; text-anchor=&quot;middle&quot; font-size=&quot;0&quot;&gt;&lt;/text&gt;&#39;;
+  rose.setAttribute(&#39;aria-label&#39;, &#39;Hoa gió: B=Bắc, N=Nam, Đ=Đông, T=Tây&#39;);
+}
+
+/* ---------- lớp phủ: ghim Nam/Bắc + la bàn Bát Trạch ---------- */
+function el(tag, attrs, html) { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (html != null) e.textContent = html; return e; }
+function drawOverlay() {
+  over.innerHTML = &#39;&#39;;
+  if (!S.doc) return;
+  const u = Math.max(S.W, S.H) / 1000; // đơn vị theo kích thước mặt bằng
+  if (S.pS) { const g = el(&#39;g&#39;, {}); g.appendChild(el(&#39;circle&#39;, { cx: S.pS.x, cy: S.pS.y, r: 7 * u, fill: &#39;#cdd8f1&#39;, stroke: &#39;#0e1116&#39;, &#39;stroke-width&#39;: 2 * u })); g.appendChild(el(&#39;text&#39;, { x: S.pS.x + 11 * u, y: S.pS.y - 9 * u, fill: &#39;#cdd8f1&#39;, &#39;font-size&#39;: 18 * u, &#39;font-weight&#39;: 700 }, &#39;1 · Nam&#39;)); over.appendChild(g); }
+  if (S.pN) { const g = el(&#39;g&#39;, {}); g.appendChild(el(&#39;circle&#39;, { cx: S.pN.x, cy: S.pN.y, r: 7 * u, fill: &#39;#ff8f91&#39;, stroke: &#39;#0e1116&#39;, &#39;stroke-width&#39;: 2 * u })); g.appendChild(el(&#39;text&#39;, { x: S.pN.x + 11 * u, y: S.pN.y - 9 * u, fill: &#39;#ff8f91&#39;, &#39;font-size&#39;: 18 * u, &#39;font-weight&#39;: 700 }, &#39;2 · Bắc&#39;)); over.appendChild(g); }
+  if (S.pS &amp;&amp; S.pN) over.insertBefore(el(&#39;line&#39;, { x1: S.pS.x, y1: S.pS.y, x2: S.pN.x, y2: S.pN.y, stroke: &#39;#f5c26b&#39;, &#39;stroke-width&#39;: 2.5 * u, &#39;stroke-dasharray&#39;: (10 * u) + &#39; &#39; + (6 * u) }), over.firstChild);
+  if (!S.center || !$(&#39;pShow&#39;).checked) return;
+  const R = Math.min(S.W, S.H) * parseInt($(&#39;pSize&#39;).value) / 100 * 0.5, a = parseInt($(&#39;pAlpha&#39;).value) / 100, st = window.FS_STATE, th = S.calibrated ? S.theta : 0;
+  const g = el(&#39;g&#39;, { transform: &#39;translate(&#39; + S.center.x + &#39; &#39; + S.center.y + &#39;) rotate(&#39; + th + &#39;)&#39; });
+  const DIRS = [[&#39;Khảm&#39;, 0, &#39;Bắc&#39;], [&#39;Cấn&#39;, 45, &#39;Đông Bắc&#39;], [&#39;Chấn&#39;, 90, &#39;Đông&#39;], [&#39;Tốn&#39;, 135, &#39;Đông Nam&#39;], [&#39;Ly&#39;, 180, &#39;Nam&#39;], [&#39;Khôn&#39;, 225, &#39;Tây Nam&#39;], [&#39;Đoài&#39;, 270, &#39;Tây&#39;], [&#39;Càn&#39;, 315, &#39;Tây Bắc&#39;]];
+  const P = (r, d) =&gt; [r * Math.sin(rad(d)), -r * Math.cos(rad(d))];
+  DIRS.forEach(([tri, d, name]) =&gt; {
+    const star = st ? st.dirStar[tri] : null, good = star ? st.GOOD_KEYS.includes(star) : null, isDoor = st &amp;&amp; st.door === tri;
+    const [x1, y1] = P(R, d - 22.5), [x2, y2] = P(R, d + 22.5);
+    g.appendChild(el(&#39;path&#39;, { d: &#39;M0 0L&#39; + x1 + &#39; &#39; + y1 + &#39;A&#39; + R + &#39; &#39; + R + &#39; 0 0 1 &#39; + x2 + &#39; &#39; + y2 + &#39;Z&#39;, fill: good === null ? &#39;#4c5a73&#39; : good ? &#39;#2e7d6b&#39; : &#39;#b23a3a&#39;, &#39;fill-opacity&#39;: a, stroke: isDoor ? &#39;#f5c26b&#39; : &#39;#0e1116&#39;, &#39;stroke-width&#39;: (isDoor ? 5 : 1.5) * u, &#39;stroke-opacity&#39;: .9 }));
+    const [lx, ly] = P(R * 0.66, d), f = R * 0.085;
+    g.appendChild(el(&#39;text&#39;, { x: lx, y: ly - f * 0.2, &#39;text-anchor&#39;: &#39;middle&#39;, &#39;font-size&#39;: f, &#39;font-weight&#39;: 800, fill: &#39;#fff&#39;, stroke: &#39;#0e1116&#39;, &#39;stroke-width&#39;: f * 0.12, &#39;paint-order&#39;: &#39;stroke&#39; }, tri));
+    g.appendChild(el(&#39;text&#39;, { x: lx, y: ly + f * 0.95, &#39;text-anchor&#39;: &#39;middle&#39;, &#39;font-size&#39;: f * 0.78, fill: &#39;#fff&#39;, stroke: &#39;#0e1116&#39;, &#39;stroke-width&#39;: f * 0.1, &#39;paint-order&#39;: &#39;stroke&#39; }, (star ? st.BT_NAME[star] : name)));
+    if (star) g.appendChild(el(&#39;text&#39;, { x: lx, y: ly + f * 1.9, &#39;text-anchor&#39;: &#39;middle&#39;, &#39;font-size&#39;: f * 0.62, fill: &#39;#e6eaf2&#39;, stroke: &#39;#0e1116&#39;, &#39;stroke-width&#39;: f * 0.08, &#39;paint-order&#39;: &#39;stroke&#39; }, name));
+  });
+  g.appendChild(el(&#39;circle&#39;, { r: R * 0.07, fill: &#39;#171c26&#39;, stroke: &#39;#f5c26b&#39;, &#39;stroke-width&#39;: 3 * u }));
+  g.appendChild(el(&#39;path&#39;, { d: &#39;M0 &#39; + (-R * 1.12) + &#39;L&#39; + (R * .05) + &#39; &#39; + (-R * 1.02) + &#39;L&#39; + (-R * .05) + &#39; &#39; + (-R * 1.02) + &#39;Z&#39;, fill: &#39;#e5483b&#39; }));
+  g.appendChild(el(&#39;text&#39;, { x: 0, y: -R * 1.16, &#39;text-anchor&#39;: &#39;middle&#39;, &#39;font-size&#39;: R * 0.09, &#39;font-weight&#39;: 800, fill: &#39;#ff8f91&#39;, stroke: &#39;#0e1116&#39;, &#39;stroke-width&#39;: R * 0.012, &#39;paint-order&#39;: &#39;stroke&#39; }, &#39;BẮC&#39;));
+  over.appendChild(g);
+}
+function drawLegend() {
+  const st = window.FS_STATE, lg = $(&#39;pLegend&#39;);
+  if (!S.doc) { lg.style.display = &#39;none&#39;; return; }
+  lg.style.display = &#39;&#39;;
+  let h = st ? &#39;Cung phi &lt;b&gt;&#39; + st.tri + &#39;&lt;/b&gt; (Kua &#39; + st.k + &#39;) · &#39; + (st.dong ? &#39;Đông&#39; : &#39;Tây&#39;) + &#39; tứ mệnh&lt;br&gt;&lt;span style=&quot;color:#5fd493&quot;&gt;■&lt;/span&gt; 4 hướng tốt &amp;nbsp; &lt;span style=&quot;color:#ff8f91&quot;&gt;■&lt;/span&gt; 4 hướng xấu&#39; + (st.door ? &#39; &amp;nbsp; &lt;span style=&quot;color:#f5c26b&quot;&gt;▭&lt;/span&gt; cửa chính&#39; : &#39;&#39;) : &#39;Nhập ngày sinh ở mục 1 để tô hướng tốt / xấu theo cung phi.&#39;;
+  h += &#39;&lt;br&gt;&#39; + (S.calibrated ? &#39;Bắc lệch &#39; + Math.round(norm(S.theta) * 10) / 10 + &#39;° so với mặt bằng gốc.&#39; : &#39;Chưa chọn Nam – Bắc: tạm coi phía trên mặt bằng là Bắc.&#39;);
+  lg.innerHTML = h;
+}
+function redraw() { drawOverlay(); drawLegend(); drawRose(); }
+
+/* ---------- chế độ chấm điểm ---------- */
+const HINT = {
+  idle: &#39;&#39;, pickS: &#39;&lt;b&gt;Điểm 1:&lt;/b&gt; bấm vào phía &lt;b&gt;NAM&lt;/b&gt; của mặt bằng (Esc để huỷ).&#39;, pickN: &#39;&lt;b&gt;Điểm 2:&lt;/b&gt; bấm vào phía &lt;b&gt;BẮC&lt;/b&gt;, hai điểm càng xa nhau càng chính xác (Esc để huỷ).&#39;, pickC: &#39;Bấm vào &lt;b&gt;tâm ngôi nhà&lt;/b&gt; để đặt la bàn Bát Trạch (Esc để huỷ).&#39;
+};
+function setMode(m) {
+  S.mode = m; stage.classList.toggle(&#39;pick&#39;, m !== &#39;idle&#39;);
+  $(&#39;pCalib&#39;).classList.toggle(&#39;on&#39;, m === &#39;pickS&#39; || m === &#39;pickN&#39;); $(&#39;pCenter&#39;).classList.toggle(&#39;on&#39;, m === &#39;pickC&#39;);
+  if (HINT[m]) $(&#39;pHint&#39;).innerHTML = HINT[m];
+}
+function enableTools(on) { [&#39;pCalib&#39;, &#39;pCenter&#39;].forEach((i) =&gt; { $(i).disabled = !on; }); $(&#39;pNorthUp&#39;).disabled = !(on &amp;&amp; S.calibrated); }
+function handlePick(p) {
+  if (S.mode === &#39;pickS&#39;) { S.pS = p; S.pN = null; S.calibrated = false; $(&#39;pNorthUp&#39;).disabled = true; setMode(&#39;pickN&#39;); redraw(); }
+  else if (S.mode === &#39;pickN&#39;) {
+    const dx = p.x - S.pS.x, dy = p.y - S.pS.y;
+    if (Math.hypot(dx, dy) &lt; 5) { $(&#39;pHint&#39;).innerHTML = &#39;Hai điểm quá gần nhau, hãy chọn điểm Bắc xa hơn.&#39;; return; }
+    S.pN = p; S.theta = Math.atan2(dx, -dy) * 180 / Math.PI; S.calibrated = true; $(&#39;pNorthUp&#39;).disabled = false;
+    rotateTo(-S.theta, 800);
+    $(&#39;pHint&#39;).innerHTML = &#39;Đã quay mặt bằng, Bắc nằm phía trên. &#39; + (S.center ? &#39;&#39; : &#39;Tiếp theo, bấm vào &lt;b&gt;tâm ngôi nhà&lt;/b&gt; để đặt la bàn.&#39;);
+    setMode(S.center ? &#39;idle&#39; : &#39;pickC&#39;); if (!S.center) $(&#39;pHint&#39;).innerHTML = &#39;Đã quay mặt bằng, Bắc nằm phía trên. &#39; + HINT.pickC; redraw();
+  } else if (S.mode === &#39;pickC&#39;) { S.center = p; setMode(&#39;idle&#39;); $(&#39;pHint&#39;).innerHTML = &#39;Đã đặt la bàn Bát Trạch vào tâm nhà. Chỉnh cỡ và độ mờ bằng thanh trượt; đặt lại tâm bằng nút &quot;Đặt tâm nhà&quot;.&#39;; redraw(); }
+}
+
+/* ---------- nạp PDF ---------- */
+async function renderPage(n) {
+  const my = ++S.token, page = await S.doc.getPage(n), v0 = page.getViewport({ scale: 1 }), sc = Math.min(4, 3200 / Math.max(v0.width, v0.height)), vp = page.getViewport({ scale: sc });
+  cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+  await page.render({ canvasContext: cv.getContext(&#39;2d&#39;), viewport: vp, background: &#39;#ffffff&#39; }).promise;
+  if (my !== S.token) return;
+  S.W = cv.width; S.H = cv.height;
+  cv.style.left = (-S.W / 2) + &#39;px&#39;; cv.style.top = (-S.H / 2) + &#39;px&#39;; cv.style.width = S.W + &#39;px&#39;; cv.style.height = S.H + &#39;px&#39;;
+  over.setAttribute(&#39;viewBox&#39;, &#39;0 0 &#39; + S.W + &#39; &#39; + S.H); over.setAttribute(&#39;width&#39;, S.W); over.setAttribute(&#39;height&#39;, S.H);
+  over.style.left = (-S.W / 2) + &#39;px&#39;; over.style.top = (-S.H / 2) + &#39;px&#39;;
+  wrap.style.display = &#39;block&#39;; $(&#39;pEmpty&#39;).style.display = &#39;none&#39;;
+}
+function resetPlan() { S.pS = S.pN = S.center = null; S.calibrated = false; S.theta = 0; S.rot = 0; setMode(&#39;idle&#39;); }
+async function loadFile(file) {
+  if (!file) return;
+  const lib = window.pdfjsLib;
+  if (!lib) { $(&#39;pHint&#39;).textContent = &#39;Không nạp được thư viện đọc PDF (pdf.js).&#39;; return; }
+  try {
+    if (!lib.GlobalWorkerOptions.workerSrc) lib.GlobalWorkerOptions.workerSrc = &#39;vendor/pdf.worker.min.js&#39;;
+    $(&#39;pHint&#39;).textContent = &#39;Đang đọc &#39; + file.name + &#39;…&#39;;
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const doc = await lib.getDocument({ data: bytes, cMapUrl: &#39;vendor/cmaps/&#39;, cMapPacked: true, standardFontDataUrl: &#39;vendor/standard_fonts/&#39; }).promise;
+    S.doc = doc; resetPlan();
+    $(&#39;pName&#39;).textContent = file.name; $(&#39;pName&#39;).title = file.name;
+    $(&#39;pPages&#39;).textContent = doc.numPages; $(&#39;pPage&#39;).max = doc.numPages; $(&#39;pPage&#39;).value = 1; $(&#39;pPageBox&#39;).hidden = doc.numPages &lt; 2;
+    await renderPage(1); enableTools(true); fit(); redraw();
+    $(&#39;pHint&#39;).innerHTML = &#39;Bấm &quot;&lt;b&gt;Chọn hướng Nam – Bắc&lt;/b&gt;&quot;: chấm điểm 1 phía Nam, điểm 2 phía Bắc, mặt bằng sẽ tự quay cho Bắc lên trên. Có thể kéo để di chuyển, lăn chuột để phóng to.&#39;;
+  } catch (e) { $(&#39;pHint&#39;).textContent = &#39;Không mở được file PDF: &#39; + (e &amp;&amp; e.message || e); }
+}
+$(&#39;pAdd&#39;).addEventListener(&#39;click&#39;, () =&gt; $(&#39;pFile&#39;).click());
+$(&#39;pFile&#39;).addEventListener(&#39;change&#39;, (e) =&gt; { loadFile(e.target.files[0]); e.target.value = &#39;&#39;; });
+stage.addEventListener(&#39;dragover&#39;, (e) =&gt; { e.preventDefault(); stage.classList.add(&#39;drag&#39;); });
+stage.addEventListener(&#39;dragleave&#39;, () =&gt; stage.classList.remove(&#39;drag&#39;));
+stage.addEventListener(&#39;drop&#39;, (e) =&gt; { e.preventDefault(); stage.classList.remove(&#39;drag&#39;); const f = [...e.dataTransfer.files].find((x) =&gt; /pdf$/i.test(x.name) || x.type === &#39;application/pdf&#39;); if (f) loadFile(f); });
+$(&#39;pPage&#39;).addEventListener(&#39;change&#39;, async () =&gt; {
+  if (!S.doc) return; const n = Math.max(1, Math.min(S.doc.numPages, parseInt($(&#39;pPage&#39;).value) || 1)); $(&#39;pPage&#39;).value = n;
+  resetPlan(); await renderPage(n); enableTools(true); fit(); redraw();
+});
+
+/* ---------- thao tác chuột: kéo, zoom, chấm điểm ---------- */
+let drag = null;
+stage.addEventListener(&#39;pointerdown&#39;, (e) =&gt; { if (!S.doc || e.button !== 0) return; stage.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, tx: S.tx, ty: S.ty, moved: false }; });
+stage.addEventListener(&#39;pointermove&#39;, (e) =&gt; {
+  if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (Math.hypot(dx, dy) &gt; 4) drag.moved = true;
+  if (drag.moved &amp;&amp; S.mode === &#39;idle&#39;) { S.tx = drag.tx + dx; S.ty = drag.ty + dy; applyView(); stage.style.cursor = &#39;grabbing&#39;; }
+});
+stage.addEventListener(&#39;pointerup&#39;, (e) =&gt; {
+  if (!drag) return; const d = drag; drag = null; stage.style.cursor = &#39;&#39;;
+  if (!d.moved &amp;&amp; S.mode !== &#39;idle&#39;) { const r = stage.getBoundingClientRect(); handlePick(toPlan(e.clientX - r.left, e.clientY - r.top)); }
+});
+stage.addEventListener(&#39;wheel&#39;, (e) =&gt; {
+  if (!S.doc) return; e.preventDefault();
+  const r = stage.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, p = toPlan(mx, my);
+  const k = Math.exp(-e.deltaY * 0.0015), s1 = Math.max(0.02, Math.min(40, S.s * k));
+  S.s = s1; const c = Math.cos(rad(S.rot)), n = Math.sin(rad(S.rot)), x = (p.x - S.W / 2) * s1, y = (p.y - S.H / 2) * s1;
+  S.tx = mx - (x * c - y * n); S.ty = my - (x * n + y * c); applyView();
+}, { passive: false });
+document.addEventListener(&#39;keydown&#39;, (e) =&gt; { if (e.key === &#39;Escape&#39; &amp;&amp; S.mode !== &#39;idle&#39;) { setMode(&#39;idle&#39;); $(&#39;pHint&#39;).textContent = &#39;Đã huỷ chọn điểm.&#39;; } });
+
+/* ---------- nút điều khiển ---------- */
+$(&#39;pCalib&#39;).addEventListener(&#39;click&#39;, () =&gt; { if (S.doc) { S.pS = S.pN = null; S.calibrated = false; $(&#39;pNorthUp&#39;).disabled = true; setMode(&#39;pickS&#39;); redraw(); } });
+$(&#39;pCenter&#39;).addEventListener(&#39;click&#39;, () =&gt; { if (S.doc) setMode(S.mode === &#39;pickC&#39; ? &#39;idle&#39; : &#39;pickC&#39;); });
+$(&#39;pNorthUp&#39;).addEventListener(&#39;click&#39;, () =&gt; { if (S.calibrated) rotateTo(-S.theta, 600); });
+$(&#39;pFit&#39;).addEventListener(&#39;click&#39;, () =&gt; { if (!S.doc) return; cancelAnimationFrame(S.anim); fit(); });
+$(&#39;pL90&#39;).addEventListener(&#39;click&#39;, () =&gt; { if (S.doc) rotateTo(S.rot - 90, 400); });
+$(&#39;pR90&#39;).addEventListener(&#39;click&#39;, () =&gt; { if (S.doc) rotateTo(S.rot + 90, 400); });
+$(&#39;pRot&#39;).addEventListener(&#39;input&#39;, (e) =&gt; { if (!S.doc) return; cancelAnimationFrame(S.anim); S.rot = parseFloat(e.target.value); applyView(); });
+[&#39;pShow&#39;, &#39;pSize&#39;, &#39;pAlpha&#39;].forEach((i) =&gt; $(i).addEventListener(&#39;input&#39;, drawOverlay));
+window.FS_onChange = () =&gt; { if (S.doc) { drawOverlay(); drawLegend(); } };
+window.FS_onShow = (tab) =&gt; { if (tab === &#39;t6&#39; &amp;&amp; S.doc) requestAnimationFrame(() =&gt; { if (S.needFit) fit(); }); };
+window.addEventListener(&#39;resize&#39;, () =&gt; { if (S.doc &amp;&amp; !S.needFit) { /* giữ nguyên vị trí người dùng đang xem */ } });
+drawRose();
+})();
+&lt;/script&gt;
+&lt;script type=&quot;module&quot;&gt;const L=parent.__KMLIB;await import(L.pdf);const lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc=L.worker;window.pdfjsLib=lib;&lt;/script&gt;
 &lt;/body&gt;
 &lt;/html&gt;
 "></iframe>

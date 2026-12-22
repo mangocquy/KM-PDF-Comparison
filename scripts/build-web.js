@@ -90,8 +90,13 @@ function buildRiot(html) {
 
 function buildPlain(html) {
   let doc = allowInlineAndBlob(inlineStyles(html));
-  doc = doc.replace(/<script src="([^"]+)"><\/script>/g, (m, f) => `<script>${read(path.join(src, f))}</script>`);
-  return doc;
+  doc = doc.replace(/<script src="([^"]+)"><\/script>\n?/g, (m, f) => {
+    if (f === PDFJS_SKIP || MISSING_OK.includes(f)) return '';
+    return `<script>${readAny(f)}</script>\n`;
+  });
+  // pdf.js lấy từ trang cha (cùng cách với tab Tabulation)
+  const loader = '<script type="module">const L=parent.__KMLIB;await import(L.pdf);const lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc=L.worker;window.pdfjsLib=lib;</script>';
+  return doc.replace('</body>', () => loader + '\n</body>');
 }
 
 function readAny(f) {

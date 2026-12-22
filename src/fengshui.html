@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PDF feng shui — Phong thủy xây dựng</title>
 <link rel="stylesheet" href="fengshui.css">
@@ -18,6 +18,7 @@
   <div class="toolbar">
     <div class="seg" id="nav" role="tablist">
       <button class="on" data-tab="t1">1 · Cung phi &amp; hạn làm nhà</button>
+      <button data-tab="t6">Mặt bằng PDF &amp; la bàn</button>
       <button data-tab="t2">2 · Checklist mặt bằng</button>
       <button data-tab="t3">3 · Thước Lỗ Ban</button>
       <button data-tab="t4">4 · Ngũ hành &amp; màu sắc</button>
@@ -89,6 +90,42 @@
     </div>
   </section>
 
+  <!-- ============ TAB 6: MẶT BẰNG PDF ============ -->
+  <section class="tab" id="t6">
+    <div class="card" style="padding:12px">
+      <div class="ptools">
+        <button class="btn primary plus" id="pAdd" title="Thêm file PDF mặt bằng">+</button>
+        <input type="file" id="pFile" accept="application/pdf,.pdf" hidden>
+        <span class="pname" id="pName">Chưa có mặt bằng. Bấm + hoặc kéo thả file PDF vào đây.</span>
+        <label class="inline pg" id="pPageBox" hidden>Trang <input type="number" id="pPage" value="1" min="1" style="width:64px"> / <span id="pPages">1</span></label>
+        <span class="sep"></span>
+        <button class="btn" id="pCalib" disabled title="Chọn điểm 1 (Nam) rồi điểm 2 (Bắc) trên mặt bằng">Chọn hướng Nam – Bắc</button>
+        <button class="btn" id="pCenter" disabled title="Bấm vào tâm ngôi nhà để đặt la bàn Bát Trạch">Đặt tâm nhà</button>
+        <label class="inline"><input type="checkbox" id="pShow" checked> Hiện Bát Trạch</label>
+      </div>
+      <div class="ptools" style="margin-top:8px">
+        <label class="inline">Xoay <input type="range" id="pRot" min="0" max="360" step="0.5" value="0" style="width:200px"><b id="pRotV" style="min-width:48px">0°</b></label>
+        <button class="btn" id="pL90" title="Xoay trái 90°">⟲ 90°</button>
+        <button class="btn" id="pR90" title="Xoay phải 90°">⟳ 90°</button>
+        <button class="btn" id="pNorthUp" disabled title="Quay mặt bằng để hướng Bắc nằm phía trên">Quay Bắc lên trên</button>
+        <span class="sep"></span>
+        <label class="inline">Cỡ la bàn <input type="range" id="pSize" min="5" max="100" value="50" style="width:140px"></label>
+        <label class="inline">Độ mờ <input type="range" id="pAlpha" min="10" max="90" value="45" style="width:100px"></label>
+        <button class="btn" id="pFit">Vừa khung</button>
+      </div>
+      <div class="hint" id="pHint" style="margin-top:8px">Bước 1: bấm + để thêm mặt bằng. Bước 2: bấm "Chọn hướng Nam – Bắc", chấm điểm 1 là phía Nam, điểm 2 là phía Bắc; mặt bằng sẽ tự quay cho Bắc lên trên. Bước 3: bấm "Đặt tâm nhà" rồi chấm vào giữa ngôi nhà.</div>
+    </div>
+    <div class="stage" id="pStage">
+      <div class="empty" id="pEmpty">+<br><span>Thêm file PDF mặt bằng</span></div>
+      <div class="wrapP" id="pWrap">
+        <canvas id="pCanvas"></canvas>
+        <svg id="pOver" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+      <svg class="rose" id="pRose" viewBox="-60 -60 120 120" width="120" height="120"></svg>
+      <div class="legendP" id="pLegend"></div>
+    </div>
+  </section>
+
   <!-- ============ TAB 2 ============ -->
   <section class="tab" id="t2">
     <div class="grid two">
@@ -151,6 +188,8 @@
   </main>
   <footer class="status"><span>Dùng để tham khảo; đối chiếu với tài liệu bạn tin cậy trước khi tư vấn.</span></footer>
 </div>
+<script src="vendor/pdf.min.js"></script>
 <script src="fengshui.js"></script>
+<script src="fengshui-plan.js"></script>
 </body>
 </html>

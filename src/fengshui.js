@@ -192,12 +192,13 @@ function renderTab1(){
   if(!by||!bu||bu<by){
     $('kuaBox').innerHTML='<div class="hint">Nhập năm sinh âm lịch và năm dự kiến xây (năm xây phải sau năm sinh).</div>';
     $('hanBox').innerHTML='<h2>Hạn xây dựng</h2><div class="hint">Chưa đủ dữ liệu.</div>';
-    $('compass').innerHTML=''; return;
+    $('compass').innerHTML=''; window.FS_STATE=null; return;
   }
   const k=kuaOf(by,g), tri=KUA_INFO[k];
   const dong=[1,3,4,9].includes(k);
   const arr=BT[k];
   dirStar={}; arr.forEach((tr,i)=>dirStar[tr]=BT_ORDER[i]);
+  window.FS_STATE={k,tri,dong,dirStar,door:Object.keys(TRI_DIR).find(t=>TRI_DIR[t].d===door)||null,TRI_DIR,BT_NAME,GOOD_KEYS};
 
   let html=`<div class="tag">Cung phi</div>
     <div class="big">Cung ${tri} · Kua ${k}</div>
@@ -390,6 +391,7 @@ function renderAll(){
   renderTab2();
   renderTab3();
   $('sumBox').value=buildSummary();
+  if(window.FS_onChange) window.FS_onChange();
 }
 document.addEventListener('input',e=>{
   if(e.target.id==='dimRange') $('dimInput').value=e.target.value;
@@ -402,6 +404,8 @@ document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',(
   document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x===b));
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.id===b.dataset.tab));
   $('content').scrollTop=0;
+  document.querySelector('.wrap').classList.toggle('wide',b.dataset.tab==='t6');
+  if(window.FS_onShow) window.FS_onShow(b.dataset.tab);
 }));
 
 $('copyBtn').addEventListener('click',()=>{
