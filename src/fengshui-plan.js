@@ -11,6 +11,7 @@ const rad = (d) => d * Math.PI / 180;
 /* ---------- hệ toạ độ ---------- */
 function toScreen(p) { const x = (p.x - S.W / 2) * S.s, y = (p.y - S.H / 2) * S.s, c = Math.cos(rad(S.rot)), n = Math.sin(rad(S.rot)); return { x: S.tx + x * c - y * n, y: S.ty + x * n + y * c }; }
 function toPlan(sx, sy) { const x = sx - S.tx, y = sy - S.ty, c = Math.cos(rad(-S.rot)), n = Math.sin(rad(-S.rot)); return { x: (x * c - y * n) / S.s + S.W / 2, y: (x * n + y * c) / S.s + S.H / 2 }; }
+let userView = false;
 function applyView() {
   wrap.style.transform = 'translate(' + S.tx + 'px,' + S.ty + 'px) rotate(' + S.rot + 'deg) scale(' + S.s + ')';
   $('pRot').value = norm(S.rot); $('pRotV').textContent = Math.round(norm(S.rot) * 10) / 10 + '°';
@@ -18,7 +19,7 @@ function applyView() {
 }
 function stageSize() { const r = stage.getBoundingClientRect(); return { w: r.width, h: r.height }; }
 function fitScale(rot) { const z = stageSize(), c = Math.abs(Math.cos(rad(rot))), n = Math.abs(Math.sin(rad(rot))); const bw = S.W * c + S.H * n, bh = S.W * n + S.H * c; return Math.min(z.w / bw, z.h / bh) * 0.94; }
-function fit() { if (!S.doc) return; const z = stageSize(); if (z.w < 10) { S.needFit = true; return; } S.needFit = false; S.s = fitScale(S.rot); S.tx = z.w / 2; S.ty = z.h / 2; applyView(); }
+function fit() { if (!S.doc) return; const z = stageSize(); if (z.w < 10) { S.needFit = true; return; } S.needFit = false; userView = false; S.s = fitScale(S.rot); S.tx = z.w / 2; S.ty = z.h / 2; applyView(); }
 
 /* quay mượt tới góc mới (đi đường ngắn nhất) và vừa khung */
 function rotateTo(target, ms) {
@@ -28,7 +29,7 @@ function rotateTo(target, ms) {
   (function step(t) {
     const k = Math.min(1, (t - t0) / (ms || 700)), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
     S.rot = r0 + d * e; S.s = s0 + (s1 - s0) * e; S.tx = tx0 + (z.w / 2 - tx0) * e; S.ty = ty0 + (z.h / 2 - ty0) * e; applyView();
-    if (k < 1) S.anim = requestAnimationFrame(step); else { S.rot = norm(r0 + d); applyView(); }
+    if (k < 1) S.anim = requestAnimationFrame(step); else { S.rot = norm(r0 + d); userView = false; applyView(); }
   })(t0);
 }
 
@@ -150,7 +151,7 @@ stage.addEventListener('pointerdown', (e) => { if (!S.doc || e.button !== 0) ret
 stage.addEventListener('pointermove', (e) => {
   if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
   if (Math.hypot(dx, dy) > 4) drag.moved = true;
-  if (drag.moved && S.mode === 'idle') { S.tx = drag.tx + dx; S.ty = drag.ty + dy; applyView(); stage.style.cursor = 'grabbing'; }
+  if (drag.moved && S.mode === 'idle') { S.tx = drag.tx + dx; S.ty = drag.ty + dy; userView = true; applyView(); stage.style.cursor = 'grabbing'; }
 });
 stage.addEventListener('pointerup', (e) => {
   if (!drag) return; const d = drag; drag = null; stage.style.cursor = '';
@@ -161,7 +162,7 @@ stage.addEventListener('wheel', (e) => {
   const r = stage.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, p = toPlan(mx, my);
   const k = Math.exp(-e.deltaY * 0.0015), s1 = Math.max(0.02, Math.min(40, S.s * k));
   S.s = s1; const c = Math.cos(rad(S.rot)), n = Math.sin(rad(S.rot)), x = (p.x - S.W / 2) * s1, y = (p.y - S.H / 2) * s1;
-  S.tx = mx - (x * c - y * n); S.ty = my - (x * n + y * c); applyView();
+  S.tx = mx - (x * c - y * n); S.ty = my - (x * n + y * c); userView = true; applyView();
 }, { passive: false });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.mode !== 'idle') { setMode('idle'); $('pHint').textContent = 'Đã huỷ chọn điểm.'; } });
 
@@ -175,7 +176,7 @@ $('pR90').addEventListener('click', () => { if (S.doc) rotateTo(S.rot + 90, 400)
 $('pRot').addEventListener('input', (e) => { if (!S.doc) return; cancelAnimationFrame(S.anim); S.rot = parseFloat(e.target.value); applyView(); });
 ['pShow', 'pSize', 'pAlpha'].forEach((i) => $(i).addEventListener('input', drawOverlay));
 window.FS_onChange = () => { if (S.doc) { drawOverlay(); drawLegend(); } };
-window.FS_onShow = (tab) => { if (tab === 't6' && S.doc) requestAnimationFrame(() => { if (S.needFit) fit(); }); };
-window.addEventListener('resize', () => { if (S.doc && !S.needFit) { /* giữ nguyên vị trí người dùng đang xem */ } });
+window.FS_onShow = (tab) => { if (tab === 't1' && S.doc) requestAnimationFrame(() => { if (S.needFit) fit(); }); };
+if (window.ResizeObserver) new ResizeObserver(() => { if (S.doc && (S.needFit || !userView) && stageSize().w > 10) { cancelAnimationFrame(S.anim); fit(); } }).observe(stage);
 drawRose();
 })();

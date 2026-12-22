@@ -18,7 +18,6 @@
   <div class="toolbar">
     <div class="seg" id="nav" role="tablist">
       <button class="on" data-tab="t1">1 · Cung phi &amp; hạn làm nhà</button>
-      <button data-tab="t6">Mặt bằng PDF &amp; la bàn</button>
       <button data-tab="t2">2 · Checklist mặt bằng</button>
       <button data-tab="t3">3 · Thước Lỗ Ban</button>
       <button data-tab="t4">4 · Ngũ hành &amp; màu sắc</button>
@@ -27,9 +26,10 @@
   </div>
 
   <main id="content">
-  <div class="wrap">
+  <div class="wrap full">
   <!-- ============ TAB 1 ============ -->
   <section class="tab on" id="t1">
+  <div class="side">
     <div class="grid two">
       <div class="card">
         <h2>Thông tin gia chủ</h2>
@@ -88,10 +88,8 @@
         <div class="note">Bảng Bát Trạch và cách tính cung phi, Hoang Ốc đã đối chiếu với nhiều nguồn tra cứu Việt Nam. Thước Lỗ Ban thì các nguồn còn khác nhau về tên và kích thước cung, nên cần kiểm tra thêm trước khi dùng cho khách.</div>
       </div>
     </div>
-  </section>
-
-  <!-- ============ TAB 6: MẶT BẰNG PDF ============ -->
-  <section class="tab" id="t6">
+    </div>
+  <div class="plan">
     <div class="card" style="padding:12px">
       <div class="ptools">
         <button class="btn primary plus" id="pAdd" title="Thêm file PDF mặt bằng">+</button>
@@ -124,6 +122,7 @@
       <svg class="rose" id="pRose" viewBox="-60 -60 120 120" width="120" height="120"></svg>
       <div class="legendP" id="pLegend"></div>
     </div>
+  </div>
   </section>
 
   <!-- ============ TAB 2 ============ -->

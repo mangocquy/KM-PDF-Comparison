@@ -4757,6 +4757,18 @@ textarea{height:230px;font:13px ui-monospace,Menlo,Consolas,monospace;background
 .legendP{position:absolute;left:12px;bottom:12px;background:#0e1116cc;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12px;color:var(--muted);max-width:340px;pointer-events:none}
 .legendP b{color:var(--text)}
 
+/* Bố cục 2 cột giống PDF Tabulation: thanh bên + khung mặt bằng */
+.wrap.full{max-width:none;padding:0;height:100%}
+#t1.on{display:flex;height:100%;min-height:0}
+#t1 .side{width:360px;flex:none;overflow:auto;padding:14px;background:var(--bg2);border-right:1px solid var(--line)}
+#t1 .side .grid{grid-template-columns:1fr!important;gap:12px;margin-top:0!important}
+#t1 .side .grid+.grid{margin-top:12px!important}
+#t1 .side .card{padding:14px;border-radius:12px}
+#t1 .plan{flex:1;min-width:0;display:flex;flex-direction:column;padding:12px;gap:0;overflow:hidden}
+#t1 .plan .stage{flex:1;height:auto;min-height:260px}
+#t1 .plan .card{flex:none}
+@media (max-width:900px){#t1.on{flex-direction:column;overflow:auto}#t1 .side{width:auto;max-height:45%}#t1 .plan{min-height:520px}}
+
 &lt;/style&gt;
 &lt;/head&gt;
 &lt;body&gt;
@@ -4770,7 +4782,6 @@ textarea{height:230px;font:13px ui-monospace,Menlo,Consolas,monospace;background
   &lt;div class=&quot;toolbar&quot;&gt;
     &lt;div class=&quot;seg&quot; id=&quot;nav&quot; role=&quot;tablist&quot;&gt;
       &lt;button class=&quot;on&quot; data-tab=&quot;t1&quot;&gt;1 · Cung phi &amp;amp; hạn làm nhà&lt;/button&gt;
-      &lt;button data-tab=&quot;t6&quot;&gt;Mặt bằng PDF &amp;amp; la bàn&lt;/button&gt;
       &lt;button data-tab=&quot;t2&quot;&gt;2 · Checklist mặt bằng&lt;/button&gt;
       &lt;button data-tab=&quot;t3&quot;&gt;3 · Thước Lỗ Ban&lt;/button&gt;
       &lt;button data-tab=&quot;t4&quot;&gt;4 · Ngũ hành &amp;amp; màu sắc&lt;/button&gt;
@@ -4779,9 +4790,10 @@ textarea{height:230px;font:13px ui-monospace,Menlo,Consolas,monospace;background
   &lt;/div&gt;
 
   &lt;main id=&quot;content&quot;&gt;
-  &lt;div class=&quot;wrap&quot;&gt;
+  &lt;div class=&quot;wrap full&quot;&gt;
   &lt;!-- ============ TAB 1 ============ --&gt;
   &lt;section class=&quot;tab on&quot; id=&quot;t1&quot;&gt;
+  &lt;div class=&quot;side&quot;&gt;
     &lt;div class=&quot;grid two&quot;&gt;
       &lt;div class=&quot;card&quot;&gt;
         &lt;h2&gt;Thông tin gia chủ&lt;/h2&gt;
@@ -4840,10 +4852,8 @@ textarea{height:230px;font:13px ui-monospace,Menlo,Consolas,monospace;background
         &lt;div class=&quot;note&quot;&gt;Bảng Bát Trạch và cách tính cung phi, Hoang Ốc đã đối chiếu với nhiều nguồn tra cứu Việt Nam. Thước Lỗ Ban thì các nguồn còn khác nhau về tên và kích thước cung, nên cần kiểm tra thêm trước khi dùng cho khách.&lt;/div&gt;
       &lt;/div&gt;
     &lt;/div&gt;
-  &lt;/section&gt;
-
-  &lt;!-- ============ TAB 6: MẶT BẰNG PDF ============ --&gt;
-  &lt;section class=&quot;tab&quot; id=&quot;t6&quot;&gt;
+    &lt;/div&gt;
+  &lt;div class=&quot;plan&quot;&gt;
     &lt;div class=&quot;card&quot; style=&quot;padding:12px&quot;&gt;
       &lt;div class=&quot;ptools&quot;&gt;
         &lt;button class=&quot;btn primary plus&quot; id=&quot;pAdd&quot; title=&quot;Thêm file PDF mặt bằng&quot;&gt;+&lt;/button&gt;
@@ -4876,6 +4886,7 @@ textarea{height:230px;font:13px ui-monospace,Menlo,Consolas,monospace;background
       &lt;svg class=&quot;rose&quot; id=&quot;pRose&quot; viewBox=&quot;-60 -60 120 120&quot; width=&quot;120&quot; height=&quot;120&quot;&gt;&lt;/svg&gt;
       &lt;div class=&quot;legendP&quot; id=&quot;pLegend&quot;&gt;&lt;/div&gt;
     &lt;/div&gt;
+  &lt;/div&gt;
   &lt;/section&gt;
 
   &lt;!-- ============ TAB 2 ============ --&gt;
@@ -5346,7 +5357,7 @@ document.querySelectorAll(&#39;#nav button&#39;).forEach(b=&gt;b.addEventListene
   document.querySelectorAll(&#39;#nav button&#39;).forEach(x=&gt;x.classList.toggle(&#39;on&#39;,x===b));
   document.querySelectorAll(&#39;.tab&#39;).forEach(t=&gt;t.classList.toggle(&#39;on&#39;,t.id===b.dataset.tab));
   $(&#39;content&#39;).scrollTop=0;
-  document.querySelector(&#39;.wrap&#39;).classList.toggle(&#39;wide&#39;,b.dataset.tab===&#39;t6&#39;);
+  document.querySelector(&#39;.wrap&#39;).classList.toggle(&#39;full&#39;,b.dataset.tab===&#39;t1&#39;);
   if(window.FS_onShow) window.FS_onShow(b.dataset.tab);
 }));
 
@@ -5374,6 +5385,7 @@ const rad = (d) =&gt; d * Math.PI / 180;
 /* ---------- hệ toạ độ ---------- */
 function toScreen(p) { const x = (p.x - S.W / 2) * S.s, y = (p.y - S.H / 2) * S.s, c = Math.cos(rad(S.rot)), n = Math.sin(rad(S.rot)); return { x: S.tx + x * c - y * n, y: S.ty + x * n + y * c }; }
 function toPlan(sx, sy) { const x = sx - S.tx, y = sy - S.ty, c = Math.cos(rad(-S.rot)), n = Math.sin(rad(-S.rot)); return { x: (x * c - y * n) / S.s + S.W / 2, y: (x * n + y * c) / S.s + S.H / 2 }; }
+let userView = false;
 function applyView() {
   wrap.style.transform = &#39;translate(&#39; + S.tx + &#39;px,&#39; + S.ty + &#39;px) rotate(&#39; + S.rot + &#39;deg) scale(&#39; + S.s + &#39;)&#39;;
   $(&#39;pRot&#39;).value = norm(S.rot); $(&#39;pRotV&#39;).textContent = Math.round(norm(S.rot) * 10) / 10 + &#39;°&#39;;
@@ -5381,7 +5393,7 @@ function applyView() {
 }
 function stageSize() { const r = stage.getBoundingClientRect(); return { w: r.width, h: r.height }; }
 function fitScale(rot) { const z = stageSize(), c = Math.abs(Math.cos(rad(rot))), n = Math.abs(Math.sin(rad(rot))); const bw = S.W * c + S.H * n, bh = S.W * n + S.H * c; return Math.min(z.w / bw, z.h / bh) * 0.94; }
-function fit() { if (!S.doc) return; const z = stageSize(); if (z.w &lt; 10) { S.needFit = true; return; } S.needFit = false; S.s = fitScale(S.rot); S.tx = z.w / 2; S.ty = z.h / 2; applyView(); }
+function fit() { if (!S.doc) return; const z = stageSize(); if (z.w &lt; 10) { S.needFit = true; return; } S.needFit = false; userView = false; S.s = fitScale(S.rot); S.tx = z.w / 2; S.ty = z.h / 2; applyView(); }
 
 /* quay mượt tới góc mới (đi đường ngắn nhất) và vừa khung */
 function rotateTo(target, ms) {
@@ -5391,7 +5403,7 @@ function rotateTo(target, ms) {
   (function step(t) {
     const k = Math.min(1, (t - t0) / (ms || 700)), e = k &lt; .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
     S.rot = r0 + d * e; S.s = s0 + (s1 - s0) * e; S.tx = tx0 + (z.w / 2 - tx0) * e; S.ty = ty0 + (z.h / 2 - ty0) * e; applyView();
-    if (k &lt; 1) S.anim = requestAnimationFrame(step); else { S.rot = norm(r0 + d); applyView(); }
+    if (k &lt; 1) S.anim = requestAnimationFrame(step); else { S.rot = norm(r0 + d); userView = false; applyView(); }
   })(t0);
 }
 
@@ -5513,7 +5525,7 @@ stage.addEventListener(&#39;pointerdown&#39;, (e) =&gt; { if (!S.doc || e.button
 stage.addEventListener(&#39;pointermove&#39;, (e) =&gt; {
   if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
   if (Math.hypot(dx, dy) &gt; 4) drag.moved = true;
-  if (drag.moved &amp;&amp; S.mode === &#39;idle&#39;) { S.tx = drag.tx + dx; S.ty = drag.ty + dy; applyView(); stage.style.cursor = &#39;grabbing&#39;; }
+  if (drag.moved &amp;&amp; S.mode === &#39;idle&#39;) { S.tx = drag.tx + dx; S.ty = drag.ty + dy; userView = true; applyView(); stage.style.cursor = &#39;grabbing&#39;; }
 });
 stage.addEventListener(&#39;pointerup&#39;, (e) =&gt; {
   if (!drag) return; const d = drag; drag = null; stage.style.cursor = &#39;&#39;;
@@ -5524,7 +5536,7 @@ stage.addEventListener(&#39;wheel&#39;, (e) =&gt; {
   const r = stage.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, p = toPlan(mx, my);
   const k = Math.exp(-e.deltaY * 0.0015), s1 = Math.max(0.02, Math.min(40, S.s * k));
   S.s = s1; const c = Math.cos(rad(S.rot)), n = Math.sin(rad(S.rot)), x = (p.x - S.W / 2) * s1, y = (p.y - S.H / 2) * s1;
-  S.tx = mx - (x * c - y * n); S.ty = my - (x * n + y * c); applyView();
+  S.tx = mx - (x * c - y * n); S.ty = my - (x * n + y * c); userView = true; applyView();
 }, { passive: false });
 document.addEventListener(&#39;keydown&#39;, (e) =&gt; { if (e.key === &#39;Escape&#39; &amp;&amp; S.mode !== &#39;idle&#39;) { setMode(&#39;idle&#39;); $(&#39;pHint&#39;).textContent = &#39;Đã huỷ chọn điểm.&#39;; } });
 
@@ -5538,8 +5550,8 @@ $(&#39;pR90&#39;).addEventListener(&#39;click&#39;, () =&gt; { if (S.doc) rotate
 $(&#39;pRot&#39;).addEventListener(&#39;input&#39;, (e) =&gt; { if (!S.doc) return; cancelAnimationFrame(S.anim); S.rot = parseFloat(e.target.value); applyView(); });
 [&#39;pShow&#39;, &#39;pSize&#39;, &#39;pAlpha&#39;].forEach((i) =&gt; $(i).addEventListener(&#39;input&#39;, drawOverlay));
 window.FS_onChange = () =&gt; { if (S.doc) { drawOverlay(); drawLegend(); } };
-window.FS_onShow = (tab) =&gt; { if (tab === &#39;t6&#39; &amp;&amp; S.doc) requestAnimationFrame(() =&gt; { if (S.needFit) fit(); }); };
-window.addEventListener(&#39;resize&#39;, () =&gt; { if (S.doc &amp;&amp; !S.needFit) { /* giữ nguyên vị trí người dùng đang xem */ } });
+window.FS_onShow = (tab) =&gt; { if (tab === &#39;t1&#39; &amp;&amp; S.doc) requestAnimationFrame(() =&gt; { if (S.needFit) fit(); }); };
+if (window.ResizeObserver) new ResizeObserver(() =&gt; { if (S.doc &amp;&amp; (S.needFit || !userView) &amp;&amp; stageSize().w &gt; 10) { cancelAnimationFrame(S.anim); fit(); } }).observe(stage);
 drawRose();
 })();
 &lt;/script&gt;

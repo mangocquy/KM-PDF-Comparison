@@ -94,3 +94,15 @@ textarea{height:230px;font:13px ui-monospace,Menlo,Consolas,monospace;background
 .rose{position:absolute;right:12px;top:12px;pointer-events:none;filter:drop-shadow(0 2px 6px #000a)}
 .legendP{position:absolute;left:12px;bottom:12px;background:#0e1116cc;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12px;color:var(--muted);max-width:340px;pointer-events:none}
 .legendP b{color:var(--text)}
+
+/* Bố cục 2 cột giống PDF Tabulation: thanh bên + khung mặt bằng */
+.wrap.full{max-width:none;padding:0;height:100%}
+#t1.on{display:flex;height:100%;min-height:0}
+#t1 .side{width:360px;flex:none;overflow:auto;padding:14px;background:var(--bg2);border-right:1px solid var(--line)}
+#t1 .side .grid{grid-template-columns:1fr!important;gap:12px;margin-top:0!important}
+#t1 .side .grid+.grid{margin-top:12px!important}
+#t1 .side .card{padding:14px;border-radius:12px}
+#t1 .plan{flex:1;min-width:0;display:flex;flex-direction:column;padding:12px;gap:0;overflow:hidden}
+#t1 .plan .stage{flex:1;height:auto;min-height:260px}
+#t1 .plan .card{flex:none}
+@media (max-width:900px){#t1.on{flex-direction:column;overflow:auto}#t1 .side{width:auto;max-height:45%}#t1 .plan{min-height:520px}}
