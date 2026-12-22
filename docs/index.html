@@ -2433,6 +2433,13 @@ a.btn{text-decoration:none;color:var(--text)}
 .stage{background:radial-gradient(circle at 20% 10%,#171d29 0,transparent 60%),#0b0e13}
 .drop{background:transparent}
 
+/* Thanh trên không đè lên nhau: tự xuống dòng khi cửa sổ hẹp */
+.topbar{flex-wrap:wrap;row-gap:8px}
+.topbar .files{flex:1 1 220px;min-width:0;overflow:hidden}
+.topbar .files .slot{min-width:0;max-width:none}
+.topbar .brand{min-width:0}
+@media (max-width:1280px){.topbar .brand small{display:none}}
+
 &lt;/style&gt;
 &lt;/head&gt;
 &lt;body&gt;
