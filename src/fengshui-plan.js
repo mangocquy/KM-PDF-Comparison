@@ -15,7 +15,7 @@ let userView = false;
 function applyView() {
   wrap.style.transform = 'translate(' + S.tx + 'px,' + S.ty + 'px) rotate(' + S.rot + 'deg) scale(' + S.s + ')';
   $('pRot').value = norm(S.rot); $('pRotV').textContent = Math.round(norm(S.rot) * 10) / 10 + '°';
-  drawRose();
+  drawRose(); placeCompass();
 }
 function stageSize() { const r = stage.getBoundingClientRect(); return { w: r.width, h: r.height }; }
 function fitScale(rot) { const z = stageSize(), c = Math.abs(Math.cos(rad(rot))), n = Math.abs(Math.sin(rad(rot))); const bw = S.W * c + S.H * n, bh = S.W * n + S.H * c; return Math.min(z.w / bw, z.h / bh) * 0.94; }
@@ -55,38 +55,49 @@ function drawOverlay() {
   if (S.pS) { const g = el('g', {}); g.appendChild(el('circle', { cx: S.pS.x, cy: S.pS.y, r: 7 * u, fill: '#cdd8f1', stroke: '#0e1116', 'stroke-width': 2 * u })); g.appendChild(el('text', { x: S.pS.x + 11 * u, y: S.pS.y - 9 * u, fill: '#cdd8f1', 'font-size': 18 * u, 'font-weight': 700 }, '1 · Nam')); over.appendChild(g); }
   if (S.pN) { const g = el('g', {}); g.appendChild(el('circle', { cx: S.pN.x, cy: S.pN.y, r: 7 * u, fill: '#ff8f91', stroke: '#0e1116', 'stroke-width': 2 * u })); g.appendChild(el('text', { x: S.pN.x + 11 * u, y: S.pN.y - 9 * u, fill: '#ff8f91', 'font-size': 18 * u, 'font-weight': 700 }, '2 · Bắc')); over.appendChild(g); }
   if (S.pS && S.pN) over.insertBefore(el('line', { x1: S.pS.x, y1: S.pS.y, x2: S.pN.x, y2: S.pN.y, stroke: '#f5c26b', 'stroke-width': 2.5 * u, 'stroke-dasharray': (10 * u) + ' ' + (6 * u) }), over.firstChild);
-  if (!S.center || !$('pShow').checked) return;
-  const R = Math.min(S.W, S.H) * parseInt($('pSize').value) / 100 * 0.5, a = parseInt($('pAlpha').value) / 100, st = window.FS_STATE, th = S.calibrated ? S.theta : 0;
-  const g = el('g', { transform: 'translate(' + S.center.x + ' ' + S.center.y + ') rotate(' + th + ')' });
+}
+/* La bàn Bát Trạch nằm trên lớp riêng của khung nhìn: neo vào điểm tâm trên mặt bằng (đi theo khi kéo, zoom, xoay mặt bằng)
+   nhưng bản thân la bàn đứng yên, luôn Bắc ở trên. */
+const comp = $('pCompass'); let compG = null;
+function buildCompass() {
+  comp.innerHTML = ''; compG = null;
+  if (!S.doc || !S.center || !$('pShow').checked) return;
+  const R = 100, a = parseInt($('pAlpha').value) / 100, st = window.FS_STATE;
+  const g = el('g', {});
   const DIRS = [['Khảm', 0, 'Bắc'], ['Cấn', 45, 'Đông Bắc'], ['Chấn', 90, 'Đông'], ['Tốn', 135, 'Đông Nam'], ['Ly', 180, 'Nam'], ['Khôn', 225, 'Tây Nam'], ['Đoài', 270, 'Tây'], ['Càn', 315, 'Tây Bắc']];
   const P = (r, d) => [r * Math.sin(rad(d)), -r * Math.cos(rad(d))];
   DIRS.forEach(([tri, d, name]) => {
     const star = st ? st.dirStar[tri] : null, good = star ? st.GOOD_KEYS.includes(star) : null, isDoor = st && st.door === tri;
     const [x1, y1] = P(R, d - 22.5), [x2, y2] = P(R, d + 22.5);
-    g.appendChild(el('path', { d: 'M0 0L' + x1 + ' ' + y1 + 'A' + R + ' ' + R + ' 0 0 1 ' + x2 + ' ' + y2 + 'Z', fill: good === null ? '#4c5a73' : good ? '#2e7d6b' : '#b23a3a', 'fill-opacity': a, stroke: isDoor ? '#f5c26b' : '#0e1116', 'stroke-width': (isDoor ? 5 : 1.5) * u, 'stroke-opacity': .9 }));
-    const [lx, ly] = P(R * 0.66, d), f = R * 0.085;
+    g.appendChild(el('path', { d: 'M0 0L' + x1 + ' ' + y1 + 'A' + R + ' ' + R + ' 0 0 1 ' + x2 + ' ' + y2 + 'Z', fill: good === null ? '#4c5a73' : good ? '#2e7d6b' : '#b23a3a', 'fill-opacity': a, stroke: isDoor ? '#f5c26b' : '#0e1116', 'stroke-width': isDoor ? 2 : 0.5, 'stroke-opacity': .9 }));
+    const [lx, ly] = P(R * 0.66, d), f = 8.5;
     g.appendChild(el('text', { x: lx, y: ly - f * 0.2, 'text-anchor': 'middle', 'font-size': f, 'font-weight': 800, fill: '#fff', stroke: '#0e1116', 'stroke-width': f * 0.12, 'paint-order': 'stroke' }, tri));
     g.appendChild(el('text', { x: lx, y: ly + f * 0.95, 'text-anchor': 'middle', 'font-size': f * 0.78, fill: '#fff', stroke: '#0e1116', 'stroke-width': f * 0.1, 'paint-order': 'stroke' }, (star ? st.BT_NAME[star] : name)));
     if (star) g.appendChild(el('text', { x: lx, y: ly + f * 1.9, 'text-anchor': 'middle', 'font-size': f * 0.62, fill: '#e6eaf2', stroke: '#0e1116', 'stroke-width': f * 0.08, 'paint-order': 'stroke' }, name));
   });
-  g.appendChild(el('circle', { r: R * 0.07, fill: '#171c26', stroke: '#f5c26b', 'stroke-width': 3 * u }));
+  g.appendChild(el('circle', { r: R * 0.07, fill: '#171c26', stroke: '#f5c26b', 'stroke-width': 1 }));
   g.appendChild(el('path', { d: 'M0 ' + (-R * 1.12) + 'L' + (R * .05) + ' ' + (-R * 1.02) + 'L' + (-R * .05) + ' ' + (-R * 1.02) + 'Z', fill: '#e5483b' }));
-  g.appendChild(el('text', { x: 0, y: -R * 1.16, 'text-anchor': 'middle', 'font-size': R * 0.09, 'font-weight': 800, fill: '#ff8f91', stroke: '#0e1116', 'stroke-width': R * 0.012, 'paint-order': 'stroke' }, 'BẮC'));
-  over.appendChild(g);
+  g.appendChild(el('text', { x: 0, y: -R * 1.16, 'text-anchor': 'middle', 'font-size': 9, 'font-weight': 800, fill: '#ff8f91', stroke: '#0e1116', 'stroke-width': 1.2, 'paint-order': 'stroke' }, 'BẮC'));
+  comp.appendChild(g); compG = g; placeCompass();
+}
+function placeCompass() {
+  if (!compG || !S.center) return;
+  const q = toScreen(S.center), Rpx = Math.min(S.W, S.H) * parseInt($('pSize').value) / 100 * 0.5 * S.s;
+  compG.setAttribute('transform', 'translate(' + q.x + ' ' + q.y + ') scale(' + (Rpx / 100) + ')');
 }
 function drawLegend() {
   const st = window.FS_STATE, lg = $('pLegend');
   if (!S.doc) { lg.style.display = 'none'; return; }
   lg.style.display = '';
   let h = st ? 'Cung phi <b>' + st.tri + '</b> (Kua ' + st.k + ') · ' + (st.dong ? 'Đông' : 'Tây') + ' tứ mệnh<br><span style="color:#5fd493">■</span> 4 hướng tốt &nbsp; <span style="color:#ff8f91">■</span> 4 hướng xấu' + (st.door ? ' &nbsp; <span style="color:#f5c26b">▭</span> cửa chính' : '') : 'Nhập ngày sinh ở mục 1 để tô hướng tốt / xấu theo cung phi.';
-  h += '<br>' + (S.calibrated ? 'Bắc lệch ' + Math.round(norm(S.theta) * 10) / 10 + '° so với mặt bằng gốc.' : 'Chưa chọn Nam – Bắc: tạm coi phía trên mặt bằng là Bắc.');
+  h += '<br>' + (S.calibrated ? 'Bắc lệch ' + Math.round(norm(S.theta) * 10) / 10 + '° so với mặt bằng gốc. La bàn đứng yên (Bắc ở trên), chỉ mặt bằng quay.' : 'Chưa chọn Nam – Bắc: tạm coi phía trên mặt bằng là Bắc.');
   lg.innerHTML = h;
 }
-function redraw() { drawOverlay(); drawLegend(); drawRose(); }
+function redraw() { drawOverlay(); buildCompass(); drawLegend(); drawRose(); }
 
 /* ---------- chế độ chấm điểm ---------- */
 const HINT = {
-  idle: '', pickS: '<b>Điểm 1:</b> bấm vào phía <b>NAM</b> của mặt bằng (Esc để huỷ).', pickN: '<b>Điểm 2:</b> bấm vào phía <b>BẮC</b>, hai điểm càng xa nhau càng chính xác (Esc để huỷ).', pickC: 'Bấm vào <b>tâm ngôi nhà</b> để đặt la bàn Bát Trạch (Esc để huỷ).'
+  idle: '', pickS: '<b>Điểm 1:</b> bấm vào phía <b>NAM</b> của mặt bằng (Esc để huỷ).', pickN: '<b>Điểm 2:</b> bấm vào phía <b>BẮC</b>, hai điểm càng xa nhau càng chính xác (Esc để huỷ).', pickC: 'Bấm vào <b>tâm ngôi nhà</b> để gắn la bàn Bát Trạch vào đó (Esc để huỷ).'
 };
 function setMode(m) {
   S.mode = m; stage.classList.toggle('pick', m !== 'idle');
@@ -101,9 +112,9 @@ function handlePick(p) {
     if (Math.hypot(dx, dy) < 5) { $('pHint').innerHTML = 'Hai điểm quá gần nhau, hãy chọn điểm Bắc xa hơn.'; return; }
     S.pN = p; S.theta = Math.atan2(dx, -dy) * 180 / Math.PI; S.calibrated = true; $('pNorthUp').disabled = false;
     rotateTo(-S.theta, 800);
-    $('pHint').innerHTML = 'Đã quay mặt bằng, Bắc nằm phía trên. ' + (S.center ? '' : 'Tiếp theo, bấm vào <b>tâm ngôi nhà</b> để đặt la bàn.');
-    setMode(S.center ? 'idle' : 'pickC'); if (!S.center) $('pHint').innerHTML = 'Đã quay mặt bằng, Bắc nằm phía trên. ' + HINT.pickC; redraw();
-  } else if (S.mode === 'pickC') { S.center = p; setMode('idle'); $('pHint').innerHTML = 'Đã đặt la bàn Bát Trạch vào tâm nhà. Chỉnh cỡ và độ mờ bằng thanh trượt; đặt lại tâm bằng nút "Đặt tâm nhà".'; redraw(); }
+    $('pHint').innerHTML = 'Đã quay mặt bằng, Bắc nằm phía trên; Bát Trạch đứng yên. Nếu tâm chưa đúng, bấm "Chọn lại tâm Bát Trạch".';
+    setMode('idle'); redraw();
+  } else if (S.mode === 'pickC') { S.center = p; setMode('idle'); $('pHint').innerHTML = 'Đã đặt la bàn Bát Trạch vào tâm nhà. Chỉnh cỡ và độ mờ bằng thanh trượt; muốn dời thì bấm "Chọn lại tâm Bát Trạch".'; redraw(); }
 }
 
 /* ---------- nạp PDF ---------- */
@@ -132,7 +143,7 @@ async function loadFile(file) {
     $('pName').textContent = file.name; $('pName').title = file.name;
     $('pPages').textContent = doc.numPages; $('pPage').max = doc.numPages; $('pPage').value = 1; $('pPageBox').hidden = doc.numPages < 2;
     await renderPage(1); S.center = { x: S.W / 2, y: S.H / 2 }; enableTools(true); fit(); redraw();
-    $('pHint').innerHTML = 'Bát Trạch đã đặt giữa mặt bằng: bấm "Đặt tâm nhà" để chuyển vào giữa ngôi nhà, nhập ngày sinh chủ nhà ở cột bên phải để biết cung số. Bấm "<b>Chọn hướng Nam – Bắc</b>": chấm điểm 1 phía Nam, điểm 2 phía Bắc, mặt bằng sẽ tự quay cho Bắc lên trên. Có thể kéo để di chuyển, lăn chuột để phóng to.';
+    $('pHint').innerHTML = 'Bát Trạch đã đặt giữa mặt bằng: bấm "Chọn lại tâm Bát Trạch" rồi chấm vào giữa ngôi nhà, nhập ngày sinh chủ nhà ở cột bên phải để biết cung số. Bấm "<b>Chọn hướng Nam – Bắc</b>": chấm điểm 1 phía Nam, điểm 2 phía Bắc, mặt bằng sẽ tự quay cho Bắc lên trên. Có thể kéo để di chuyển, lăn chuột để phóng to.';
   } catch (e) { $('pHint').textContent = 'Không mở được file PDF: ' + (e && e.message || e); }
 }
 $('pAdd').addEventListener('click', () => $('pFile').click());
@@ -172,14 +183,16 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.mode !
 
 /* ---------- nút điều khiển ---------- */
 $('pCalib').addEventListener('click', () => { if (S.doc) { S.pS = S.pN = null; S.calibrated = false; $('pNorthUp').disabled = true; setMode('pickS'); redraw(); } });
+$('pCenter').title = 'Bấm vào tâm ngôi nhà để gắn lại la bàn Bát Trạch vào mặt bằng';
 $('pCenter').addEventListener('click', () => { if (S.doc) setMode(S.mode === 'pickC' ? 'idle' : 'pickC'); });
 $('pNorthUp').addEventListener('click', () => { if (S.calibrated) rotateTo(-S.theta, 600); });
 $('pFit').addEventListener('click', () => { if (!S.doc) return; cancelAnimationFrame(S.anim); fit(); });
 $('pL90').addEventListener('click', () => { if (S.doc) rotateTo(S.rot - 90, 400); });
 $('pR90').addEventListener('click', () => { if (S.doc) rotateTo(S.rot + 90, 400); });
 $('pRot').addEventListener('input', (e) => { if (!S.doc) return; cancelAnimationFrame(S.anim); S.rot = parseFloat(e.target.value); applyView(); });
-['pShow', 'pSize', 'pAlpha'].forEach((i) => $(i).addEventListener('input', drawOverlay));
-window.FS_onChange = () => { if (S.doc) { drawOverlay(); drawLegend(); } };
+['pShow', 'pAlpha'].forEach((i) => $(i).addEventListener('input', buildCompass));
+$('pSize').addEventListener('input', placeCompass);
+window.FS_onChange = () => { if (S.doc) { buildCompass(); drawLegend(); } };
 window.FS_onShow = (tab) => { if (tab === 't1' && S.doc) requestAnimationFrame(() => { if (S.needFit) fit(); }); };
 if (window.ResizeObserver) new ResizeObserver(() => { if (S.doc && (S.needFit || !userView) && stageSize().w > 10) { cancelAnimationFrame(S.anim); fit(); } }).observe(stage);
 drawRose(); rose.style.display = 'none';
