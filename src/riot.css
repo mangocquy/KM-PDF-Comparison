@@ -101,7 +101,5 @@ a.btn{text-decoration:none;color:var(--text)}
 .topbar{gap:12px}.topbar .actions{gap:6px}.files .slot{min-width:190px}
 
 /* Nền đen giống KM PDF Comparison */
-.stage{background:radial-gradient(circle at 20
-/* Nền đen giống KM PDF Comparison */
 .stage{background:radial-gradient(circle at 20% 10%,#171d29 0,transparent 60%),#0b0e13}
 .drop{background:transparent}
