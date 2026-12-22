@@ -88,6 +88,12 @@ function buildRiot(html) {
   return doc.replace('</body>', () => loader + '\n</body>');
 }
 
+function buildPlain(html) {
+  let doc = allowInlineAndBlob(inlineStyles(html));
+  doc = doc.replace(/<script src="([^"]+)"><\/script>/g, (m, f) => `<script>${read(path.join(src, f))}</script>`);
+  return doc;
+}
+
 function readAny(f) {
   return f.startsWith('vendor/') ? read(findVendor(f)) : read(path.join(src, f));
 }
@@ -104,6 +110,7 @@ function buildOuter() {
   const shell = allowInlineAndBlob(read(path.join(src, 'shell.html')));
   const cmp = buildCmp(read(path.join(src, 'index.html')));
   const riot = buildRiot(read(path.join(src, 'riot.html')));
+  const feng = buildPlain(read(path.join(src, 'fengshui.html')));
   const libs = `<script>
 const b=(s)=>{const a=atob(s),u=new Uint8Array(a.length);for(let i=0;i<a.length;i++)u[i]=a.charCodeAt(i);return URL.createObjectURL(new Blob([u],{type:"text/javascript"}));};
 window.__KMLIB={pdf:b("${b64(path.join(nm, 'pdfjs-dist', 'build', 'pdf.min.js'))}"),worker:b("${b64(path.join(nm, 'pdfjs-dist', 'build', 'pdf.worker.min.js'))}")};
@@ -113,8 +120,10 @@ window.__KMLIB={pdf:b("${b64(path.join(nm, 'pdfjs-dist', 'build', 'pdf.min.js'))
     () => `<iframe id="frCmp" class="fr on" title="So sánh bản vẽ" srcdoc="${esc(cmp)}"></iframe>`);
   html = html.replace('<iframe id="frRiot" class="fr" title="KM riot" data-src="riot.html"></iframe>',
     () => `<iframe id="frRiot" class="fr" title="KM riot" data-srcdoc="${esc(riot)}"></iframe>`);
+  html = html.replace('<iframe id="frFeng" class="fr" title="PDF feng shui" data-src="fengshui.html"></iframe>',
+    () => `<iframe id="frFeng" class="fr" title="PDF feng shui" data-srcdoc="${esc(feng)}"></iframe>`);
   html = html.replace('<script src="shell.js"></script>', () => libs + `\n<script>${read(path.join(src, 'shell.js'))}</script>`);
-  if (html.includes('src="index.html"') || html.includes('data-src="riot.html"')) throw new Error('Thiếu iframe trong shell.html');
+  if (html.includes('src="index.html"') || html.includes('data-src="riot.html"') || html.includes('data-src="fengshui.html"')) throw new Error('Thiếu iframe trong shell.html');
   return html;
 }
 

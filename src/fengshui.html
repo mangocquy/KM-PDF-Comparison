@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF feng shui — Phong thủy xây dựng</title>
+<link rel="stylesheet" href="fengshui.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="#f5c26b" stroke-width="2"/><path d="M16 5l4 11-4 11-4-11z" fill="#e5483b" opacity=".9"/><path d="M5 16l11-4 11 4-11 4z" fill="#2fb36d" opacity=".75"/></svg>
+      <div><b>PDF feng shui</b><small>Phong thủy xây dựng · Bát Trạch, hạn làm nhà, Lỗ Ban, ngũ hành</small></div>
+    </div>
+  </header>
+  <div class="toolbar">
+    <div class="seg" id="nav" role="tablist">
+      <button class="on" data-tab="t1">1 · Cung phi &amp; hạn làm nhà</button>
+      <button data-tab="t2">2 · Checklist mặt bằng</button>
+      <button data-tab="t3">3 · Thước Lỗ Ban</button>
+      <button data-tab="t4">4 · Ngũ hành &amp; màu sắc</button>
+      <button data-tab="t5">5 · Bản tóm tắt</button>
+    </div>
+  </div>
+
+  <main id="content">
+  <div class="wrap">
+  <!-- ============ TAB 1 ============ -->
+  <section class="tab on" id="t1">
+    <div class="grid two">
+      <div class="card">
+        <h2>Thông tin gia chủ</h2>
+        <div class="hint">Nhập ngày sinh dương lịch, hệ thống tự đổi sang âm lịch.</div>
+        <div class="row" style="margin-top:8px">
+          <div style="flex:0 0 80px"><label for="sd">Ngày</label><input type="number" id="sd" value="10" min="1" max="31"></div>
+          <div style="flex:0 0 80px"><label for="sm">Tháng</label><input type="number" id="sm" value="9" min="1" max="12"></div>
+          <div style="flex:1"><label for="sy">Năm</label><input type="number" id="sy" value="1985" min="1900" max="2099"></div>
+          <div style="flex:0 0 90px"><label for="sh">Giờ (0–23)</label><input type="number" id="sh" value="8" min="0" max="23"></div>
+        </div>
+        <label class="inline" style="margin-top:8px"><input type="checkbox" id="tyNext"> Sinh giờ Tý (23h–1h) tính sang ngày hôm sau</label>
+        <div class="hint" id="lunarInfo" style="margin-top:6px"></div>
+        <div class="row" style="margin-top:10px">
+          <div><label for="by">Năm sinh âm lịch (tự tính)</label><input type="number" id="by" value="1985" readonly></div>
+          <div><label for="bu">Năm dự kiến xây</label><input type="number" id="bu" value="2027" min="1900" max="2100"></div>
+        </div>
+        <div style="margin-top:12px">
+          <label>Giới tính</label>
+          <div class="radios">
+            <label class="inline"><input type="radio" name="gender" id="gNam" checked> Nam</label>
+            <label class="inline"><input type="radio" name="gender" id="gNu"> Nữ</label>
+          </div>
+        </div>
+        <div style="margin-top:12px">
+          <label for="door">Hướng cửa chính (tùy chọn)</label>
+          <select id="door">
+            <option value="">— Chọn hướng —</option>
+            <option value="Bắc">Bắc (Khảm)</option>
+            <option value="Đông Bắc">Đông Bắc (Cấn)</option>
+            <option value="Đông">Đông (Chấn)</option>
+            <option value="Đông Nam">Đông Nam (Tốn)</option>
+            <option value="Nam">Nam (Ly)</option>
+            <option value="Tây Nam">Tây Nam (Khôn)</option>
+            <option value="Tây">Tây (Đoài)</option>
+            <option value="Tây Bắc">Tây Bắc (Càn)</option>
+          </select>
+        </div>
+        <div id="kuaBox" style="margin-top:16px"></div>
+      </div>
+      <div class="card">
+        <h2>La bàn Bát Trạch</h2>
+        <div id="compass" style="display:flex;justify-content:center"></div>
+        <div class="legend">
+          <span><i class="dot" style="background:#2e7d6b"></i>4 hướng tốt</span>
+          <span><i class="dot" style="background:#b23a3a"></i>4 hướng xấu</span>
+          <span><i class="dot" style="border:2px solid #f5c26b"></i>Cửa chính</span>
+        </div>
+      </div>
+    </div>
+    <div class="grid two" style="margin-top:16px">
+      <div class="card" id="hanBox"></div>
+      <div class="card">
+        <h2>Quy tắc đã dùng</h2>
+        <div class="hint">Cung phi: nam năm sinh trước 2000 lấy 11 trừ tổng chữ số, sau 2000 lấy 9 trừ tổng; nữ trước 2000 cộng 4, sau 2000 cộng 5. Kết quả rút về 1–9; cung 5 nam thành Khôn (2), nữ thành Cấn (8).</div>
+        <div class="hint" style="margin-top:8px">Tuổi mụ = năm xây − năm sinh + 1. Tam Tai xét theo chi của năm xây. Kim Lâu xét tuổi mụ chia 9. Hoang Ốc xét vòng 6 cung theo đặc tả.</div>
+        <div class="note">Bảng Bát Trạch và cách tính cung phi, Hoang Ốc đã đối chiếu với nhiều nguồn tra cứu Việt Nam. Thước Lỗ Ban thì các nguồn còn khác nhau về tên và kích thước cung, nên cần kiểm tra thêm trước khi dùng cho khách.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ TAB 2 ============ -->
+  <section class="tab" id="t2">
+    <div class="grid two">
+      <div class="card check">
+        <h2>Checklist lỗi mặt bằng</h2>
+        <div class="hint" style="margin-bottom:6px">Tick vào mục nếu hiện trạng công trình có lỗi tương ứng.</div>
+        <div id="checkList"></div>
+        <div style="margin-top:14px">
+          <label for="stairs">Số bậc cầu thang (tùy chọn)</label>
+          <input type="number" id="stairs" min="1" max="200" placeholder="Ví dụ: 17">
+          <div id="stairRes" class="hint" style="margin-top:6px"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Kết quả đánh giá</h2>
+        <div class="big" id="score">100/100</div>
+        <div class="bar"><i id="scoreBar" style="width:100%;background:#2e7d6b"></i></div>
+        <div class="hint" id="scoreTxt">Chưa có lỗi nào được đánh dấu.</div>
+        <div id="fixList" style="margin-top:12px"></div>
+        <div class="note">Điểm trừ trong bản này là mức ưu tiên do ứng dụng tự đặt. Bạn có thể đổi trong mã nguồn (trường p) cho phù hợp với cách chấm của mình.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ TAB 3 ============ -->
+  <section class="tab" id="t3">
+    <div class="card">
+      <h2>Nhập kích thước (cm)</h2>
+      <div class="row" style="align-items:flex-end">
+        <div style="flex:0 0 180px"><label for="dimInput">Kích thước</label><input type="number" id="dimInput" value="80" step="0.1" min="0" max="200"></div>
+        <div style="flex:1"><label for="dimRange">Kéo để thay đổi nhanh (0–200 cm)</label><input type="range" id="dimRange" min="0" max="200" step="0.1" value="80" style="width:100%"></div>
+      </div>
+      <div class="hint" style="margin-top:8px">Mỗi thước chia 8 cung đều nhau. Cung đỏ là tốt, cung đen là xấu. Ví dụ với thước 52.2 cm, mỗi cung dài 6.525 cm. Vị trí trong cung cho biết khoảng cách từ đầu cung đến điểm đo.</div>
+    </div>
+    <div class="grid two" id="rulerGrid" style="margin-top:16px"></div>
+  </section>
+
+  <!-- ============ TAB 4 ============ -->
+  <section class="tab" id="t4">
+    <div class="card">
+      <h2>Mệnh ngũ hành theo nạp âm</h2>
+      <div class="hint">Lấy từ năm sinh âm lịch ở tab 1.</div>
+      <div id="napBox" style="margin-top:10px"></div>
+      <div id="palBox"></div>
+    </div>
+  </section>
+
+  <!-- ============ TAB 5 ============ -->
+  <section class="tab" id="t5">
+    <div class="card">
+      <h2>Bản tóm tắt để gửi khách hàng / chủ nhà</h2>
+      <textarea id="sumBox" readonly></textarea>
+      <div style="margin-top:10px">
+        <button class="btn primary" id="copyBtn">Sao chép bản tóm tắt</button>
+        <span class="msg" id="copyMsg"></span>
+      </div>
+    </div>
+  </section>
+  </div>
+  </main>
+  <footer class="status"><span>Dùng để tham khảo; đối chiếu với tài liệu bạn tin cậy trước khi tư vấn.</span></footer>
+</div>
+<script src="fengshui.js"></script>
+</body>
+</html>
