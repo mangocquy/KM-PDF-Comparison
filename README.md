@@ -1,18 +1,13 @@
-# KM PDF Comparison — So sánh bản vẽ PDF
+# KM - PDF tools
 
-**KM PDF Comparison** — phần mềm miễn phí của **Karma** giúp kiểm tra, đối chiếu hai phiên bản bản vẽ PDF.
+Bộ công cụ web miễn phí của **Karma** cho bản vẽ PDF, gồm 3 tab: **PDF comparison** (so sánh hai phiên bản), **PDF Tabulation** (đo đạc, markup) và **PDF feng shui** (Bát Trạch trên mặt bằng).
 
-Ứng dụng Windows chạy độc lập (file `.exe` portable, không cần cài đặt) để mở và so sánh các phiên bản bản vẽ PDF.
+Chạy trực tiếp trên trình duyệt: https://mangocquy.github.io/KM-PDF-Tools/ (không cần cài đặt, không có bản .exe).
 
-## Tạo file .exe (làm một lần trên máy Windows)
+## Cập nhật bản web
 
-1. Cài **Node.js bản LTS** từ https://nodejs.org (nếu chưa có).
-2. Nhấp đúp **`build.bat`** (hoặc mở terminal tại thư mục này và chạy `npm install` rồi `npm run dist`).
-3. Chờ vài phút. File thành phẩm: **`dist\KM-PDF-tools-Portable.exe`** — copy đi đâu cũng chạy được.
-
-Muốn chạy thử không đóng gói: nhấp đúp `run-dev.bat`.
-
-Có thể mở nhanh bằng dòng lệnh hoặc "Open with": `KM-PDF-tools-Portable.exe cu.pdf moi.pdf`.
+1. `npm install --no-save --ignore-scripts pdfjs-dist@3.11.174 pdf-lib@1.17.1`
+2. `npm run build-web` — tạo `docs/index.html` (GitHub Pages phục vụ thư mục `docs`).
 
 ## Chức năng
 
@@ -41,11 +36,11 @@ Hai trang được dựng thành ảnh cùng kích thước → tự căn chỉn
 ## Cấu trúc mã nguồn
 
 ```
-main.js, preload.js     Vỏ Electron (cửa sổ, nạp file PDF từ dòng lệnh)
 src/engine.js           Thuật toán: căn chỉnh, so sánh, gom vùng (chạy cả trong Node để test)
 src/worker.js           Chạy engine trong Web Worker để giao diện không bị đơ
 src/app.js              Giao diện, khung nhìn, xuất báo cáo
 src/index.html, style.css
-scripts/copy-vendor.js  Chép pdf.js và jsPDF vào src/vendor (tự chạy khi build)
+scripts/build-web.js    Gom toàn bộ ứng dụng thành một file docs/index.html
+scripts/copy-vendor.js  Chép pdf.js và jsPDF vào src/vendor (dùng cho test)
 test/engine.test.js     Kiểm thử thuật toán: npm test
 ```
