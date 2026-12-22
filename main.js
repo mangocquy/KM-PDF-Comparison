@@ -19,7 +19,7 @@ function readFiles(paths) {
 function createWindow() {
   win = new BrowserWindow({
     width: 1500, height: 920, minWidth: 1000, minHeight: 640,
-    backgroundColor: '#0e1116', title: 'KM PDF Comparison', show: false,
+    backgroundColor: '#0e1116', title: 'KM - PDF tools', show: false,
     icon: path.join(__dirname, 'build', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, nodeIntegrationInSubFrames: true } /* preload chạy cả trong 2 tab (iframe) để có window.api */
   });
