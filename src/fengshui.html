@@ -35,15 +35,15 @@
         <h2>Thông tin gia chủ</h2>
         <div class="hint">Nhập ngày sinh dương lịch, hệ thống tự đổi sang âm lịch.</div>
         <div class="row" style="margin-top:8px">
-          <div style="flex:0 0 80px"><label for="sd">Ngày</label><input type="number" id="sd" value="10" min="1" max="31"></div>
-          <div style="flex:0 0 80px"><label for="sm">Tháng</label><input type="number" id="sm" value="9" min="1" max="12"></div>
-          <div style="flex:1"><label for="sy">Năm</label><input type="number" id="sy" value="1985" min="1900" max="2099"></div>
+          <div style="flex:0 0 80px"><label for="sd">Ngày</label><input type="number" id="sd" value="" min="1" max="31"></div>
+          <div style="flex:0 0 80px"><label for="sm">Tháng</label><input type="number" id="sm" value="" min="1" max="12"></div>
+          <div style="flex:1"><label for="sy">Năm</label><input type="number" id="sy" value="" min="1900" max="2099"></div>
           <div style="flex:0 0 90px"><label for="sh">Giờ (0–23)</label><input type="number" id="sh" value="8" min="0" max="23"></div>
         </div>
         <label class="inline" style="margin-top:8px"><input type="checkbox" id="tyNext"> Sinh giờ Tý (23h–1h) tính sang ngày hôm sau</label>
         <div class="hint" id="lunarInfo" style="margin-top:6px"></div>
         <div class="row" style="margin-top:10px">
-          <div><label for="by">Năm sinh âm lịch (tự tính)</label><input type="number" id="by" value="1985" readonly></div>
+          <div><label for="by">Năm sinh âm lịch (tự tính)</label><input type="number" id="by" value="" readonly></div>
           <div><label for="bu">Năm dự kiến xây</label><input type="number" id="bu" value="2027" min="1900" max="2100"></div>
         </div>
         <div style="margin-top:12px">
@@ -69,15 +69,7 @@
         </div>
         <div id="kuaBox" style="margin-top:16px"></div>
       </div>
-      <div class="card">
-        <h2>La bàn Bát Trạch</h2>
-        <div id="compass" style="display:flex;justify-content:center"></div>
-        <div class="legend">
-          <span><i class="dot" style="background:#2e7d6b"></i>4 hướng tốt</span>
-          <span><i class="dot" style="background:#b23a3a"></i>4 hướng xấu</span>
-          <span><i class="dot" style="border:2px solid #f5c26b"></i>Cửa chính</span>
-        </div>
-      </div>
+      <div id="compass" hidden></div>
     </div>
     <div class="grid two" style="margin-top:16px">
       <div class="card" id="hanBox"></div>
@@ -94,7 +86,7 @@
       <div class="ptools">
         <button class="btn primary plus" id="pAdd" title="Thêm file PDF mặt bằng">+</button>
         <input type="file" id="pFile" accept="application/pdf,.pdf" hidden>
-        <span class="pname" id="pName">Chưa có mặt bằng. Bấm + hoặc kéo thả file PDF vào đây.</span>
+        <span class="pname" id="pName">Chưa có mặt bằng</span>
         <label class="inline pg" id="pPageBox" hidden>Trang <input type="number" id="pPage" value="1" min="1" style="width:64px"> / <span id="pPages">1</span></label>
         <span class="sep"></span>
         <button class="btn" id="pCalib" disabled title="Chọn điểm 1 (Nam) rồi điểm 2 (Bắc) trên mặt bằng">Chọn hướng Nam – Bắc</button>
@@ -111,10 +103,10 @@
         <label class="inline">Độ mờ <input type="range" id="pAlpha" min="10" max="90" value="45" style="width:100px"></label>
         <button class="btn" id="pFit">Vừa khung</button>
       </div>
-      <div class="hint" id="pHint" style="margin-top:8px">Bước 1: bấm + để thêm mặt bằng. Bước 2: bấm "Chọn hướng Nam – Bắc", chấm điểm 1 là phía Nam, điểm 2 là phía Bắc; mặt bằng sẽ tự quay cho Bắc lên trên. Bước 3: bấm "Đặt tâm nhà" rồi chấm vào giữa ngôi nhà.</div>
+      <div class="hint" id="pHint" style="margin-top:8px">Kéo thả file PDF mặt bằng vào khung bên dưới. Sau đó Bát Trạch sẽ hiện trên mặt bằng; nhập ngày sinh chủ nhà ở cột bên phải để biết cung số.</div>
     </div>
     <div class="stage" id="pStage">
-      <div class="empty" id="pEmpty">+<br><span>Thêm file PDF mặt bằng</span></div>
+      <div class="empty" id="pEmpty" role="button" tabindex="0"><i>+</i><b>Kéo thả file PDF mặt bằng vào đây</b><span>hoặc bấm để chọn file · chưa có la bàn Bát Trạch cho đến khi nạp mặt bằng</span></div>
       <div class="wrapP" id="pWrap">
         <canvas id="pCanvas"></canvas>
         <svg id="pOver" xmlns="http://www.w3.org/2000/svg"></svg>

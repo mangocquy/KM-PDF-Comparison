@@ -116,7 +116,7 @@ async function renderPage(n) {
   cv.style.left = (-S.W / 2) + 'px'; cv.style.top = (-S.H / 2) + 'px'; cv.style.width = S.W + 'px'; cv.style.height = S.H + 'px';
   over.setAttribute('viewBox', '0 0 ' + S.W + ' ' + S.H); over.setAttribute('width', S.W); over.setAttribute('height', S.H);
   over.style.left = (-S.W / 2) + 'px'; over.style.top = (-S.H / 2) + 'px';
-  wrap.style.display = 'block'; $('pEmpty').style.display = 'none';
+  wrap.style.display = 'block'; $('pEmpty').style.display = 'none'; rose.style.display = '';
 }
 function resetPlan() { S.pS = S.pN = S.center = null; S.calibrated = false; S.theta = 0; S.rot = 0; setMode('idle'); }
 async function loadFile(file) {
@@ -131,18 +131,20 @@ async function loadFile(file) {
     S.doc = doc; resetPlan();
     $('pName').textContent = file.name; $('pName').title = file.name;
     $('pPages').textContent = doc.numPages; $('pPage').max = doc.numPages; $('pPage').value = 1; $('pPageBox').hidden = doc.numPages < 2;
-    await renderPage(1); enableTools(true); fit(); redraw();
-    $('pHint').innerHTML = 'Bấm "<b>Chọn hướng Nam – Bắc</b>": chấm điểm 1 phía Nam, điểm 2 phía Bắc, mặt bằng sẽ tự quay cho Bắc lên trên. Có thể kéo để di chuyển, lăn chuột để phóng to.';
+    await renderPage(1); S.center = { x: S.W / 2, y: S.H / 2 }; enableTools(true); fit(); redraw();
+    $('pHint').innerHTML = 'Bát Trạch đã đặt giữa mặt bằng: bấm "Đặt tâm nhà" để chuyển vào giữa ngôi nhà, nhập ngày sinh chủ nhà ở cột bên phải để biết cung số. Bấm "<b>Chọn hướng Nam – Bắc</b>": chấm điểm 1 phía Nam, điểm 2 phía Bắc, mặt bằng sẽ tự quay cho Bắc lên trên. Có thể kéo để di chuyển, lăn chuột để phóng to.';
   } catch (e) { $('pHint').textContent = 'Không mở được file PDF: ' + (e && e.message || e); }
 }
 $('pAdd').addEventListener('click', () => $('pFile').click());
+$('pEmpty').addEventListener('click', () => $('pFile').click());
+$('pEmpty').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') $('pFile').click(); });
 $('pFile').addEventListener('change', (e) => { loadFile(e.target.files[0]); e.target.value = ''; });
 stage.addEventListener('dragover', (e) => { e.preventDefault(); stage.classList.add('drag'); });
 stage.addEventListener('dragleave', () => stage.classList.remove('drag'));
 stage.addEventListener('drop', (e) => { e.preventDefault(); stage.classList.remove('drag'); const f = [...e.dataTransfer.files].find((x) => /pdf$/i.test(x.name) || x.type === 'application/pdf'); if (f) loadFile(f); });
 $('pPage').addEventListener('change', async () => {
   if (!S.doc) return; const n = Math.max(1, Math.min(S.doc.numPages, parseInt($('pPage').value) || 1)); $('pPage').value = n;
-  resetPlan(); await renderPage(n); enableTools(true); fit(); redraw();
+  resetPlan(); await renderPage(n); S.center = { x: S.W / 2, y: S.H / 2 }; enableTools(true); fit(); redraw();
 });
 
 /* ---------- thao tác chuột: kéo, zoom, chấm điểm ---------- */
@@ -178,5 +180,5 @@ $('pRot').addEventListener('input', (e) => { if (!S.doc) return; cancelAnimation
 window.FS_onChange = () => { if (S.doc) { drawOverlay(); drawLegend(); } };
 window.FS_onShow = (tab) => { if (tab === 't1' && S.doc) requestAnimationFrame(() => { if (S.needFit) fit(); }); };
 if (window.ResizeObserver) new ResizeObserver(() => { if (S.doc && (S.needFit || !userView) && stageSize().w > 10) { cancelAnimationFrame(S.anim); fit(); } }).observe(stage);
-drawRose();
+drawRose(); rose.style.display = 'none';
 })();

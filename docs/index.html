@@ -4769,6 +4769,15 @@ textarea{height:230px;font:13px ui-monospace,Menlo,Consolas,monospace;background
 #t1 .plan .card{flex:none}
 @media (max-width:900px){#t1.on{flex-direction:column;overflow:auto}#t1 .side{width:auto;max-height:45%}#t1 .plan{min-height:520px}}
 
+/* Thanh bên &quot;Thông tin gia chủ&quot; nằm bên phải */
+#t1 .side{order:2;border-right:0;border-left:1px solid var(--line)}
+#t1 .plan{order:1}
+.stage .empty{pointer-events:auto;cursor:pointer;margin:18px;border:2px dashed #3a4a6c;border-radius:18px;font-size:14px;gap:6px;transition:background .15s,border-color .15s;inset:0}
+.stage .empty:hover{background:#4c8dff12;border-color:var(--accent)}
+.stage .empty i{font-style:normal;font-size:72px;line-height:1;color:#4c8dff;font-weight:300}
+.stage .empty b{font-size:20px;color:var(--text);font-weight:600}
+.stage .empty span{margin-top:2px}
+
 &lt;/style&gt;
 &lt;/head&gt;
 &lt;body&gt;
@@ -4799,15 +4808,15 @@ textarea{height:230px;font:13px ui-monospace,Menlo,Consolas,monospace;background
         &lt;h2&gt;Thông tin gia chủ&lt;/h2&gt;
         &lt;div class=&quot;hint&quot;&gt;Nhập ngày sinh dương lịch, hệ thống tự đổi sang âm lịch.&lt;/div&gt;
         &lt;div class=&quot;row&quot; style=&quot;margin-top:8px&quot;&gt;
-          &lt;div style=&quot;flex:0 0 80px&quot;&gt;&lt;label for=&quot;sd&quot;&gt;Ngày&lt;/label&gt;&lt;input type=&quot;number&quot; id=&quot;sd&quot; value=&quot;10&quot; min=&quot;1&quot; max=&quot;31&quot;&gt;&lt;/div&gt;
-          &lt;div style=&quot;flex:0 0 80px&quot;&gt;&lt;label for=&quot;sm&quot;&gt;Tháng&lt;/label&gt;&lt;input type=&quot;number&quot; id=&quot;sm&quot; value=&quot;9&quot; min=&quot;1&quot; max=&quot;12&quot;&gt;&lt;/div&gt;
-          &lt;div style=&quot;flex:1&quot;&gt;&lt;label for=&quot;sy&quot;&gt;Năm&lt;/label&gt;&lt;input type=&quot;number&quot; id=&quot;sy&quot; value=&quot;1985&quot; min=&quot;1900&quot; max=&quot;2099&quot;&gt;&lt;/div&gt;
+          &lt;div style=&quot;flex:0 0 80px&quot;&gt;&lt;label for=&quot;sd&quot;&gt;Ngày&lt;/label&gt;&lt;input type=&quot;number&quot; id=&quot;sd&quot; value=&quot;&quot; min=&quot;1&quot; max=&quot;31&quot;&gt;&lt;/div&gt;
+          &lt;div style=&quot;flex:0 0 80px&quot;&gt;&lt;label for=&quot;sm&quot;&gt;Tháng&lt;/label&gt;&lt;input type=&quot;number&quot; id=&quot;sm&quot; value=&quot;&quot; min=&quot;1&quot; max=&quot;12&quot;&gt;&lt;/div&gt;
+          &lt;div style=&quot;flex:1&quot;&gt;&lt;label for=&quot;sy&quot;&gt;Năm&lt;/label&gt;&lt;input type=&quot;number&quot; id=&quot;sy&quot; value=&quot;&quot; min=&quot;1900&quot; max=&quot;2099&quot;&gt;&lt;/div&gt;
           &lt;div style=&quot;flex:0 0 90px&quot;&gt;&lt;label for=&quot;sh&quot;&gt;Giờ (0–23)&lt;/label&gt;&lt;input type=&quot;number&quot; id=&quot;sh&quot; value=&quot;8&quot; min=&quot;0&quot; max=&quot;23&quot;&gt;&lt;/div&gt;
         &lt;/div&gt;
         &lt;label class=&quot;inline&quot; style=&quot;margin-top:8px&quot;&gt;&lt;input type=&quot;checkbox&quot; id=&quot;tyNext&quot;&gt; Sinh giờ Tý (23h–1h) tính sang ngày hôm sau&lt;/label&gt;
         &lt;div class=&quot;hint&quot; id=&quot;lunarInfo&quot; style=&quot;margin-top:6px&quot;&gt;&lt;/div&gt;
         &lt;div class=&quot;row&quot; style=&quot;margin-top:10px&quot;&gt;
-          &lt;div&gt;&lt;label for=&quot;by&quot;&gt;Năm sinh âm lịch (tự tính)&lt;/label&gt;&lt;input type=&quot;number&quot; id=&quot;by&quot; value=&quot;1985&quot; readonly&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;label for=&quot;by&quot;&gt;Năm sinh âm lịch (tự tính)&lt;/label&gt;&lt;input type=&quot;number&quot; id=&quot;by&quot; value=&quot;&quot; readonly&gt;&lt;/div&gt;
           &lt;div&gt;&lt;label for=&quot;bu&quot;&gt;Năm dự kiến xây&lt;/label&gt;&lt;input type=&quot;number&quot; id=&quot;bu&quot; value=&quot;2027&quot; min=&quot;1900&quot; max=&quot;2100&quot;&gt;&lt;/div&gt;
         &lt;/div&gt;
         &lt;div style=&quot;margin-top:12px&quot;&gt;
@@ -4833,15 +4842,7 @@ textarea{height:230px;font:13px ui-monospace,Menlo,Consolas,monospace;background
         &lt;/div&gt;
         &lt;div id=&quot;kuaBox&quot; style=&quot;margin-top:16px&quot;&gt;&lt;/div&gt;
       &lt;/div&gt;
-      &lt;div class=&quot;card&quot;&gt;
-        &lt;h2&gt;La bàn Bát Trạch&lt;/h2&gt;
-        &lt;div id=&quot;compass&quot; style=&quot;display:flex;justify-content:center&quot;&gt;&lt;/div&gt;
-        &lt;div class=&quot;legend&quot;&gt;
-          &lt;span&gt;&lt;i class=&quot;dot&quot; style=&quot;background:#2e7d6b&quot;&gt;&lt;/i&gt;4 hướng tốt&lt;/span&gt;
-          &lt;span&gt;&lt;i class=&quot;dot&quot; style=&quot;background:#b23a3a&quot;&gt;&lt;/i&gt;4 hướng xấu&lt;/span&gt;
-          &lt;span&gt;&lt;i class=&quot;dot&quot; style=&quot;border:2px solid #f5c26b&quot;&gt;&lt;/i&gt;Cửa chính&lt;/span&gt;
-        &lt;/div&gt;
-      &lt;/div&gt;
+      &lt;div id=&quot;compass&quot; hidden&gt;&lt;/div&gt;
     &lt;/div&gt;
     &lt;div class=&quot;grid two&quot; style=&quot;margin-top:16px&quot;&gt;
       &lt;div class=&quot;card&quot; id=&quot;hanBox&quot;&gt;&lt;/div&gt;
@@ -4858,7 +4859,7 @@ textarea{height:230px;font:13px ui-monospace,Menlo,Consolas,monospace;background
       &lt;div class=&quot;ptools&quot;&gt;
         &lt;button class=&quot;btn primary plus&quot; id=&quot;pAdd&quot; title=&quot;Thêm file PDF mặt bằng&quot;&gt;+&lt;/button&gt;
         &lt;input type=&quot;file&quot; id=&quot;pFile&quot; accept=&quot;application/pdf,.pdf&quot; hidden&gt;
-        &lt;span class=&quot;pname&quot; id=&quot;pName&quot;&gt;Chưa có mặt bằng. Bấm + hoặc kéo thả file PDF vào đây.&lt;/span&gt;
+        &lt;span class=&quot;pname&quot; id=&quot;pName&quot;&gt;Chưa có mặt bằng&lt;/span&gt;
         &lt;label class=&quot;inline pg&quot; id=&quot;pPageBox&quot; hidden&gt;Trang &lt;input type=&quot;number&quot; id=&quot;pPage&quot; value=&quot;1&quot; min=&quot;1&quot; style=&quot;width:64px&quot;&gt; / &lt;span id=&quot;pPages&quot;&gt;1&lt;/span&gt;&lt;/label&gt;
         &lt;span class=&quot;sep&quot;&gt;&lt;/span&gt;
         &lt;button class=&quot;btn&quot; id=&quot;pCalib&quot; disabled title=&quot;Chọn điểm 1 (Nam) rồi điểm 2 (Bắc) trên mặt bằng&quot;&gt;Chọn hướng Nam – Bắc&lt;/button&gt;
@@ -4875,10 +4876,10 @@ textarea{height:230px;font:13px ui-monospace,Menlo,Consolas,monospace;background
         &lt;label class=&quot;inline&quot;&gt;Độ mờ &lt;input type=&quot;range&quot; id=&quot;pAlpha&quot; min=&quot;10&quot; max=&quot;90&quot; value=&quot;45&quot; style=&quot;width:100px&quot;&gt;&lt;/label&gt;
         &lt;button class=&quot;btn&quot; id=&quot;pFit&quot;&gt;Vừa khung&lt;/button&gt;
       &lt;/div&gt;
-      &lt;div class=&quot;hint&quot; id=&quot;pHint&quot; style=&quot;margin-top:8px&quot;&gt;Bước 1: bấm + để thêm mặt bằng. Bước 2: bấm &quot;Chọn hướng Nam – Bắc&quot;, chấm điểm 1 là phía Nam, điểm 2 là phía Bắc; mặt bằng sẽ tự quay cho Bắc lên trên. Bước 3: bấm &quot;Đặt tâm nhà&quot; rồi chấm vào giữa ngôi nhà.&lt;/div&gt;
+      &lt;div class=&quot;hint&quot; id=&quot;pHint&quot; style=&quot;margin-top:8px&quot;&gt;Kéo thả file PDF mặt bằng vào khung bên dưới. Sau đó Bát Trạch sẽ hiện trên mặt bằng; nhập ngày sinh chủ nhà ở cột bên phải để biết cung số.&lt;/div&gt;
     &lt;/div&gt;
     &lt;div class=&quot;stage&quot; id=&quot;pStage&quot;&gt;
-      &lt;div class=&quot;empty&quot; id=&quot;pEmpty&quot;&gt;+&lt;br&gt;&lt;span&gt;Thêm file PDF mặt bằng&lt;/span&gt;&lt;/div&gt;
+      &lt;div class=&quot;empty&quot; id=&quot;pEmpty&quot; role=&quot;button&quot; tabindex=&quot;0&quot;&gt;&lt;i&gt;+&lt;/i&gt;&lt;b&gt;Kéo thả file PDF mặt bằng vào đây&lt;/b&gt;&lt;span&gt;hoặc bấm để chọn file · chưa có la bàn Bát Trạch cho đến khi nạp mặt bằng&lt;/span&gt;&lt;/div&gt;
       &lt;div class=&quot;wrapP&quot; id=&quot;pWrap&quot;&gt;
         &lt;canvas id=&quot;pCanvas&quot;&gt;&lt;/canvas&gt;
         &lt;svg id=&quot;pOver&quot; xmlns=&quot;http://www.w3.org/2000/svg&quot;&gt;&lt;/svg&gt;
@@ -5490,7 +5491,7 @@ async function renderPage(n) {
   cv.style.left = (-S.W / 2) + &#39;px&#39;; cv.style.top = (-S.H / 2) + &#39;px&#39;; cv.style.width = S.W + &#39;px&#39;; cv.style.height = S.H + &#39;px&#39;;
   over.setAttribute(&#39;viewBox&#39;, &#39;0 0 &#39; + S.W + &#39; &#39; + S.H); over.setAttribute(&#39;width&#39;, S.W); over.setAttribute(&#39;height&#39;, S.H);
   over.style.left = (-S.W / 2) + &#39;px&#39;; over.style.top = (-S.H / 2) + &#39;px&#39;;
-  wrap.style.display = &#39;block&#39;; $(&#39;pEmpty&#39;).style.display = &#39;none&#39;;
+  wrap.style.display = &#39;block&#39;; $(&#39;pEmpty&#39;).style.display = &#39;none&#39;; rose.style.display = &#39;&#39;;
 }
 function resetPlan() { S.pS = S.pN = S.center = null; S.calibrated = false; S.theta = 0; S.rot = 0; setMode(&#39;idle&#39;); }
 async function loadFile(file) {
@@ -5505,18 +5506,20 @@ async function loadFile(file) {
     S.doc = doc; resetPlan();
     $(&#39;pName&#39;).textContent = file.name; $(&#39;pName&#39;).title = file.name;
     $(&#39;pPages&#39;).textContent = doc.numPages; $(&#39;pPage&#39;).max = doc.numPages; $(&#39;pPage&#39;).value = 1; $(&#39;pPageBox&#39;).hidden = doc.numPages &lt; 2;
-    await renderPage(1); enableTools(true); fit(); redraw();
-    $(&#39;pHint&#39;).innerHTML = &#39;Bấm &quot;&lt;b&gt;Chọn hướng Nam – Bắc&lt;/b&gt;&quot;: chấm điểm 1 phía Nam, điểm 2 phía Bắc, mặt bằng sẽ tự quay cho Bắc lên trên. Có thể kéo để di chuyển, lăn chuột để phóng to.&#39;;
+    await renderPage(1); S.center = { x: S.W / 2, y: S.H / 2 }; enableTools(true); fit(); redraw();
+    $(&#39;pHint&#39;).innerHTML = &#39;Bát Trạch đã đặt giữa mặt bằng: bấm &quot;Đặt tâm nhà&quot; để chuyển vào giữa ngôi nhà, nhập ngày sinh chủ nhà ở cột bên phải để biết cung số. Bấm &quot;&lt;b&gt;Chọn hướng Nam – Bắc&lt;/b&gt;&quot;: chấm điểm 1 phía Nam, điểm 2 phía Bắc, mặt bằng sẽ tự quay cho Bắc lên trên. Có thể kéo để di chuyển, lăn chuột để phóng to.&#39;;
   } catch (e) { $(&#39;pHint&#39;).textContent = &#39;Không mở được file PDF: &#39; + (e &amp;&amp; e.message || e); }
 }
 $(&#39;pAdd&#39;).addEventListener(&#39;click&#39;, () =&gt; $(&#39;pFile&#39;).click());
+$(&#39;pEmpty&#39;).addEventListener(&#39;click&#39;, () =&gt; $(&#39;pFile&#39;).click());
+$(&#39;pEmpty&#39;).addEventListener(&#39;keydown&#39;, (e) =&gt; { if (e.key === &#39;Enter&#39; || e.key === &#39; &#39;) $(&#39;pFile&#39;).click(); });
 $(&#39;pFile&#39;).addEventListener(&#39;change&#39;, (e) =&gt; { loadFile(e.target.files[0]); e.target.value = &#39;&#39;; });
 stage.addEventListener(&#39;dragover&#39;, (e) =&gt; { e.preventDefault(); stage.classList.add(&#39;drag&#39;); });
 stage.addEventListener(&#39;dragleave&#39;, () =&gt; stage.classList.remove(&#39;drag&#39;));
 stage.addEventListener(&#39;drop&#39;, (e) =&gt; { e.preventDefault(); stage.classList.remove(&#39;drag&#39;); const f = [...e.dataTransfer.files].find((x) =&gt; /pdf$/i.test(x.name) || x.type === &#39;application/pdf&#39;); if (f) loadFile(f); });
 $(&#39;pPage&#39;).addEventListener(&#39;change&#39;, async () =&gt; {
   if (!S.doc) return; const n = Math.max(1, Math.min(S.doc.numPages, parseInt($(&#39;pPage&#39;).value) || 1)); $(&#39;pPage&#39;).value = n;
-  resetPlan(); await renderPage(n); enableTools(true); fit(); redraw();
+  resetPlan(); await renderPage(n); S.center = { x: S.W / 2, y: S.H / 2 }; enableTools(true); fit(); redraw();
 });
 
 /* ---------- thao tác chuột: kéo, zoom, chấm điểm ---------- */
@@ -5552,7 +5555,7 @@ $(&#39;pRot&#39;).addEventListener(&#39;input&#39;, (e) =&gt; { if (!S.doc) retu
 window.FS_onChange = () =&gt; { if (S.doc) { drawOverlay(); drawLegend(); } };
 window.FS_onShow = (tab) =&gt; { if (tab === &#39;t1&#39; &amp;&amp; S.doc) requestAnimationFrame(() =&gt; { if (S.needFit) fit(); }); };
 if (window.ResizeObserver) new ResizeObserver(() =&gt; { if (S.doc &amp;&amp; (S.needFit || !userView) &amp;&amp; stageSize().w &gt; 10) { cancelAnimationFrame(S.anim); fit(); } }).observe(stage);
-drawRose();
+drawRose(); rose.style.display = &#39;none&#39;;
 })();
 &lt;/script&gt;
 &lt;script type=&quot;module&quot;&gt;const L=parent.__KMLIB;await import(L.pdf);const lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc=L.worker;window.pdfjsLib=lib;&lt;/script&gt;

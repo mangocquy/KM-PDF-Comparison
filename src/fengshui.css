@@ -106,3 +106,12 @@ textarea{height:230px;font:13px ui-monospace,Menlo,Consolas,monospace;background
 #t1 .plan .stage{flex:1;height:auto;min-height:260px}
 #t1 .plan .card{flex:none}
 @media (max-width:900px){#t1.on{flex-direction:column;overflow:auto}#t1 .side{width:auto;max-height:45%}#t1 .plan{min-height:520px}}
+
+/* Thanh bên "Thông tin gia chủ" nằm bên phải */
+#t1 .side{order:2;border-right:0;border-left:1px solid var(--line)}
+#t1 .plan{order:1}
+.stage .empty{pointer-events:auto;cursor:pointer;margin:18px;border:2px dashed #3a4a6c;border-radius:18px;font-size:14px;gap:6px;transition:background .15s,border-color .15s;inset:0}
+.stage .empty:hover{background:#4c8dff12;border-color:var(--accent)}
+.stage .empty i{font-style:normal;font-size:72px;line-height:1;color:#4c8dff;font-weight:300}
+.stage .empty b{font-size:20px;color:var(--text);font-weight:600}
+.stage .empty span{margin-top:2px}
