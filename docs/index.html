@@ -4778,6 +4778,16 @@ textarea{height:230px;font:13px ui-monospace,Menlo,Consolas,monospace;background
 .stage .empty b{font-size:20px;color:var(--text);font-weight:600}
 .stage .empty span{margin-top:2px}
 
+.row.tight{gap:8px;flex-wrap:nowrap}
+.row.tight&gt;div{min-width:0}
+.row.tight input{padding:7px 8px}
+.row.tight input[type=number]::-webkit-inner-spin-button{opacity:.5}
+.ro input{background:#10151d;border-style:dashed;color:#cdd8f1;cursor:default;opacity:1}
+.ro input:focus{outline:none;border-color:var(--line)}
+.row.tight&gt;div{flex:1 1 0;min-width:0}
+.row.tight input{min-width:0;width:100%}
+#t1 .side{overflow-x:hidden}
+
 &lt;/style&gt;
 &lt;/head&gt;
 &lt;body&gt;
@@ -4806,17 +4816,24 @@ textarea{height:230px;font:13px ui-monospace,Menlo,Consolas,monospace;background
     &lt;div class=&quot;grid two&quot;&gt;
       &lt;div class=&quot;card&quot;&gt;
         &lt;h2&gt;Thông tin gia chủ&lt;/h2&gt;
-        &lt;div class=&quot;hint&quot;&gt;Nhập ngày sinh dương lịch, hệ thống tự đổi sang âm lịch.&lt;/div&gt;
-        &lt;div class=&quot;row&quot; style=&quot;margin-top:8px&quot;&gt;
-          &lt;div style=&quot;flex:0 0 80px&quot;&gt;&lt;label for=&quot;sd&quot;&gt;Ngày&lt;/label&gt;&lt;input type=&quot;number&quot; id=&quot;sd&quot; value=&quot;&quot; min=&quot;1&quot; max=&quot;31&quot;&gt;&lt;/div&gt;
-          &lt;div style=&quot;flex:0 0 80px&quot;&gt;&lt;label for=&quot;sm&quot;&gt;Tháng&lt;/label&gt;&lt;input type=&quot;number&quot; id=&quot;sm&quot; value=&quot;&quot; min=&quot;1&quot; max=&quot;12&quot;&gt;&lt;/div&gt;
-          &lt;div style=&quot;flex:1&quot;&gt;&lt;label for=&quot;sy&quot;&gt;Năm&lt;/label&gt;&lt;input type=&quot;number&quot; id=&quot;sy&quot; value=&quot;&quot; min=&quot;1900&quot; max=&quot;2099&quot;&gt;&lt;/div&gt;
-          &lt;div style=&quot;flex:0 0 90px&quot;&gt;&lt;label for=&quot;sh&quot;&gt;Giờ (0–23)&lt;/label&gt;&lt;input type=&quot;number&quot; id=&quot;sh&quot; value=&quot;8&quot; min=&quot;0&quot; max=&quot;23&quot;&gt;&lt;/div&gt;
+        &lt;div class=&quot;hint&quot;&gt;Nhập ngày sinh dương lịch, ngày âm lịch tự đổi (chỉ đọc).&lt;/div&gt;
+        &lt;label style=&quot;margin-top:8px&quot;&gt;Dương lịch&lt;/label&gt;
+        &lt;div class=&quot;row tight&quot;&gt;
+          &lt;div&gt;&lt;label for=&quot;sd&quot;&gt;Ngày&lt;/label&gt;&lt;input type=&quot;number&quot; id=&quot;sd&quot; value=&quot;&quot; min=&quot;1&quot; max=&quot;31&quot; placeholder=&quot;dd&quot;&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;label for=&quot;sm&quot;&gt;Tháng&lt;/label&gt;&lt;input type=&quot;number&quot; id=&quot;sm&quot; value=&quot;&quot; min=&quot;1&quot; max=&quot;12&quot; placeholder=&quot;mm&quot;&gt;&lt;/div&gt;
+          &lt;div style=&quot;flex:1.4&quot;&gt;&lt;label for=&quot;sy&quot;&gt;Năm&lt;/label&gt;&lt;input type=&quot;number&quot; id=&quot;sy&quot; value=&quot;&quot; min=&quot;1900&quot; max=&quot;2099&quot; placeholder=&quot;yyyy&quot;&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;label for=&quot;sh&quot;&gt;Giờ&lt;/label&gt;&lt;input type=&quot;number&quot; id=&quot;sh&quot; value=&quot;8&quot; min=&quot;0&quot; max=&quot;23&quot;&gt;&lt;/div&gt;
         &lt;/div&gt;
         &lt;label class=&quot;inline&quot; style=&quot;margin-top:8px&quot;&gt;&lt;input type=&quot;checkbox&quot; id=&quot;tyNext&quot;&gt; Sinh giờ Tý (23h–1h) tính sang ngày hôm sau&lt;/label&gt;
+        &lt;label style=&quot;margin-top:10px&quot;&gt;Âm lịch (tự tính, chỉ đọc) &lt;span id=&quot;lunarFlag&quot; class=&quot;tag&quot;&gt;&lt;/span&gt;&lt;/label&gt;
+        &lt;div class=&quot;row tight ro&quot;&gt;
+          &lt;div&gt;&lt;input type=&quot;text&quot; id=&quot;ld&quot; readonly tabindex=&quot;-1&quot; placeholder=&quot;ngày&quot;&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;input type=&quot;text&quot; id=&quot;lm&quot; readonly tabindex=&quot;-1&quot; placeholder=&quot;tháng&quot;&gt;&lt;/div&gt;
+          &lt;div style=&quot;flex:1.4&quot;&gt;&lt;input type=&quot;text&quot; id=&quot;by&quot; value=&quot;&quot; readonly tabindex=&quot;-1&quot; placeholder=&quot;năm&quot;&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;input type=&quot;text&quot; id=&quot;lcc&quot; readonly tabindex=&quot;-1&quot; placeholder=&quot;can chi&quot;&gt;&lt;/div&gt;
+        &lt;/div&gt;
         &lt;div class=&quot;hint&quot; id=&quot;lunarInfo&quot; style=&quot;margin-top:6px&quot;&gt;&lt;/div&gt;
-        &lt;div class=&quot;row&quot; style=&quot;margin-top:10px&quot;&gt;
-          &lt;div&gt;&lt;label for=&quot;by&quot;&gt;Năm sinh âm lịch (tự tính)&lt;/label&gt;&lt;input type=&quot;number&quot; id=&quot;by&quot; value=&quot;&quot; readonly&gt;&lt;/div&gt;
+        &lt;div class=&quot;row tight&quot; style=&quot;margin-top:10px&quot;&gt;
           &lt;div&gt;&lt;label for=&quot;bu&quot;&gt;Năm dự kiến xây&lt;/label&gt;&lt;input type=&quot;number&quot; id=&quot;bu&quot; value=&quot;2027&quot; min=&quot;1900&quot; max=&quot;2100&quot;&gt;&lt;/div&gt;
         &lt;/div&gt;
         &lt;div style=&quot;margin-top:12px&quot;&gt;
@@ -5105,16 +5122,19 @@ function han(by,bu){
 function syncLunar(){
   const d=parseInt($(&#39;sd&#39;).value), m=parseInt($(&#39;sm&#39;).value), y=parseInt($(&#39;sy&#39;).value), h=parseInt($(&#39;sh&#39;).value);
   const info=$(&#39;lunarInfo&#39;);
-  if(!d||!m||!y||isNaN(h)){ info.textContent=&#39;Nhập đủ ngày, tháng, năm dương lịch.&#39;; return; }
-  if(y&lt;1900||y&gt;2099){ info.textContent=&#39;Năm dương lịch cần từ 1900 đến 2099.&#39;; return; }
+  const clear=(msg)=&gt;{ $(&#39;ld&#39;).value=&#39;&#39;; $(&#39;lm&#39;).value=&#39;&#39;; $(&#39;by&#39;).value=&#39;&#39;; $(&#39;lcc&#39;).value=&#39;&#39;; $(&#39;lunarFlag&#39;).textContent=&#39;&#39;; info.textContent=msg; };
+  if(!d||!m||!y||isNaN(h)){ clear(&#39;Nhập đủ ngày, tháng, năm dương lịch.&#39;); return; }
+  if(y&lt;1900||y&gt;2099){ clear(&#39;Năm dương lịch cần từ 1900 đến 2099.&#39;); return; }
   const dt=new Date(Date.UTC(y,m-1,d));
-  if(dt.getUTCDate()!==d||dt.getUTCMonth()!==m-1){ info.textContent=&#39;Ngày dương lịch không hợp lệ.&#39;; return; }
+  if(dt.getUTCDate()!==d||dt.getUTCMonth()!==m-1){ clear(&#39;Ngày dương lịch không hợp lệ.&#39;); return; }
   let dd=d, mm=m, yy=y;
   const shifted = $(&#39;tyNext&#39;).checked &amp;&amp; h&gt;=23;
   if(shifted){ const nx=new Date(Date.UTC(y,m-1,d+1)); dd=nx.getUTCDate(); mm=nx.getUTCMonth()+1; yy=nx.getUTCFullYear(); }
   const r=convertSolar2Lunar(dd,mm,yy,7);
-  $(&#39;by&#39;).value=r[2];
-  info.textContent=&#39;Âm lịch: &#39;+r[0]+&#39;/&#39;+r[1]+&#39;/&#39;+r[2]+(r[3]?&#39; (tháng nhuận)&#39;:&#39;&#39;)+(shifted?&#39; · tính theo ngày sau vì giờ Tý&#39;:&#39;&#39;);
+  $(&#39;ld&#39;).value=r[0]; $(&#39;lm&#39;).value=r[1]+(r[3]?&#39; (nhuận)&#39;:&#39;&#39;); $(&#39;by&#39;).value=r[2];
+  $(&#39;lcc&#39;).value=CAN[((r[2]-4)%10+10)%10]+&#39; &#39;+CHI[chiOf(r[2])];
+  $(&#39;lunarFlag&#39;).textContent=shifted?&#39;· tính theo ngày sau (giờ Tý)&#39;:&#39;&#39;;
+  info.textContent=&#39;&#39;;
 }
 
 /* ---------------- Tab 1 ---------------- */
@@ -5514,9 +5534,11 @@ $(&#39;pAdd&#39;).addEventListener(&#39;click&#39;, () =&gt; $(&#39;pFile&#39;).
 $(&#39;pEmpty&#39;).addEventListener(&#39;click&#39;, () =&gt; $(&#39;pFile&#39;).click());
 $(&#39;pEmpty&#39;).addEventListener(&#39;keydown&#39;, (e) =&gt; { if (e.key === &#39;Enter&#39; || e.key === &#39; &#39;) $(&#39;pFile&#39;).click(); });
 $(&#39;pFile&#39;).addEventListener(&#39;change&#39;, (e) =&gt; { loadFile(e.target.files[0]); e.target.value = &#39;&#39;; });
-stage.addEventListener(&#39;dragover&#39;, (e) =&gt; { e.preventDefault(); stage.classList.add(&#39;drag&#39;); });
-stage.addEventListener(&#39;dragleave&#39;, () =&gt; stage.classList.remove(&#39;drag&#39;));
-stage.addEventListener(&#39;drop&#39;, (e) =&gt; { e.preventDefault(); stage.classList.remove(&#39;drag&#39;); const f = [...e.dataTransfer.files].find((x) =&gt; /pdf$/i.test(x.name) || x.type === &#39;application/pdf&#39;); if (f) loadFile(f); });
+const pickPdf = (e) =&gt; [...(e.dataTransfer &amp;&amp; e.dataTransfer.files || [])].find((x) =&gt; /\.pdf$/i.test(x.name) || x.type === &#39;application/pdf&#39;);
+// thả ở bất cứ đâu trong trang cũng nạp (tránh trình duyệt tự mở PDF ra khỏi ứng dụng)
+document.addEventListener(&#39;dragover&#39;, (e) =&gt; { e.preventDefault(); stage.classList.add(&#39;drag&#39;); });
+document.addEventListener(&#39;dragleave&#39;, (e) =&gt; { if (!e.relatedTarget) stage.classList.remove(&#39;drag&#39;); });
+document.addEventListener(&#39;drop&#39;, (e) =&gt; { e.preventDefault(); stage.classList.remove(&#39;drag&#39;); const f = pickPdf(e); if (f) loadFile(f); else if (e.dataTransfer &amp;&amp; e.dataTransfer.files.length) $(&#39;pHint&#39;).textContent = &#39;Chỉ nhận file PDF.&#39;; });
 $(&#39;pPage&#39;).addEventListener(&#39;change&#39;, async () =&gt; {
   if (!S.doc) return; const n = Math.max(1, Math.min(S.doc.numPages, parseInt($(&#39;pPage&#39;).value) || 1)); $(&#39;pPage&#39;).value = n;
   resetPlan(); await renderPage(n); S.center = { x: S.W / 2, y: S.H / 2 }; enableTools(true); fit(); redraw();

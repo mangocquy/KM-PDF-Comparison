@@ -139,9 +139,11 @@ $('pAdd').addEventListener('click', () => $('pFile').click());
 $('pEmpty').addEventListener('click', () => $('pFile').click());
 $('pEmpty').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') $('pFile').click(); });
 $('pFile').addEventListener('change', (e) => { loadFile(e.target.files[0]); e.target.value = ''; });
-stage.addEventListener('dragover', (e) => { e.preventDefault(); stage.classList.add('drag'); });
-stage.addEventListener('dragleave', () => stage.classList.remove('drag'));
-stage.addEventListener('drop', (e) => { e.preventDefault(); stage.classList.remove('drag'); const f = [...e.dataTransfer.files].find((x) => /pdf$/i.test(x.name) || x.type === 'application/pdf'); if (f) loadFile(f); });
+const pickPdf = (e) => [...(e.dataTransfer && e.dataTransfer.files || [])].find((x) => /\.pdf$/i.test(x.name) || x.type === 'application/pdf');
+// thả ở bất cứ đâu trong trang cũng nạp (tránh trình duyệt tự mở PDF ra khỏi ứng dụng)
+document.addEventListener('dragover', (e) => { e.preventDefault(); stage.classList.add('drag'); });
+document.addEventListener('dragleave', (e) => { if (!e.relatedTarget) stage.classList.remove('drag'); });
+document.addEventListener('drop', (e) => { e.preventDefault(); stage.classList.remove('drag'); const f = pickPdf(e); if (f) loadFile(f); else if (e.dataTransfer && e.dataTransfer.files.length) $('pHint').textContent = 'Chỉ nhận file PDF.'; });
 $('pPage').addEventListener('change', async () => {
   if (!S.doc) return; const n = Math.max(1, Math.min(S.doc.numPages, parseInt($('pPage').value) || 1)); $('pPage').value = n;
   resetPlan(); await renderPage(n); S.center = { x: S.W / 2, y: S.H / 2 }; enableTools(true); fit(); redraw();

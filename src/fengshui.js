@@ -151,16 +151,19 @@ function han(by,bu){
 function syncLunar(){
   const d=parseInt($('sd').value), m=parseInt($('sm').value), y=parseInt($('sy').value), h=parseInt($('sh').value);
   const info=$('lunarInfo');
-  if(!d||!m||!y||isNaN(h)){ info.textContent='Nhập đủ ngày, tháng, năm dương lịch.'; return; }
-  if(y<1900||y>2099){ info.textContent='Năm dương lịch cần từ 1900 đến 2099.'; return; }
+  const clear=(msg)=>{ $('ld').value=''; $('lm').value=''; $('by').value=''; $('lcc').value=''; $('lunarFlag').textContent=''; info.textContent=msg; };
+  if(!d||!m||!y||isNaN(h)){ clear('Nhập đủ ngày, tháng, năm dương lịch.'); return; }
+  if(y<1900||y>2099){ clear('Năm dương lịch cần từ 1900 đến 2099.'); return; }
   const dt=new Date(Date.UTC(y,m-1,d));
-  if(dt.getUTCDate()!==d||dt.getUTCMonth()!==m-1){ info.textContent='Ngày dương lịch không hợp lệ.'; return; }
+  if(dt.getUTCDate()!==d||dt.getUTCMonth()!==m-1){ clear('Ngày dương lịch không hợp lệ.'); return; }
   let dd=d, mm=m, yy=y;
   const shifted = $('tyNext').checked && h>=23;
   if(shifted){ const nx=new Date(Date.UTC(y,m-1,d+1)); dd=nx.getUTCDate(); mm=nx.getUTCMonth()+1; yy=nx.getUTCFullYear(); }
   const r=convertSolar2Lunar(dd,mm,yy,7);
-  $('by').value=r[2];
-  info.textContent='Âm lịch: '+r[0]+'/'+r[1]+'/'+r[2]+(r[3]?' (tháng nhuận)':'')+(shifted?' · tính theo ngày sau vì giờ Tý':'');
+  $('ld').value=r[0]; $('lm').value=r[1]+(r[3]?' (nhuận)':''); $('by').value=r[2];
+  $('lcc').value=CAN[((r[2]-4)%10+10)%10]+' '+CHI[chiOf(r[2])];
+  $('lunarFlag').textContent=shifted?'· tính theo ngày sau (giờ Tý)':'';
+  info.textContent='';
 }
 
 /* ---------------- Tab 1 ---------------- */

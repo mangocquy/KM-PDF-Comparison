@@ -33,17 +33,24 @@
     <div class="grid two">
       <div class="card">
         <h2>Thông tin gia chủ</h2>
-        <div class="hint">Nhập ngày sinh dương lịch, hệ thống tự đổi sang âm lịch.</div>
-        <div class="row" style="margin-top:8px">
-          <div style="flex:0 0 80px"><label for="sd">Ngày</label><input type="number" id="sd" value="" min="1" max="31"></div>
-          <div style="flex:0 0 80px"><label for="sm">Tháng</label><input type="number" id="sm" value="" min="1" max="12"></div>
-          <div style="flex:1"><label for="sy">Năm</label><input type="number" id="sy" value="" min="1900" max="2099"></div>
-          <div style="flex:0 0 90px"><label for="sh">Giờ (0–23)</label><input type="number" id="sh" value="8" min="0" max="23"></div>
+        <div class="hint">Nhập ngày sinh dương lịch, ngày âm lịch tự đổi (chỉ đọc).</div>
+        <label style="margin-top:8px">Dương lịch</label>
+        <div class="row tight">
+          <div><label for="sd">Ngày</label><input type="number" id="sd" value="" min="1" max="31" placeholder="dd"></div>
+          <div><label for="sm">Tháng</label><input type="number" id="sm" value="" min="1" max="12" placeholder="mm"></div>
+          <div style="flex:1.4"><label for="sy">Năm</label><input type="number" id="sy" value="" min="1900" max="2099" placeholder="yyyy"></div>
+          <div><label for="sh">Giờ</label><input type="number" id="sh" value="8" min="0" max="23"></div>
         </div>
         <label class="inline" style="margin-top:8px"><input type="checkbox" id="tyNext"> Sinh giờ Tý (23h–1h) tính sang ngày hôm sau</label>
+        <label style="margin-top:10px">Âm lịch (tự tính, chỉ đọc) <span id="lunarFlag" class="tag"></span></label>
+        <div class="row tight ro">
+          <div><input type="text" id="ld" readonly tabindex="-1" placeholder="ngày"></div>
+          <div><input type="text" id="lm" readonly tabindex="-1" placeholder="tháng"></div>
+          <div style="flex:1.4"><input type="text" id="by" value="" readonly tabindex="-1" placeholder="năm"></div>
+          <div><input type="text" id="lcc" readonly tabindex="-1" placeholder="can chi"></div>
+        </div>
         <div class="hint" id="lunarInfo" style="margin-top:6px"></div>
-        <div class="row" style="margin-top:10px">
-          <div><label for="by">Năm sinh âm lịch (tự tính)</label><input type="number" id="by" value="" readonly></div>
+        <div class="row tight" style="margin-top:10px">
           <div><label for="bu">Năm dự kiến xây</label><input type="number" id="bu" value="2027" min="1900" max="2100"></div>
         </div>
         <div style="margin-top:12px">
