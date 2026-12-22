@@ -9,8 +9,6 @@ const OUT = process.env.OUT || '/tmp/uitest'; fs.mkdirSync(OUT, { recursive: tru
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css' };
 const stub = {
   '/vendor/pdf.min.js': 'import("/shim/pdf.min.mjs").then(m=>{m.GlobalWorkerOptions.workerSrc="/shim/pdf.worker.min.mjs";window.pdfjsLib=m;window.__pdfReady=true;});',
-  '/license-pub.js': '', '/license-config.js': 'window.KM_LICENSE_CONFIG={contact:"test"};',
-  '/license.js': 'window.KMLicense={verify:async()=>({ok:true,payload:{n:"Tester",p:"0900"}}),normalizeId:x=>x};',
 };
 const server = http.createServer((req, res) => {
   const u = decodeURIComponent(req.url.split('?')[0]);

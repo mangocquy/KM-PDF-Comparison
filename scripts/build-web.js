@@ -16,13 +16,11 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, 
 // pdf.js được nạp qua blob URL từ trang cha (window.__KMLIB), không nhúng trực tiếp
 const PDFJS_SKIP = 'vendor/pdf.min.js';
 // Các file nằm trong src/ nhưng cố ý không đóng gói (file không tồn tại thì bỏ qua)
-const MISSING_OK = ['license-pub.js', 'vendor/jspdf.umd.min.js'];
+const MISSING_OK = ['vendor/jspdf.umd.min.js'];
 
 // Id dùng trong trang cmp: mỗi script được nhúng dạng text/plain rồi nạp lại khi chạy
 const CMP_IDS = {
   'vendor/pdf-lib.min.js': 's_pdflib',
-  'license-config.js': 's_licc',
-  'license.js': 's_lic',
   'engine.js': 's_eng',
   'app.js': 's_app',
 };

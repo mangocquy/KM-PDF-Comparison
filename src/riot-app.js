@@ -72,7 +72,6 @@
   }
   async function openFile(file) {
     if (!file) return;
-    if (!(await checkLicense())) return;
     try { await loadBytes(new Uint8Array(await file.arrayBuffer()), file.name, false); toast('Đã mở ' + file.name, 'ok'); }
     catch (e) { toast('Không mở được file: ' + (e && e.message ? e.message : e), 'err'); }
   }
@@ -119,7 +118,7 @@
     try {
       let bytes = S.bytes; const doc = Model.RiotDoc.fromJSON(JSON.parse(JSON.stringify(S.doc.toJSON())));
       if (doc.table && doc.table.newPage) { const d = await PDFLib.PDFDocument.load(bytes), p1 = d.getPage(0).getSize(); d.addPage([p1.width, p1.height]); bytes = await d.save(); doc.table = { page: d.getPageCount(), x: 40, y: p1.height - 40 }; }
-      const out = await W.writeRiot(PDFLib, bytes, doc, { renderText, author: (S.license && S.license.n) || 'KM riot', bgOpacity: v / 100 });
+      const out = await W.writeRiot(PDFLib, bytes, doc, { renderText, author: 'PDF Tabulation', bgOpacity: v / 100 });
       const where = await saveAs(out, S.name.replace(/\.pdf$/i, '') + '_xem-' + v + '.pdf', 'application/pdf', 'File PDF', '.pdf');
       toast(where ? 'Đã xuất PDF như đang xem (PDF nền ' + v + '%): ' + where + ' — nên giữ file gốc để chỉnh sửa tiếp' : 'Đã hủy xuất', where ? 'ok' : '');
     } catch (e) { console.error(e); toast('Xuất thất bại: ' + (e && e.message ? e.message : e), 'err'); }
@@ -133,7 +132,7 @@
         d.addPage([p1.width, p1.height]); bytes = await d.save();
         doc.table = { page: d.getPageCount(), x: 40, y: p1.height - 40 };
       }
-      const out = await W.writeRiot(PDFLib, bytes, doc, { renderText, author: (S.license && S.license.n) || 'KM riot' });
+      const out = await W.writeRiot(PDFLib, bytes, doc, { renderText, author: 'PDF Tabulation' });
       const where = await saveAs(out, S.name.replace(/\.pdf$/i, '') + '_riot.pdf', 'application/pdf', 'File PDF', '.pdf');
       if (!where) return toast('Đã hủy lưu', '');
       S.doc.table = doc.table;
@@ -945,7 +944,6 @@
   }
 
   /* Không yêu cầu key kích hoạt */
-  async function checkLicense() { return true; }
 
   /* ---------- bảng điều khiển ---------- */
   const pointSel = () => curSet().filter((k) => k.kind === 'item' && ['count', 'length'].includes((S.doc.findItem(k.id) || {}).kind)).map((k) => k.id); // điểm và đường line: cùng gán nhóm/màu

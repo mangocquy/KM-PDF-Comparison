@@ -1,4 +1,4 @@
-/* KM PDF Comparison — giao diện & điều phối */
+/* PDF Comparison — giao diện & điều phối */
 'use strict';
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
@@ -76,47 +76,8 @@
     });
   }
 
-  /* ================== bản quyền ================== */
-  const LIC_KEY = 'km.license.v1';
-  const maskPhone = (p) => (p.includes('@') ? p.replace(/^(.).*(@.*)$/, '$1***$2') : p.length > 6 ? p.slice(0, 3) + '*'.repeat(p.length - 6) + p.slice(-3) : p);
-  function loadLicense() { try { return JSON.parse(localStorage.getItem(LIC_KEY) || 'null'); } catch (e) { return null; } }
-  async function initLicense() { S.license = null; updateLicenseUI(); return true; } // đã bỏ yêu cầu key kích hoạt
-  function updateLicenseUI() {
-    const el = $('#aboutLic'); if (!el) return;
-    if (!S.license) { el.textContent = ''; return; }
-    const L = S.license;
-    el.innerHTML = '';
-    const t = document.createElement('span');
-    t.textContent = 'Đã kích hoạt cho ' + (L.n ? L.n + ' · ' : '') + maskPhone(L.p) + (L.e ? ' · hạn dùng đến ' + L.e : ' · không giới hạn thời gian');
-    const b = document.createElement('button'); b.className = 'btn ghost'; b.id = 'licChange'; b.type = 'button'; b.textContent = 'Đổi key';
-    b.onclick = () => { $('#modalAbout').hidden = true; askLicense(false); };
-    el.append(t, b);
-  }
-  function askLicense(required) {
-    return new Promise((resolve) => {
-      const m = $('#modalLicense'), err = $('#licErr');
-      $('#licContact').textContent = (window.KM_LICENSE_CONFIG && KM_LICENSE_CONFIG.contact) || '';
-      $('#licTitle').textContent = required ? 'Kích hoạt KM PDF Comparison' : 'Đổi key kích hoạt';
-      $('#licCancel').hidden = required; err.hidden = true;
-      $('#licPhone').value = ''; $('#licKey').value = ''; m.hidden = false; m.dataset.required = required ? '1' : '';
-      setTimeout(() => $('#licPhone').focus(), 30);
-      const close = (v) => { m.hidden = true; m.dataset.required = ''; $('#licForm').onsubmit = null; $('#licCancel').onclick = null; resolve(v); };
-      $('#licCancel').onclick = () => close(false);
-      $('#licForm').onsubmit = async (e) => {
-        e.preventDefault();
-        const phone = KMLicense.normalizeId($('#licPhone').value), token = $('#licKey').value.replace(/\s+/g, '');
-        const r = await KMLicense.verify(token, phone);
-        if (!r.ok) { err.textContent = r.message; err.hidden = false; return; }
-        try { localStorage.setItem(LIC_KEY, JSON.stringify({ phone, token })); } catch (x) { /* vẫn dùng được trong phiên này */ }
-        S.license = r.payload; updateLicenseUI(); close(true);
-        toast('Kích hoạt thành công. Cảm ơn bạn đã sử dụng KM PDF Comparison!', 'ok');
-      };
-    });
-  }
-
   async function openPdf(side, file) {
     if (!file) return;
-    if (!S.license) { const ok = await (S.licensePromise || Promise.resolve(false)); if (!ok && !S.license) return; }
     showBusy('Đang mở ' + file.name + '…');
     try {
       const buf = new Uint8Array(await file.arrayBuffer());
@@ -915,7 +876,7 @@
       const p0 = tf(box[0], box[1]), p1 = tf(box[2], box[3]);
       page.drawRectangle({ x: Math.min(p0[0], p1[0]), y: Math.min(p0[1], p1[1]), width: Math.abs(p1[0] - p0[0]), height: Math.abs(p1[1] - p0[1]), borderColor: colOf(r.type), borderWidth: lw });
     };
-    const footer = (page, n) => page.drawText(`KM PDF Comparison  -  ${n}`, { x: PW - M - 70, y: 16, size: 8, font: fontR, color: rgb(0.5, 0.52, 0.58) });
+    const footer = (page, n) => page.drawText(`PDF Comparison  -  ${n}`, { x: PW - M - 70, y: 16, size: 8, font: fontR, color: rgb(0.5, 0.52, 0.58) });
 
     // ---------- trang 1: tổng quan (bản B dạng vector + khung đánh dấu)
     let page = out.addPage([PW, PH]);
@@ -1014,7 +975,7 @@
       }
     }
     if (rg.length > maxR) { page.drawText(`... va ${rg.length - maxR} vung khac (xem file CSV).`, { x: M, y: 18, size: 8, font: fontR, color: rgb(0.45, 0.47, 0.53) }); }
-    out.setTitle('Bao cao so sanh ban ve'); out.setCreator('KM PDF Comparison - Karma');
+    out.setTitle('Bao cao so sanh ban ve'); out.setCreator('PDF Comparison - Karma');
     return { bytes: await out.save(), vector: vecOK };
   }
 
@@ -1111,8 +1072,7 @@
     // phím tắt
     window.addEventListener('keydown', (e) => {
       if (e.target.matches('input:not([type=checkbox]),textarea,select')) return;
-      if (!$('#modalLicense').hidden) return;
-      if (e.key === 'Escape') { if ($('#modalLicense').dataset.required !== '1') $('#modalLicense').hidden = true; $('#modalHelp').hidden = true; $('#modalAbout').hidden = true; menu.hidden = true; return; }
+      if (e.key === 'Escape') { $('#modalHelp').hidden = true; $('#modalAbout').hidden = true; menu.hidden = true; return; }
       if (!$('#modalPwd').hidden) return;
       const k = e.key.toLowerCase();
       if (k === 'f1') { e.preventDefault(); $('#modalHelp').hidden = false; }
@@ -1136,8 +1096,7 @@
   document.documentElement.style.setProperty('--colA', S.settings.colA);
   document.documentElement.style.setProperty('--colB', S.settings.colB);
   buildSettings(); bind(); updateChrome(); renderPageList(); showEmpty(true);
-  S.licensePromise = initLicense();
-  window.__PDFCompare = { S, askLicense, refresh, setMode, openPdf, updateCrisp, applyView, renderPair, renderRegionCanvas, diffCanvas, bMatrix };
+  window.__PDFCompare = { S, refresh, setMode, openPdf, updateCrisp, applyView, renderPair, renderRegionCanvas, diffCanvas, bMatrix };
 
   if (window.api) {
     const inActiveTab = () => { try { return window.parent === window || !window.parent.KMShell || window.parent.KMShell.isActive(window); } catch (e) { return true; } }; // chỉ tab đang hiện mới nhận file mở từ ngoài

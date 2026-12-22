@@ -3,7 +3,7 @@ const http = require('http'), fs = require('fs'), path = require('path');
 const NM = '/opt/npm-tools/node_modules'; const { chromium } = require(NM + '/playwright');
 const ROOTS = (process.env.KM_ROOTS || [path.resolve(__dirname, '../../src'), '/mnt/user-data/outputs/KM-PDF-Comparison/src', '/mnt/user-data/uploads/KM-PDF-Comparison/src'].join(path.delimiter)).split(path.delimiter);
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css' };
-const stub = { '/vendor/pdf.min.js': '', '/license-pub.js': '', '/license-config.js': 'window.KM_LICENSE_CONFIG={contact:"test"};', '/license.js': 'window.KMLicense={verify:async()=>({ok:true,payload:{n:"T",p:"0"}}),normalizeId:x=>x};' };
+const stub = { '/vendor/pdf.min.js': '' };
 const server = http.createServer((req, res) => {
   const u = decodeURIComponent(req.url.split('?')[0]); if (stub[u] !== undefined) { res.setHeader('content-type', 'text/javascript'); return res.end(stub[u]); }
   let f = null; if (u === '/vendor/pdf-lib.min.js') f = NM + '/pdf-lib/dist/pdf-lib.min.js';

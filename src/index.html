@@ -154,24 +154,6 @@
 <input type="file" id="fileA" accept="application/pdf,.pdf" hidden>
 <input type="file" id="fileB" accept="application/pdf,.pdf" hidden>
 
-<div class="modal" id="modalLicense" hidden>
-  <form class="card lic" id="licForm" autocomplete="off">
-    <div class="lic-head"><div class="about-logo sm"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect x="2" y="3" width="17" height="22" rx="3" fill="#e5484d" opacity=".9"/><rect x="13" y="7" width="17" height="22" rx="3" fill="#2fb36d" opacity=".85" style="mix-blend-mode:screen"/></svg></div>
-      <div><h3 id="licTitle">Kích hoạt KM PDF Comparison</h3><p class="lic-sub">Phần mềm miễn phí — mỗi người dùng một key gắn với số điện thoại hoặc email của mình.</p></div></div>
-    <ol class="lic-steps">
-      <li>Xin key miễn phí từ tác giả: <span id="licContact"></span></li>
-      <li>Nhập đúng số điện thoại hoặc email đã đăng ký và dán key nhận được vào bên dưới.</li>
-    </ol>
-    <label class="lic-lab" for="licPhone">Số điện thoại hoặc email đã đăng ký</label>
-    <input id="licPhone" type="text" placeholder="VD: 0912 345 678 hoặc ten@email.com">
-    <label class="lic-lab" for="licKey">Key kích hoạt</label>
-    <textarea id="licKey" rows="4" spellcheck="false" placeholder="KM1.…"></textarea>
-    <div class="lic-err" id="licErr" role="alert" hidden></div>
-    <p class="lic-note">Thông tin đăng ký và key chỉ được lưu trên máy này để kiểm tra, không gửi đi đâu.</p>
-    <div class="row"><button type="button" class="btn" id="licCancel">Để sau</button><button class="btn primary" id="licOk">Kích hoạt</button></div>
-  </form>
-</div>
-
 <div class="modal" id="modalPwd" hidden>
   <form class="card" id="pwdForm">
     <h3>File có mật khẩu</h3>
@@ -210,17 +192,16 @@
     <header class="about-head">
       <div class="about-logo"><svg viewBox="0 0 32 32" width="44" height="44" aria-hidden="true"><rect x="2" y="3" width="17" height="22" rx="3" fill="#e5484d" opacity=".9"/><rect x="13" y="7" width="17" height="22" rx="3" fill="#2fb36d" opacity=".85" style="mix-blend-mode:screen"/></svg></div>
       <div>
-        <h2>KM PDF Comparison</h2>
+        <h2>PDF Comparison</h2>
         <p class="about-tag">Đối chiếu hai phiên bản bản vẽ PDF nhanh, rõ ràng và đáng tin cậy.</p>
         <span class="pill">Phiên bản 1.0.0</span><span class="pill free">Miễn phí</span>
-        <div class="lic-line" id="aboutLic"></div>
       </div>
     </header>
 
     <section>
       <h3>Về phần mềm</h3>
-      <p>Trong thiết kế và thi công, một nét vẽ bị thay đổi mà không ai để ý có thể kéo theo sai sót tốn kém ở công trường. <b>KM PDF Comparison</b> được tạo ra để giải quyết đúng việc đó: đặt hai phiên bản của cùng một bản vẽ cạnh nhau, tự căn chỉnh, rồi chỉ ra từng chỗ thêm, xoá hoặc thay đổi để người kiểm tra không bỏ sót chi tiết nào.</p>
-      <p>Phần mềm hoàn toàn <b>miễn phí</b> — mỗi người dùng nhận một key riêng, gắn với số điện thoại hoặc email của mình — dành cho kiến trúc sư, kỹ sư, người làm hồ sơ và bất kỳ ai cần kiểm tra, đối chiếu giữa các lần phát hành bản vẽ.</p>
+      <p>Trong thiết kế và thi công, một nét vẽ bị thay đổi mà không ai để ý có thể kéo theo sai sót tốn kém ở công trường. <b>PDF Comparison</b> được tạo ra để giải quyết đúng việc đó: đặt hai phiên bản của cùng một bản vẽ cạnh nhau, tự căn chỉnh, rồi chỉ ra từng chỗ thêm, xoá hoặc thay đổi để người kiểm tra không bỏ sót chi tiết nào.</p>
+      <p>Phần mềm hoàn toàn <b>miễn phí</b> và không cần key kích hoạt — dành cho kiến trúc sư, kỹ sư, người làm hồ sơ và bất kỳ ai cần kiểm tra, đối chiếu giữa các lần phát hành bản vẽ.</p>
     </section>
 
     <section class="feat">
@@ -254,9 +235,6 @@
 <script src="vendor/pdf.min.js"></script>
 <script src="vendor/jspdf.umd.min.js"></script>
 <script src="vendor/pdf-lib.min.js"></script>
-<script src="license-pub.js"></script>
-<script src="license-config.js"></script>
-<script src="license.js"></script>
 <script src="engine.js"></script>
 <script src="app.js"></script>
 </body>
