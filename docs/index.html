@@ -4950,7 +4950,7 @@ body.nt1 .tb-plan{display:none}
     &lt;/div&gt;
     &lt;/div&gt;
   &lt;nav class=&quot;tools&quot;&gt;
-    &lt;button class=&quot;tb on&quot; id=&quot;pSelect&quot; title=&quot;Chọn / kéo mặt bằng&quot;&gt;&lt;svg viewBox=&quot;0 0 24 24&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M5 3l14 8-6 2 4 7-3 1-4-7-5 4z&quot;/&gt;&lt;/svg&gt;Chọn&lt;/button&gt;
+    &lt;button class=&quot;tb on&quot; id=&quot;pSelect&quot; title=&quot;Chọn: kéo la bàn Bát Trạch tới vị trí mong muốn, hoặc kéo mặt bằng&quot;&gt;&lt;svg viewBox=&quot;0 0 24 24&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M5 3l14 8-6 2 4 7-3 1-4-7-5 4z&quot;/&gt;&lt;/svg&gt;Chọn&lt;/button&gt;
     &lt;div class=&quot;sep&quot;&gt;&lt;/div&gt;
     &lt;button class=&quot;tb&quot; id=&quot;pCalib&quot; title=&quot;Chọn hướng Nam – Bắc: chấm điểm 1 phía Nam rồi điểm 2 phía Bắc, mặt bằng tự quay&quot; disabled&gt;&lt;svg viewBox=&quot;0 0 24 24&quot; aria-hidden=&quot;true&quot;&gt;&lt;circle cx=&quot;12&quot; cy=&quot;19&quot; r=&quot;2&quot;/&gt;&lt;circle cx=&quot;12&quot; cy=&quot;5&quot; r=&quot;2&quot;/&gt;&lt;path d=&quot;M12 7v10&quot;/&gt;&lt;/svg&gt;Nam–Bắc&lt;/button&gt;
     &lt;button class=&quot;tb&quot; id=&quot;pCenter&quot; title=&quot;Chọn lại tâm Bát Trạch: bấm vào giữa ngôi nhà&quot; disabled&gt;&lt;svg viewBox=&quot;0 0 24 24&quot; aria-hidden=&quot;true&quot;&gt;&lt;circle cx=&quot;12&quot; cy=&quot;12&quot; r=&quot;6&quot;/&gt;&lt;path d=&quot;M12 2v5M12 17v5M2 12h5M17 12h5&quot;/&gt;&lt;/svg&gt;Tâm nhà&lt;/button&gt;
@@ -5677,10 +5677,24 @@ $(&#39;pPage&#39;).addEventListener(&#39;change&#39;, async () =&gt; {
 
 /* ---------- thao tác chuột: kéo, zoom, chấm điểm ---------- */
 let drag = null;
-stage.addEventListener(&#39;pointerdown&#39;, (e) =&gt; { if (!S.doc || e.button !== 0) return; stage.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, tx: S.tx, ty: S.ty, moved: false }; });
+function compHit(e) {
+  if (!S.doc || !S.center || !compG || !$(&#39;pShow&#39;).checked || S.mode !== &#39;idle&#39;) return false;
+  const r = stage.getBoundingClientRect(), q = toScreen(S.center), Rpx = Math.min(S.W, S.H) * parseInt($(&#39;pSize&#39;).value) / 100 * 0.5 * S.s;
+  return Math.hypot(e.clientX - r.left - q.x, e.clientY - r.top - q.y) &lt;= Rpx;
+}
+stage.addEventListener(&#39;pointerdown&#39;, (e) =&gt; {
+  if (!S.doc || e.button !== 0) return; stage.setPointerCapture(e.pointerId);
+  drag = { x: e.clientX, y: e.clientY, tx: S.tx, ty: S.ty, moved: false };
+  if (compHit(e)) { const r = stage.getBoundingClientRect(), q = toScreen(S.center), pp = toPlan(e.clientX - r.left, e.clientY - r.top); drag.comp = { ox: S.center.x - pp.x, oy: S.center.y - pp.y, hist: false }; }
+});
 stage.addEventListener(&#39;pointermove&#39;, (e) =&gt; {
-  if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (!drag) { stage.style.cursor = compHit(e) ? &#39;move&#39; : &#39;&#39;; return; } const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
   if (Math.hypot(dx, dy) &gt; 4) drag.moved = true;
+  if (drag.comp &amp;&amp; drag.moved) {
+    if (!drag.comp.hist) { pushHist(); drag.comp.hist = true; }
+    const r = stage.getBoundingClientRect(), pp = toPlan(e.clientX - r.left, e.clientY - r.top);
+    S.center = { x: pp.x + drag.comp.ox, y: pp.y + drag.comp.oy }; placeCompass(); stage.style.cursor = &#39;move&#39;; return;
+  }
   if (drag.moved &amp;&amp; S.mode === &#39;idle&#39;) { S.tx = drag.tx + dx; S.ty = drag.ty + dy; userView = true; applyView(); stage.style.cursor = &#39;grabbing&#39;; }
 });
 stage.addEventListener(&#39;pointerup&#39;, (e) =&gt; {
@@ -5711,7 +5725,7 @@ window.FS_onChange = () =&gt; { if (S.doc) { buildCompass(); drawLegend(); } };
 window.FS_onShow = (tab) =&gt; { if (tab === &#39;t1&#39; &amp;&amp; S.doc) requestAnimationFrame(() =&gt; { if (S.needFit) fit(); }); };
 if (window.ResizeObserver) new ResizeObserver(() =&gt; { if (S.doc &amp;&amp; (S.needFit || !userView) &amp;&amp; stageSize().w &gt; 10) { cancelAnimationFrame(S.anim); fit(); } }).observe(stage);
 
-$(&#39;pSelect&#39;).addEventListener(&#39;click&#39;, () =&gt; { setMode(&#39;idle&#39;); $(&#39;pHint&#39;).textContent = &#39;Kéo để di chuyển mặt bằng, lăn chuột để phóng to.&#39;; });
+$(&#39;pSelect&#39;).addEventListener(&#39;click&#39;, () =&gt; { setMode(&#39;idle&#39;); $(&#39;pHint&#39;).textContent = &#39;Kéo vào la bàn Bát Trạch để dời tới vị trí mong muốn; kéo chỗ khác để di chuyển mặt bằng, lăn chuột để phóng to.&#39;; });
 $(&#39;pShowBtn&#39;).addEventListener(&#39;click&#39;, () =&gt; { $(&#39;pShow&#39;).checked = !$(&#39;pShow&#39;).checked; $(&#39;pShowBtn&#39;).classList.toggle(&#39;on&#39;, $(&#39;pShow&#39;).checked); buildCompass(); });
 $(&#39;pUndo&#39;).addEventListener(&#39;click&#39;, undo);
 document.addEventListener(&#39;keydown&#39;, (e) =&gt; { if (e.ctrlKey &amp;&amp; (e.key === &#39;z&#39; || e.key === &#39;Z&#39;) &amp;&amp; S.doc &amp;&amp; !/input|textarea|select/i.test((e.target.tagName || &#39;&#39;))) { e.preventDefault(); undo(); } });

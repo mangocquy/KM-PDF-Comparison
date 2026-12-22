@@ -204,10 +204,24 @@ $('pPage').addEventListener('change', async () => {
 
 /* ---------- thao tác chuột: kéo, zoom, chấm điểm ---------- */
 let drag = null;
-stage.addEventListener('pointerdown', (e) => { if (!S.doc || e.button !== 0) return; stage.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, tx: S.tx, ty: S.ty, moved: false }; });
+function compHit(e) {
+  if (!S.doc || !S.center || !compG || !$('pShow').checked || S.mode !== 'idle') return false;
+  const r = stage.getBoundingClientRect(), q = toScreen(S.center), Rpx = Math.min(S.W, S.H) * parseInt($('pSize').value) / 100 * 0.5 * S.s;
+  return Math.hypot(e.clientX - r.left - q.x, e.clientY - r.top - q.y) <= Rpx;
+}
+stage.addEventListener('pointerdown', (e) => {
+  if (!S.doc || e.button !== 0) return; stage.setPointerCapture(e.pointerId);
+  drag = { x: e.clientX, y: e.clientY, tx: S.tx, ty: S.ty, moved: false };
+  if (compHit(e)) { const r = stage.getBoundingClientRect(), q = toScreen(S.center), pp = toPlan(e.clientX - r.left, e.clientY - r.top); drag.comp = { ox: S.center.x - pp.x, oy: S.center.y - pp.y, hist: false }; }
+});
 stage.addEventListener('pointermove', (e) => {
-  if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (!drag) { stage.style.cursor = compHit(e) ? 'move' : ''; return; } const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
   if (Math.hypot(dx, dy) > 4) drag.moved = true;
+  if (drag.comp && drag.moved) {
+    if (!drag.comp.hist) { pushHist(); drag.comp.hist = true; }
+    const r = stage.getBoundingClientRect(), pp = toPlan(e.clientX - r.left, e.clientY - r.top);
+    S.center = { x: pp.x + drag.comp.ox, y: pp.y + drag.comp.oy }; placeCompass(); stage.style.cursor = 'move'; return;
+  }
   if (drag.moved && S.mode === 'idle') { S.tx = drag.tx + dx; S.ty = drag.ty + dy; userView = true; applyView(); stage.style.cursor = 'grabbing'; }
 });
 stage.addEventListener('pointerup', (e) => {
@@ -238,7 +252,7 @@ window.FS_onChange = () => { if (S.doc) { buildCompass(); drawLegend(); } };
 window.FS_onShow = (tab) => { if (tab === 't1' && S.doc) requestAnimationFrame(() => { if (S.needFit) fit(); }); };
 if (window.ResizeObserver) new ResizeObserver(() => { if (S.doc && (S.needFit || !userView) && stageSize().w > 10) { cancelAnimationFrame(S.anim); fit(); } }).observe(stage);
 
-$('pSelect').addEventListener('click', () => { setMode('idle'); $('pHint').textContent = 'Kéo để di chuyển mặt bằng, lăn chuột để phóng to.'; });
+$('pSelect').addEventListener('click', () => { setMode('idle'); $('pHint').textContent = 'Kéo vào la bàn Bát Trạch để dời tới vị trí mong muốn; kéo chỗ khác để di chuyển mặt bằng, lăn chuột để phóng to.'; });
 $('pShowBtn').addEventListener('click', () => { $('pShow').checked = !$('pShow').checked; $('pShowBtn').classList.toggle('on', $('pShow').checked); buildCompass(); });
 $('pUndo').addEventListener('click', undo);
 document.addEventListener('keydown', (e) => { if (e.ctrlKey && (e.key === 'z' || e.key === 'Z') && S.doc && !/input|textarea|select/i.test((e.target.tagName || ''))) { e.preventDefault(); undo(); } });
