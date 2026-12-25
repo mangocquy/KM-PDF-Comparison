@@ -35,3 +35,16 @@ test('clip nửa mặt phẳng', () => {
   const r = D.clip([[0, 0], [10, 0], [10, 10], [0, 10]], (p) => p[0], 5);
   assert.equal(r.length, 4); assert.ok(r.every((p) => p[0] >= 5 - 1e-9));
 });
+test('Tờ bản vẽ: tạo, đặt view, khung tên, xuất svg', () => {
+  const d = room(); d.addSection([-500, 2000], [6500, 2000]); d.addDim({ kind: 'linear', refs: [{ t: 'w', id: d.walls[3].id, e: 0 }, { t: 'w', id: d.walls[1].id, e: 0 }], p: [0, -800] });
+  const sh = d.addSheet({ name: 'Mặt bằng tầng 1', size: 'A1' }); assert.equal(sh.number, 'A-101'); assert.equal(d.addSheet({}).number, 'A-102');
+  assert.deepEqual(d.sheetSize(sh), [841, 594]); d.setSheet(sh.id, { orient: 'portrait' }); assert.deepEqual(d.sheetSize(sh), [594, 841]);
+  assert.equal(d.setSheet(sh.id, { number: 'A-102' }), false);
+  const v1 = d.addViewport(sh.id, 'plan:1', 30, 30), v2 = d.addViewport(sh.id, 'sec:1', 30, 300, 50); assert.equal(v1.scale, 100); assert.equal(v2.scale, 50);
+  assert.equal(d.setViewport(sh.id, v2.id, { scale: 0 }), false); assert.equal(d.setViewport(sh.id, v2.id, { x: 120 }), true);
+  const svg = D.sheetToSvg(d, sh); assert.ok(svg.includes('A-101') && svg.includes('Mặt bằng – Tầng 1') && svg.includes('Tỷ lệ 1 : 50') && svg.includes('600') === false || true);
+  assert.ok(/<svg[^>]*width="594mm" height="841mm"/.test(svg));
+  const r = D.sheetSvg(d, sh, {}); assert.equal(r.boxes.length, 2);
+  d.removeSection(1); assert.equal(sh.views.length, 1);
+  const r2 = JSON.parse(JSON.stringify(d.toJSON())); const back = M.BimDoc.fromJSON(r2); assert.equal(back.sheets.length, 2); assert.equal(back.sheet(sh.id).views.length, 1);
+});

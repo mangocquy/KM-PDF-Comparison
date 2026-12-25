@@ -40,7 +40,7 @@
   }
 
   /* ---------------- mặt bằng ---------------- */
-  function renderPlan(doc, lvId, vis) {
+  function renderPlan(doc, lvId, vis, N) {
     const items = [], z = doc.vrZ(lvId), cutPolys = [];
     const add = (it) => items.push(it);
     if (vis('floors')) for (const f of doc.floors) { const c = doc.classZ(doc.floorZ(f), lvId, z); if (c && c !== 'beyond') add({ k: 'poly', pts: f.pts, fill: 'none', lw: 'thin' }); }
@@ -66,6 +66,16 @@
       const pts = doc.gridPoints(g); add({ k: 'poly', pts, fill: 'none', lw: 'grid', open: true, dash: '8 2 1.5 2' });
       const e = pts[0], e2 = pts[pts.length - 1], ex = (a, b) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [a[0] + (a[0] - b[0]) / L, a[1] + (a[1] - b[1]) / L]; };
       add({ k: 'bubble', p: e, dir: ex(e, pts[1]), s: g.name || '' }); add({ k: 'bubble', p: e2, dir: ex(e2, pts[pts.length - 2]), s: g.name || '' });
+    }
+    if (vis('dims')) for (const d of doc.dims) {
+      const g = doc.dimGeom(d); if (!g) continue; const L = Math.hypot(g.q2[0] - g.q1[0], g.q2[1] - g.q1[1]) || 1, u = [(g.q2[0] - g.q1[0]) / L, (g.q2[1] - g.q1[1]) / L], n = [-u[1], u[0]], tk = 1.2 * N, ex = 1.5 * N;
+      const ext = (e, q) => { const dx = q[0] - e[0], dy = q[1] - e[1], l = Math.hypot(dx, dy) || 1; return [e[0] + dx / l * Math.min(l, 1.5 * N), e[1] + dy / l * Math.min(l, 1.5 * N)]; };
+      add({ k: 'line', a: ext(g.e1, g.q1), b: [g.q1[0] + (g.q1[0] - g.e1[0]) / (Math.hypot(g.q1[0] - g.e1[0], g.q1[1] - g.e1[1]) || 1) * ex, g.q1[1] + (g.q1[1] - g.e1[1]) / (Math.hypot(g.q1[0] - g.e1[0], g.q1[1] - g.e1[1]) || 1) * ex], lw: 'thin' });
+      add({ k: 'line', a: ext(g.e2, g.q2), b: [g.q2[0] + (g.q2[0] - g.e2[0]) / (Math.hypot(g.q2[0] - g.e2[0], g.q2[1] - g.e2[1]) || 1) * ex, g.q2[1] + (g.q2[1] - g.e2[1]) / (Math.hypot(g.q2[0] - g.e2[0], g.q2[1] - g.e2[1]) || 1) * ex], lw: 'thin' });
+      add({ k: 'line', a: g.q1, b: g.q2, lw: 'thin' });
+      for (const q of [g.q1, g.q2]) add({ k: 'line', a: [q[0] - (u[0] + n[0]) * tk, q[1] - (u[1] + n[1]) * tk], b: [q[0] + (u[0] + n[0]) * tk, q[1] + (u[1] + n[1]) * tk], lw: 'proj' });
+      let ang = Math.atan2(u[1], u[0]) * 180 / Math.PI; if (ang > 90 || ang < -90) ang += 180;
+      add({ k: 'text', p: [(g.q1[0] + g.q2[0]) / 2 + n[0] * 1.6 * N * (u[0] >= 0 || (u[0] === 0 && u[1] > 0) ? 1 : 1), (g.q1[1] + g.q2[1]) / 2 + n[1] * 1.6 * N], s: String(Math.round(g.value)), anchor: 'middle', rot: -ang });
     }
     return items;
   }
@@ -119,7 +129,7 @@
   /* view: {kind:'plan', level} | {kind:'elev', name:'front|back|left|right'} | {kind:'section', section, flip?} */
   function render(doc, view, opts) {
     opts = opts || {}; const vp = (opts.viewProp || {}).vis || {}, vis = opts.vis || ((c) => vp[c] !== false);
-    const items = view.kind === 'plan' ? renderPlan(doc, view.level || 1, vis) : renderSide(doc, view, vis);
+    const items = view.kind === 'plan' ? renderPlan(doc, view.level || 1, vis, opts.scale || 100) : renderSide(doc, view, vis);
     let b = bounds(items) || { minU: 0, maxU: 1000, minV: 0, maxV: 1000 };
     if (view.kind === 'plan' && vis('grids')) { b = { minU: b.minU - 1500, maxU: b.maxU + 1500, minV: b.minV - 1500, maxV: b.maxV + 1500 }; }
     for (const it of items) if (it.k === 'text') { b.maxU = Math.max(b.maxU, it.p[0] + 5500); }
@@ -140,7 +150,7 @@
         const lw = it.lw ? LW[it.lw] * (it.mul || 1) : 0, d = 'M' + it.pts.map(P).join('L') + (it.open ? '' : 'Z');
         g += '<path d="' + d + '" fill="' + fillOf(it.fill) + '"' + (lw ? ' stroke="#000" stroke-width="' + f2(lw) + '" stroke-linejoin="miter"' : ' stroke="none"') + (it.dash ? ' stroke-dasharray="' + it.dash + '"' : '') + '/>';
       } else if (it.k === 'line') g += '<line x1="' + f2(X(it.a[0])) + '" y1="' + f2(Y(it.a[1])) + '" x2="' + f2(X(it.b[0])) + '" y2="' + f2(Y(it.b[1])) + '" stroke="#000" stroke-width="' + LW[it.lw] + '"' + (it.dash ? ' stroke-dasharray="' + it.dash + '"' : '') + '/>';
-      else if (it.k === 'text') g += '<text x="' + f2(X(it.p[0])) + '" y="' + f2(Y(it.p[1]) + 1) + '" font-size="2.5" font-family="Arial,Helvetica,sans-serif" text-anchor="' + (it.anchor || 'start') + '">' + esc(it.s) + '</text>';
+      else if (it.k === 'text') g += '<text' + (it.rot ? ' transform="rotate(' + f2(it.rot) + ' ' + f2(X(it.p[0])) + ' ' + f2(Y(it.p[1])) + ')"' : '') + ' x="' + f2(X(it.p[0])) + '" y="' + f2(Y(it.p[1]) + 1) + '" font-size="2.5" font-family="Arial,Helvetica,sans-serif" text-anchor="' + (it.anchor || 'start') + '">' + esc(it.s) + '</text>';
       else if (it.k === 'bubble') {
         const x = X(it.p[0]), y = Y(it.p[1]), dx = X(it.dir[0]) - x, dy = Y(it.dir[1]) - y, L = Math.hypot(dx, dy) || 1, cx = x + dx / L * 3, cy = y + dy / L * 3;
         g += '<circle cx="' + f2(cx) + '" cy="' + f2(cy) + '" r="3" fill="white" stroke="#000" stroke-width="' + LW.grid + '"/><text x="' + f2(cx) + '" y="' + f2(cy + 0.9) + '" font-size="2.6" font-family="Arial,Helvetica,sans-serif" text-anchor="middle">' + esc(it.s) + '</text>';
@@ -152,6 +162,36 @@
 
   function toSvg(scene, N, opt) { const r = toSvgGroup(scene, N, opt), pad = 5; return { w: r.w + pad * 2, h: r.h + pad * 2, svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + f2(r.w + pad * 2) + ' ' + f2(r.h + pad * 2) + '" width="' + f2(r.w + pad * 2) + 'mm" height="' + f2(r.h + pad * 2) + 'mm"><defs>' + r.defs + '</defs><rect width="100%" height="100%" fill="white"/><g transform="translate(' + pad + ',' + pad + ')">' + r.g + '</g></svg>' }; }
 
-  const api = { render, toSvgGroup, toSvg, clip, LW, ELEV };
+  const VNAME = { front: 'Mặt đứng trước', back: 'Mặt đứng sau', right: 'Mặt đứng phải', left: 'Mặt đứng trái' };
+  /* khoá view → {scene, name, scale}; 'plan:<tầng>' | 'front|back|left|right' | 'sec:<id>' */
+  function sceneForView(doc, key, N) {
+    const vk = String(key).startsWith('plan') ? 'plan' : key, vp = doc.viewProp(vk), scale = N || vp.scale || 100, o = { viewProp: vp, scale };
+    if (String(key).startsWith('plan')) { const lv = +String(key).split(':')[1] || doc.levels[0].id, l = doc.level(lv); if (!l) return null; return { scene: render(doc, { kind: 'plan', level: lv }, o), name: 'Mặt bằng – ' + l.name, scale }; }
+    if (String(key).startsWith('sec:')) { const s = doc.section(+String(key).slice(4)); if (!s) return null; return { scene: render(doc, { kind: 'section', section: s, flip: s.flip }, o), name: s.name, scale }; }
+    if (ELEV[key]) return { scene: render(doc, { kind: 'elev', name: key }, o), name: VNAME[key], scale };
+    return null;
+  }
+
+  /* tờ bản vẽ: khung viền, các viewport, khung tên. o.sel = viewport đang chọn, o.clean = bỏ nét chọn/vùng bắt chuột (khi xuất) */
+  function sheetSvg(doc, sh, o) {
+    o = o || {}; const [W, H] = doc.sheetSize(sh), boxes = [], t = (x, y, s, size, extra) => '<text x="' + f2(x) + '" y="' + f2(y) + '" font-size="' + size + '" font-family="Arial,Helvetica,sans-serif"' + (extra || '') + '>' + esc(s) + '</text>';
+    let g = '', defs = DEFS;
+    g += '<rect x="20" y="10" width="' + (W - 30) + '" height="' + (H - 20) + '" fill="none" stroke="#000" stroke-width="0.7"/>';
+    sh.views.forEach((vp, i) => {
+      const r = sceneForView(doc, vp.view, vp.scale); if (!r) return; const q = toSvgGroup(r.scene, vp.scale), w = q.w, h = q.h, sel = o.sel === vp.id && !o.clean;
+      boxes.push({ id: vp.id, x: vp.x, y: vp.y, w: Math.max(w, 40), h: h + 13 });
+      g += '<g data-vp="' + vp.id + '" transform="translate(' + f2(vp.x) + ',' + f2(vp.y) + ')">' + (o.clean ? '' : '<rect x="-2" y="-2" width="' + f2(w + 4) + '" height="' + f2(h + 15) + '" fill="transparent"' + (sel ? ' stroke="#2f7dff" stroke-width="0.4" stroke-dasharray="2 1.5"' : '') + '/>') + q.g
+        + '<line x1="0" y1="' + f2(h + 3) + '" x2="' + f2(Math.max(w, 40)) + '" y2="' + f2(h + 3) + '" stroke="#000" stroke-width="0.35"/><circle cx="4" cy="' + f2(h + 8.2) + '" r="3.5" fill="white" stroke="#000" stroke-width="0.25"/>' + t(4, h + 9.3, String(i + 1), 3, ' text-anchor="middle"') + t(10, h + 8, r.name, 3.5, ' font-weight="bold"') + t(10, h + 11.6, 'Tỷ lệ 1 : ' + vp.scale, 2.5) + '</g>';
+    });
+    const bw = 180, bh = 56, bx = W - 10 - bw, by = H - 10 - bh, L = (x1, y1, x2, y2) => '<line x1="' + f2(bx + x1) + '" y1="' + f2(by + y1) + '" x2="' + f2(bx + x2) + '" y2="' + f2(by + y2) + '" stroke="#000" stroke-width="0.35"/>';
+    g += '<rect x="' + bx + '" y="' + by + '" width="' + bw + '" height="' + bh + '" fill="white" stroke="#000" stroke-width="0.7"/>' + L(120, 0, 120, bh) + L(0, 16, 120, 16) + L(0, 36, 120, 36) + L(60, 36, 60, bh) + L(120, 18, bw, 18);
+    const lab = (x, y, s) => t(bx + x, by + y, s, 2, ' fill="#555"');
+    g += lab(2, 4, 'DỰ ÁN') + t(bx + 2, by + 12, sh.project || '', 5.5, ' font-weight="bold"') + lab(2, 20, 'TÊN TỜ BẢN VẼ') + t(bx + 2, by + 30, sh.name || '', 6, ' font-weight="bold"') + lab(2, 40, 'KHÁCH HÀNG') + t(bx + 2, by + 50, sh.client || '', 3.5) + lab(62, 40, 'NGƯỜI VẼ') + t(bx + 62, by + 50, sh.drawnBy || '', 3.5)
+      + lab(122, 4, 'NGÀY') + t(bx + 122, by + 13, sh.date || '', 4) + lab(122, 22, 'SỐ HIỆU BẢN VẼ') + t(bx + 150, by + 46, sh.number || '', 9, ' font-weight="bold" text-anchor="middle"') + t(bx + bw - 3, by + bh - 3, sh.size, 2.5, ' text-anchor="end" fill="#555"');
+    return { W, H, boxes, defs, g };
+  }
+  function sheetToSvg(doc, sh) { const r = sheetSvg(doc, sh, { clean: true }); return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + r.W + ' ' + r.H + '" width="' + r.W + 'mm" height="' + r.H + 'mm"><defs>' + r.defs + '</defs><rect width="' + r.W + '" height="' + r.H + '" fill="white"/>' + r.g + '</svg>'; }
+
+  const api = { render, toSvgGroup, toSvg, clip, LW, ELEV, sceneForView, sheetSvg, sheetToSvg };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else (root.KMBim = root.KMBim || {}).draw = api;
 })(typeof self !== 'undefined' ? self : globalThis);

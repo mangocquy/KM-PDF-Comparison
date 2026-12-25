@@ -299,8 +299,31 @@
       if (p.flip !== undefined) s.flip = p.flip === true || String(p.flip) === '1' || String(p.flip) === 'true';
       if (p.a) s.a = p.a.slice(); if (p.b) s.b = p.b.slice(); return true;
     },
-    removeSection(id) { const i = this.sections.findIndex((s) => s.id === id); if (i < 0) return false; this.sections.splice(i, 1); delete this.viewProps['sec:' + id]; return true; }
+    removeSection(id) { const i = this.sections.findIndex((s) => s.id === id); if (i < 0) return false; this.sections.splice(i, 1); for (const sh of this.sheets) sh.views = sh.views.filter((v) => v.view !== 'sec:' + id); delete this.viewProps['sec:' + id]; return true; }
   });
-  const api = { OPEN_DEF, shoelace, BimDoc, LOC, arcPoints, VERSION, PALETTE, nearestOnSeg, rayHitSeg, dist };
+  const SHEET_SIZES = { A0: [1189, 841], A1: [841, 594], A2: [594, 420], A3: [420, 297], A4: [297, 210] };
+  Object.assign(BimDoc.prototype, {
+    sheet(id) { return this.sheets.find((s) => s.id === id); },
+    nextSheetNumber() { let n = 101; const used = new Set(this.sheets.map((s) => s.number)); while (used.has('A-' + n)) n++; return 'A-' + n; },
+    addSheet(o) {
+      o = o || {}; const s = { id: ++this.eseq.sheet, number: o.number || this.nextSheetNumber(), name: o.name || 'Tờ bản vẽ chưa đặt tên', size: SHEET_SIZES[o.size] ? o.size : 'A1', orient: o.orient === 'portrait' ? 'portrait' : 'landscape', project: o.project || this.name || '', client: o.client || '', drawnBy: o.drawnBy || '', date: o.date || new Date().toISOString().slice(0, 10), views: [], vseq: 0 };
+      this.sheets.push(s); return s;
+    },
+    setSheet(id, p) {
+      const s = this.sheet(id); if (!s) return false;
+      if (p.number !== undefined) { const n = String(p.number).trim(); if (!n || this.sheets.some((x) => x.id !== id && x.number === n)) return false; s.number = n; }
+      if (p.size !== undefined) { if (!SHEET_SIZES[p.size]) return false; s.size = p.size; }
+      if (p.orient !== undefined) s.orient = p.orient === 'portrait' ? 'portrait' : 'landscape';
+      for (const k of ['name', 'project', 'client', 'drawnBy', 'date']) if (p[k] !== undefined) s[k] = String(p[k]);
+      return true;
+    },
+    removeSheet(id) { const i = this.sheets.findIndex((s) => s.id === id); if (i < 0) return false; this.sheets.splice(i, 1); return true; },
+    sheetSize(s) { const [w, h] = SHEET_SIZES[s.size] || SHEET_SIZES.A1; return s.orient === 'portrait' ? [h, w] : [w, h]; },
+    addViewport(sid, view, x, y, scale) { const s = this.sheet(sid); if (!s || !view) return null; const v = { id: ++s.vseq, view, x: +x || 0, y: +y || 0, scale: scale > 0 ? +scale : this.viewProp(String(view).startsWith('plan') ? 'plan' : view).scale || 100 }; s.views.push(v); return v; },
+    setViewport(sid, vid, p) { const s = this.sheet(sid), v = s && s.views.find((q) => q.id === vid); if (!v) return false; if (p.scale !== undefined) { const n = +p.scale; if (!(n >= 1 && n <= 5000)) return false; v.scale = n; } if (p.x !== undefined) v.x = +p.x; if (p.y !== undefined) v.y = +p.y; return true; },
+    removeViewport(sid, vid) { const s = this.sheet(sid); if (!s) return false; const i = s.views.findIndex((q) => q.id === vid); if (i < 0) return false; s.views.splice(i, 1); return true; },
+    viewUsedOnSheet(view) { return this.sheets.some((s) => s.views.some((v) => v.view === view)); }
+  });
+  const api = { SHEET_SIZES, OPEN_DEF, shoelace, BimDoc, LOC, arcPoints, VERSION, PALETTE, nearestOnSeg, rayHitSeg, dist };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else (root.KMBim = root.KMBim || {}).model = api;
 })(typeof self !== 'undefined' ? self : globalThis);
