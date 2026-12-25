@@ -6,7 +6,7 @@
   const VERSION = 1;
 
   class RiotDoc {
-    constructor() { this.nextId = 1; this.cals = {}; this._items = {}; this.zones = new Zn.ZoneRegistry(); this.table = {}; this.ptable = {}; this.ltable = {}; this.tblOpt = { area: true, points: true, total: true }; this.wallGroups = []; this.wallSeq = 0; this.openDef = { door: { w: 900, h: 2100 }, window: { w: 1200, h: 1200 } }; this.lineSeq = 0; this.groups = []; }
+    constructor() { this.nextId = 1; this.cals = {}; this._items = {}; this.zones = new Zn.ZoneRegistry(); this.table = {}; this.ptable = {}; this.ltable = {}; this.tblOpt = { area: true, points: true, total: true }; this.wallGroups = []; this.wallSeq = 0; this.openGroups = []; this.openSeq = 0; this.lineSeq = 0; this.groups = []; }
 
     getCal(page) { return this.cals[page] || null; }
     setCal(page, cal) { this.cals[page] = { mmPerUnit: cal.mmPerUnit }; }
@@ -94,19 +94,36 @@
     }
     /* ---- lỗ mở tường: cửa đi / cửa sổ, rộng × cao (mm), dày bằng tường nên không cần tính; trừ khỏi diện tích tường ---- */
     openingsOf(id) { const out = []; for (const p of Object.keys(this._items)) for (const it of this._items[p]) if (it.type === 'measure' && it.kind === 'opening' && it.wall === id) out.push(it); return out; }
-    /* thống kê cửa theo loại + kích thước: cùng kích thước gộp thành một kiểu (đếm số bộ); khác kích thước tự đánh số Cửa đi 1, 2… / Cửa sổ 1, 2… */
-    openTypes() {
-      const items = []; for (const p of Object.keys(this._items)) for (const it of this._items[p]) if (it.type === 'measure' && it.kind === 'opening') items.push(it);
-      items.sort((a, b) => a.id - b.id);
-      const types = [], seq = { door: 0, window: 0 };
-      for (const it of items) {
-        const o = it.otype === 'window' ? 'window' : 'door', key = o + '|' + it.wMm + '|' + it.hMm; let t = types.find((x) => x.key === key);
-        if (!t) { const no = ++seq[o]; t = { key, otype: o, wMm: it.wMm, hMm: it.hMm, no, code: (o === 'window' ? 'CS' : 'CĐ') + no, name: (o === 'window' ? 'Cửa sổ ' : 'Cửa đi ') + no, count: 0, areaEach: (it.wMm / 1000) * (it.hMm / 1000), areaTotal: 0 }; types.push(t); }
-        t.count++; t.areaTotal += t.areaEach;
-      }
-      return types;
+    /* nhóm cửa: mỗi nhóm có loại (cửa đi / cửa sổ), rộng × cao; cửa thuộc nhóm nào thì lấy kích thước của nhóm đó.
+       Nhóm tường của cửa tự lấy theo tường chứa nó. */
+    addOpenGroup(o) {
+      const g = Object.assign({ otype: 'door', wMm: 900, hMm: 2100 }, o || {}); g.otype = g.otype === 'window' ? 'window' : 'door';
+      if (!g.name) g.name = (g.otype === 'window' ? 'Cửa sổ ' : 'Cửa đi ') + (this.openGroups.filter((x) => x.otype === g.otype).length + 1);
+      g.id = ++this.openSeq; this.openGroups.push(g); return g;
     }
-    openType(it) { return this.openTypes().find((t) => t.key === (it.otype === 'window' ? 'window' : 'door') + '|' + it.wMm + '|' + it.hMm) || null; }
+    openGroup(id) { return this.openGroups.find((g) => g.id === id) || null; }
+    openGroupsOf(otype) { return this.openGroups.filter((g) => g.otype === otype); }
+    ensureOpenGroup(otype) { return this.openGroupsOf(otype)[0] || this.addOpenGroup(otype === 'window' ? { otype: 'window', wMm: 1200, hMm: 1200 } : { otype: 'door', wMm: 900, hMm: 2100 }); }
+    allOpenings() { const out = []; for (const p of Object.keys(this._items)) for (const it of this._items[p]) if (it.type === 'measure' && it.kind === 'opening') out.push(it); return out.sort((a, b) => a.id - b.id); }
+    normOpenings() { // cửa cũ / cửa chưa có nhóm: gom vào nhóm cùng loại + kích thước (tạo nhóm nếu chưa có)
+      for (const it of this.allOpenings()) {
+        if (it.ogrp && this.openGroup(it.ogrp)) continue; const o = it.otype === 'window' ? 'window' : 'door';
+        const g = this.openGroups.find((x) => x.otype === o && x.wMm === it.wMm && x.hMm === it.hMm) || this.addOpenGroup({ otype: o, wMm: it.wMm, hMm: it.hMm }); it.ogrp = g.id;
+      }
+    }
+    refreshOpenings() { // kích thước theo nhóm cửa, nhóm tường theo tường chứa nó
+      this.normOpenings();
+      for (const it of this.allOpenings()) { const g = this.openGroup(it.ogrp); if (g) { it.wMm = g.wMm; it.hMm = g.hMm; it.otype = g.otype; } const h = it.host ? this.findItem(it.host) : null; if (h && h.kind === 'wall') it.wall = h.wall; }
+    }
+    setOpenGroup(id, patch) { const g = this.openGroup(id); if (!g) return; Object.assign(g, patch); this.refreshOpenings(); for (const it of this.allOpenings()) if (it.ogrp === id) this.rebuildOpening(it); }
+    removeOpenGroup(id) { const g = this.openGroup(id); if (!g) return false; if (this.allOpenings().some((it) => it.ogrp === id)) return false; if (this.openGroupsOf(g.otype).length <= 1) return false; this.openGroups = this.openGroups.filter((x) => x.id !== id); return true; }
+    /* thống kê theo nhóm cửa: STT | nhóm (mã CĐ1, CS1…) | kích thước | số lượng */
+    openTypes() {
+      this.refreshOpenings(); const out = [];
+      for (const o of ['door', 'window']) this.openGroupsOf(o).forEach((g, i) => out.push({ key: o + '|' + g.id, id: g.id, otype: o, wMm: g.wMm, hMm: g.hMm, no: i + 1, code: (o === 'window' ? 'CS' : 'CĐ') + (i + 1), name: g.name, count: this.allOpenings().filter((it) => it.ogrp === g.id).length, areaEach: (g.wMm / 1000) * (g.hMm / 1000), areaTotal: 0 }));
+      for (const t of out) t.areaTotal = t.areaEach * t.count; return out;
+    }
+    openType(it) { return this.openTypes().find((t) => t.id === it.ogrp) || null; }
     rebuildOpening(it) {
       const g = this.wallGroup(it.wall), cal = this.getCal(it.page), mpu = (cal && cal.mmPerUnit) || it.mpu || 1, hw = it.wMm / 2 / mpu, ht = (g ? g.thickMm : 200) / 2 / mpu;
       const u = [Math.cos(it.ang || 0), Math.sin(it.ang || 0)], n = [-u[1], u[0]], c = it.pos;
@@ -115,6 +132,7 @@
       it.path = Shp.path([Shp.seg(q[0], q[1]), Shp.seg(q[1], q[2]), Shp.seg(q[2], q[3]), Shp.seg(q[3], q[0])], true);
     }
     wallTable(pg) {
+      this.refreshOpenings();
       const uncal = new Set(), groups = this.wallGroups.map((g) => ({ ...g, lengthMm: 0, areaM2: 0, volM3: 0, count: 0, doorCount: 0, doorAreaM2: 0, winCount: 0, winAreaM2: 0, netAreaM2: 0 }));
       for (const page of this._pg(pg)) for (const it of this._items[page]) {
         if (it.type !== 'measure' || it.kind !== 'wall') continue;
@@ -190,11 +208,11 @@
       return { groups, uncalibratedPages: Array.from(uncal).sort((a, b) => a - b) };
     }
 
-    toJSON() { return { version: VERSION, nextId: this.nextId, cals: this.cals, items: this._items, zones: this.zones.toJSON(), table: this.table, ptable: this.ptable, ltable: this.ltable, tblOpt: this.tblOpt, wallGroups: this.wallGroups, wallSeq: this.wallSeq, openDef: this.openDef, lineSeq: this.lineSeq, groups: this.groups }; }
+    toJSON() { return { version: VERSION, nextId: this.nextId, cals: this.cals, items: this._items, zones: this.zones.toJSON(), table: this.table, ptable: this.ptable, ltable: this.ltable, tblOpt: this.tblOpt, wallGroups: this.wallGroups, wallSeq: this.wallSeq, openGroups: this.openGroups, openSeq: this.openSeq, lineSeq: this.lineSeq, groups: this.groups }; }
     static fromJSON(data) {
       const d = new RiotDoc();
       if (!data || data.version !== VERSION) return d;
-      d.nextId = data.nextId || 1; d.cals = data.cals || {}; d._items = data.items || {}; d.zones = Zn.ZoneRegistry.fromJSON(data.zones); d.table = normTbl(data.table); d.ptable = normTbl(data.ptable); d.ltable = normTbl(data.ltable); d.tblOpt = Object.assign({ area: true, points: true, total: true }, data.tblOpt || {}); d.wallGroups = data.wallGroups || []; d.wallSeq = data.wallSeq || 0; d.openDef = Object.assign({}, d.openDef, data.openDef || {}); d.lineSeq = data.lineSeq || 0; d.groups = Array.isArray(data.groups) ? data.groups : [];
+      d.nextId = data.nextId || 1; d.cals = data.cals || {}; d._items = data.items || {}; d.zones = Zn.ZoneRegistry.fromJSON(data.zones); d.table = normTbl(data.table); d.ptable = normTbl(data.ptable); d.ltable = normTbl(data.ltable); d.tblOpt = Object.assign({ area: true, points: true, total: true }, data.tblOpt || {}); d.wallGroups = data.wallGroups || []; d.wallSeq = data.wallSeq || 0; d.openGroups = data.openGroups || []; d.openSeq = data.openSeq || 0; d.normOpenings(); d.lineSeq = data.lineSeq || 0; d.groups = Array.isArray(data.groups) ? data.groups : [];
       return d;
     }
   }

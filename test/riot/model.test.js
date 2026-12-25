@@ -194,16 +194,20 @@ test('lỗ mở tường: cửa đi/cửa sổ trừ khỏi diện tích tườn
   assert.ok(Math.abs(r.netAreaM2 - (30 - 1.89 - 1.44)) < 1e-9);
   assert.doesNotThrow(() => d.groupSummary());
   const back = RiotDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON())));
-  assert.strictEqual(back.openDef.door.w, 900);
+  assert.strictEqual(back.openGroups.length, 2);
 });
 
-test('thống kê cửa: cùng kích thước gộp bộ, khác kích thước đánh số', () => {
+test('nhóm cửa: kích thước theo nhóm, đổi nhóm tự đổi kích thước', () => {
   const { RiotDoc } = require('../../src/riot/model');
   const assert = require('assert');
-  const d = new RiotDoc(); const g = d.addWallGroup({});
-  const add = (otype, w, h) => d.addItem(1, { type: 'measure', kind: 'opening', otype, wall: g.id, pos: [0, 0], ang: 0, wMm: w, hMm: h, mpu: 1 });
-  add('door', 900, 2100); add('door', 900, 2100); add('door', 1000, 2200); add('window', 1200, 1200); add('window', 1200, 1200);
-  const t = d.openTypes();
-  assert.deepStrictEqual(t.map((x) => [x.code, x.count]), [['CĐ1', 2], ['CĐ2', 1], ['CS1', 2]]);
-  assert.ok(Math.abs(t[0].areaTotal - 3.78) < 1e-9);
+  const d = new RiotDoc(); const w = d.addWallGroup({});
+  const g1 = d.addOpenGroup({ otype: 'door', wMm: 900, hMm: 2100 }), g2 = d.addOpenGroup({ otype: 'door', wMm: 1000, hMm: 2200 }), s1 = d.addOpenGroup({ otype: 'window', wMm: 1200, hMm: 1200 });
+  const add = (g) => d.addItem(1, { type: 'measure', kind: 'opening', wall: w.id, ogrp: g.id, pos: [0, 0], ang: 0, mpu: 1 });
+  const a = add(g1), b = add(g1), c = add(g2); add(s1);
+  let t = d.openTypes();
+  assert.deepStrictEqual(t.map((x) => [x.code, x.count]), [['CĐ1', 2], ['CĐ2', 1], ['CS1', 1]]);
+  const it = d.findItem(c.id); it.ogrp = g1.id; d.refreshOpenings();
+  assert.strictEqual(it.wMm, 900); assert.strictEqual(d.openTypes()[0].count, 3);
+  d.setOpenGroup(g1.id, { wMm: 800 }); assert.strictEqual(d.findItem(a.id).wMm, 800);
+  assert.strictEqual(d.removeOpenGroup(g1.id), false); assert.strictEqual(d.removeOpenGroup(g2.id), true);
 });

@@ -147,7 +147,7 @@
         if (cal && showLabels) await textAnnot(pi, Lab.formatLengthMm(mm), g.text[0], g.text[1], g.angleDeg, labelOpts);
         return;
       }
-      if (it.kind === 'opening') doc.rebuildOpening(it);
+      if (it.kind === 'opening') { doc.refreshOpenings(); doc.rebuildOpening(it); }
       const P = it.path; if (!P || !P.segments || !P.segments.length) return;
       const pts = points(P, 48), rect = bounds(pts, w + 1);
       const closed = it.kind === 'area' || it.kind === 'opening';
