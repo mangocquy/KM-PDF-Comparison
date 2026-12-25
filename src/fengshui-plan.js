@@ -352,7 +352,7 @@ const STAR = {
 const LVL = { rt: ['RẤT TỐT', '#4fd69c'], t: ['TỐT', '#5fd493'], cl: ['CẦN LƯU Ý', '#ff7a6b'], ln: ['LƯU Ý', '#f0a04b'], na: ['CHƯA CÓ CUNG', '#8b97ab'] };
 const lastType = { v: 'ngu' };
 const typeOf = (k) => TYPES.find((t) => t[0] === k) || TYPES[TYPES.length - 1];
-function autoName(type) { const c = S.notes.filter((n) => n.type === type).length + 1; return typeOf(type)[1] + (c > 1 ? ' ' + c : ''); }
+function autoName(type, ex) { const c = S.notes.filter((n) => n.type === type && n.id !== ex).length + 1; return typeOf(type)[1] + (c > 1 ? ' ' + c : ''); }
 function evalNote(n) {
   if (!S.center) return null;
   const c = toScreen(S.center), q = toScreen(n.p), ang = norm(Math.atan2(q.x - c.x, -(q.y - c.y)) * 180 / Math.PI), idx = Math.round(ang / 45) % 8;
@@ -457,11 +457,11 @@ function openEditor(n, isNew) {
 function saveEditor() {
   if (!S.ed) return; const n = S.notes.find((x) => x.id === S.ed.id); if (!n) { closeEditor(false); return; }
   const nm = $('neName').value.trim(), ty = neType.value;
-  if (nm !== n.name || ty !== n.type) { if (!S.ed.isNew) pushHist(); n.name = nm || autoName(ty); n.type = ty; }
+  if (nm !== n.name || ty !== n.type) { if (!S.ed.isNew) pushHist(); n.name = nm || autoName(ty, n.id); n.type = ty; }
   lastType.v = ty; closeEditor(false); drawNotes(); renderNotesList();
 }
 function closeEditor(save) { if (save && S.ed) { saveEditor(); return; } S.ed = null; if (ed) ed.hidden = true; }
-neType.addEventListener('change', () => { if (S.ed && $('neName').value.trim() === S.ed.auto) { const t = autoName(neType.value); $('neName').value = t; S.ed.auto = t; } edInfo(); });
+neType.addEventListener('change', () => { if (S.ed && $('neName').value.trim() === S.ed.auto) { const t = autoName(neType.value, S.ed.id); $('neName').value = t; S.ed.auto = t; } edInfo(); });
 $('neOk').addEventListener('click', saveEditor);
 $('neX').addEventListener('click', saveEditor);
 $('neDel').addEventListener('click', () => { if (!S.ed) return; const id = S.ed.id; if (!S.ed.isNew) pushHist(); S.notes = S.notes.filter((x) => x.id !== id); closeEditor(false); drawNotes(); renderNotesList(); });

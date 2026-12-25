@@ -5776,7 +5776,7 @@ const STAR = {
 const LVL = { rt: [&#39;RẤT TỐT&#39;, &#39;#4fd69c&#39;], t: [&#39;TỐT&#39;, &#39;#5fd493&#39;], cl: [&#39;CẦN LƯU Ý&#39;, &#39;#ff7a6b&#39;], ln: [&#39;LƯU Ý&#39;, &#39;#f0a04b&#39;], na: [&#39;CHƯA CÓ CUNG&#39;, &#39;#8b97ab&#39;] };
 const lastType = { v: &#39;ngu&#39; };
 const typeOf = (k) =&gt; TYPES.find((t) =&gt; t[0] === k) || TYPES[TYPES.length - 1];
-function autoName(type) { const c = S.notes.filter((n) =&gt; n.type === type).length + 1; return typeOf(type)[1] + (c &gt; 1 ? &#39; &#39; + c : &#39;&#39;); }
+function autoName(type, ex) { const c = S.notes.filter((n) =&gt; n.type === type &amp;&amp; n.id !== ex).length + 1; return typeOf(type)[1] + (c &gt; 1 ? &#39; &#39; + c : &#39;&#39;); }
 function evalNote(n) {
   if (!S.center) return null;
   const c = toScreen(S.center), q = toScreen(n.p), ang = norm(Math.atan2(q.x - c.x, -(q.y - c.y)) * 180 / Math.PI), idx = Math.round(ang / 45) % 8;
@@ -5881,11 +5881,11 @@ function openEditor(n, isNew) {
 function saveEditor() {
   if (!S.ed) return; const n = S.notes.find((x) =&gt; x.id === S.ed.id); if (!n) { closeEditor(false); return; }
   const nm = $(&#39;neName&#39;).value.trim(), ty = neType.value;
-  if (nm !== n.name || ty !== n.type) { if (!S.ed.isNew) pushHist(); n.name = nm || autoName(ty); n.type = ty; }
+  if (nm !== n.name || ty !== n.type) { if (!S.ed.isNew) pushHist(); n.name = nm || autoName(ty, n.id); n.type = ty; }
   lastType.v = ty; closeEditor(false); drawNotes(); renderNotesList();
 }
 function closeEditor(save) { if (save &amp;&amp; S.ed) { saveEditor(); return; } S.ed = null; if (ed) ed.hidden = true; }
-neType.addEventListener(&#39;change&#39;, () =&gt; { if (S.ed &amp;&amp; $(&#39;neName&#39;).value.trim() === S.ed.auto) { const t = autoName(neType.value); $(&#39;neName&#39;).value = t; S.ed.auto = t; } edInfo(); });
+neType.addEventListener(&#39;change&#39;, () =&gt; { if (S.ed &amp;&amp; $(&#39;neName&#39;).value.trim() === S.ed.auto) { const t = autoName(neType.value, S.ed.id); $(&#39;neName&#39;).value = t; S.ed.auto = t; } edInfo(); });
 $(&#39;neOk&#39;).addEventListener(&#39;click&#39;, saveEditor);
 $(&#39;neX&#39;).addEventListener(&#39;click&#39;, saveEditor);
 $(&#39;neDel&#39;).addEventListener(&#39;click&#39;, () =&gt; { if (!S.ed) return; const id = S.ed.id; if (!S.ed.isNew) pushHist(); S.notes = S.notes.filter((x) =&gt; x.id !== id); closeEditor(false); drawNotes(); renderNotesList(); });
