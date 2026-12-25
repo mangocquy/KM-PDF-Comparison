@@ -238,3 +238,16 @@ test('Chú thích: góc, cung, bán kính, cao độ điểm, độ dốc, nhãn
   const w = d.addWall([0, 0], [3000, 0], 1); const o = d.addOpening('door', w.id, 1500, {}); assert.ok(d.noteText(n('tag', { target: 'o' + o.id })).length > 0); assert.ok(d.elemCenter('o' + o.id));
   assert.equal(M.BimDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON()))).notes.length, d.notes.length);
 });
+
+test('Sửa tường: xoay, đối xứng, tách, cắt/nối góc, offset, căn chỉnh, sao chép', () => {
+  const d = new M.BimDoc(); const a = d.addWall([0, 0], [4000, 0], 1), b = d.addWall([4200, -1000], [4200, 3000], 1);
+  const o = d.addOpening('door', a.id, 1000, {}), o2 = d.addOpening('door', a.id, 3000, {});
+  assert.equal(d.trimCorner(a.id, [3500, 0], b.id, [4200, -500]), true); assert.deepEqual(a.b.map(Math.round), [4200, 0]); assert.deepEqual(b.a.map(Math.round), [4200, 0]);
+  const w2 = d.splitWall(a.id, [2000, 0]); assert.ok(w2); assert.equal(o2.wall, w2.id); assert.equal(Math.round(o2.t), 1000); assert.equal(d.splitWall(a.id, [1000, 0]), null);
+  const off = d.offsetWall(b.id, 500); assert.equal(Math.round(off.a[0]), 3700);
+  const c = d.addWall([0, 2000], [0, 5000], 1), r = d.addWall([100, 2000], [100, 5000], 1); assert.equal(d.alignWall(c.id, r.id), true); assert.equal(Math.round(r.a[0]), 0);
+  assert.equal(d.alignWall(a.id, c.id), false);
+  const cp = d.copyWallsXf([w2.id], (p) => [p[0], p[1] + 1000]); assert.equal(cp.length, 1); assert.equal(d.openingsOf(cp[0].id).length, 1);
+  d.rotateWalls([c.id], 90, [0, 0]); assert.ok(Math.abs(c.a[1]) < 1e-6 || Math.abs(c.a[0]) > 100);
+  const m = d.copyWallsXf([c.id], (p) => [-p[0], p[1]], true); assert.ok(m.length === 1); d.mirrorWalls([c.id], 'v', [0, 0]);
+});

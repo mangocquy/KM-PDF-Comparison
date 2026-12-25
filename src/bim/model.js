@@ -596,6 +596,47 @@
       return '';
     },
   });
+  /* ===== Công cụ sửa tường: xoay, đối xứng, tách, cắt/nối góc, offset, căn chỉnh, sao chép biến đổi ===== */
+  Object.assign(BimDoc.prototype, {
+    wallsCenter(ids) { const ws = ids.map((i) => this.wall(i)).filter(Boolean); if (!ws.length) return [0, 0]; const xs = [], ys = []; for (const w of ws) { xs.push(w.a[0], w.b[0]); ys.push(w.a[1], w.b[1]); } return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2]; },
+    rotateWalls(ids, deg, c) { const ws = ids.map((i) => this.wall(i)).filter(Boolean); if (!ws.length) return false; c = c || this.wallsCenter(ids); const a = deg * Math.PI / 180, co = Math.cos(a), si = Math.sin(a), R = (p) => [c[0] + (p[0] - c[0]) * co - (p[1] - c[1]) * si, c[1] + (p[0] - c[0]) * si + (p[1] - c[1]) * co]; for (const w of ws) { w.a = R(w.a); w.b = R(w.b); } return true; },
+    mirrorWalls(ids, axis, c) {
+      const ws = ids.map((i) => this.wall(i)).filter(Boolean); if (!ws.length) return false; c = c || this.wallsCenter(ids); const M = axis === 'h' ? (p) => [p[0], 2 * c[1] - p[1]] : (p) => [2 * c[0] - p[0], p[1]];
+      const set = new Set(ids); for (const w of ws) { w.a = M(w.a); w.b = M(w.b); if (w.loc === 'ext') w.loc = 'int'; else if (w.loc === 'int') w.loc = 'ext'; } for (const o of this.openings) if (set.has(o.wall)) { o.hand = -(o.hand || 1); }
+      return true;
+    },
+    /* tách tường tại điểm p: trả về tường mới (phần sau) hoặc null nếu không hợp lệ */
+    splitWall(id, p) {
+      const w = this.wall(id); if (!w) return null; const L = this.length(w), t = this.tOnWall(w, p); if (t < 50 || t > L - 50) return null;
+      const ops = this.openingsOf(id); if (ops.some((o) => o.t - o.w / 2 < t && o.t + o.w / 2 > t)) return null;
+      const u = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L], q = [w.a[0] + u[0] * t, w.a[1] + u[1] * t], w2 = Object.assign({}, JSON.parse(JSON.stringify(w)), { id: this.nextId++, a: q.slice(), b: w.b.slice() });
+      w.b = q.slice(); this.walls.push(w2); for (const o of ops) if (o.t > t) { o.wall = w2.id; o.t -= t; } return w2;
+    },
+    /* cắt/nối góc: kéo hai tường tới giao điểm tim của chúng, di chuyển đầu mút gần điểm bấm */
+    trimCorner(idA, pA, idB, pB) {
+      const A = this.wall(idA), B = this.wall(idB); if (!A || !B || A === B) return false; const r = [A.b[0] - A.a[0], A.b[1] - A.a[1]], s = [B.b[0] - B.a[0], B.b[1] - B.a[1]], rxs = r[0] * s[1] - r[1] * s[0]; if (Math.abs(rxs) < 1e-6 * Math.hypot(...r) * Math.hypot(...s)) return false;
+      const qp = [B.a[0] - A.a[0], B.a[1] - A.a[1]], t = (qp[0] * s[1] - qp[1] * s[0]) / rxs, I = [A.a[0] + r[0] * t, A.a[1] + r[1] * t], bk = [A.a.slice(), A.b.slice(), B.a.slice(), B.b.slice()];
+      const mv = (w, p) => { const da = Math.hypot(w.a[0] - p[0], w.a[1] - p[1]), db = Math.hypot(w.b[0] - p[0], w.b[1] - p[1]); if (da < db) w.a = I.slice(); else w.b = I.slice(); };
+      mv(A, pA); mv(B, pB); const ok = (w) => this.length(w) > 1 && this.openingsOf(w.id).every((o) => o.t - o.w / 2 >= -0.5 && o.t + o.w / 2 <= this.length(w) + 0.5);
+      if (!ok(A) || !ok(B)) { A.a = bk[0]; A.b = bk[1]; B.a = bk[2]; B.b = bk[3]; return false; } return true;
+    },
+    /* offset: bản sao tường dịch vuông góc d (d>0 về bên trái hướng a→b) */
+    offsetWall(id, d) { const w = this.wall(id); if (!w || !d) return null; const L = this.length(w), n = [-(w.b[1] - w.a[1]) / L * d, (w.b[0] - w.a[0]) / L * d]; const w2 = Object.assign({}, JSON.parse(JSON.stringify(w)), { id: this.nextId++, a: [w.a[0] + n[0], w.a[1] + n[1]], b: [w.b[0] + n[0], w.b[1] + n[1]] }); this.walls.push(w2); return w2; },
+    /* căn chỉnh: dời tường tgt (song song) về trùng tim tường ref; các tường nối ở đầu mút đi theo */
+    alignWall(refId, tgtId) {
+      const R = this.wall(refId), W = this.wall(tgtId); if (!R || !W || R === W) return false; const L = this.length(R), n = [-(R.b[1] - R.a[1]) / L, (R.b[0] - R.a[0]) / L], u = [-n[1], n[0]], L2 = this.length(W), v = [(W.b[0] - W.a[0]) / L2, (W.b[1] - W.a[1]) / L2];
+      if (Math.abs(v[0] * n[0] + v[1] * n[1]) > 0.02) return false; const d = (R.a[0] - W.a[0]) * n[0] + (R.a[1] - W.a[1]) * n[1]; if (Math.abs(d) < 0.01) return true;
+      const oa = W.a.slice(), ob = W.b.slice(), mvp = (p) => [p[0] + n[0] * d, p[1] + n[1] * d]; W.a = mvp(W.a); W.b = mvp(W.b);
+      for (const o of this.walls) { if (o === W) continue; if (Math.hypot(o.a[0] - oa[0], o.a[1] - oa[1]) < 2 || Math.hypot(o.a[0] - ob[0], o.a[1] - ob[1]) < 2) o.a = mvp(o.a); if (Math.hypot(o.b[0] - oa[0], o.b[1] - oa[1]) < 2 || Math.hypot(o.b[0] - ob[0], o.b[1] - ob[1]) < 2) o.b = mvp(o.b); }
+      return true;
+    },
+    /* sao chép tường (cùng cửa) qua phép biến đổi điểm fn; mirror=true thì đổi hướng bản lề cửa và ext/int */
+    copyWallsXf(ids, fn, mirror) {
+      const map = new Map(), out = []; for (const id of ids) { const w = this.wall(id); if (!w) continue; const w2 = Object.assign({}, JSON.parse(JSON.stringify(w)), { id: this.nextId++, a: fn(w.a), b: fn(w.b) }); if (mirror) w2.loc = w.loc === 'ext' ? 'int' : w.loc === 'int' ? 'ext' : w.loc; this.walls.push(w2); map.set(id, w2.id); out.push(w2); }
+      for (const o of this.openings.slice()) if (map.has(o.wall)) this.openings.push(Object.assign({}, JSON.parse(JSON.stringify(o)), { id: (this.eseq.open = (this.eseq.open || 0) + 1), wall: map.get(o.wall), hand: mirror ? -(o.hand || 1) : o.hand }));
+      return out;
+    },
+  });
   const SCHED_NAME = { rooms: 'Bảng thống kê phòng', areas: 'Bảng thống kê diện tích', doors: 'Bảng thống kê cửa đi', windows: 'Bảng thống kê cửa sổ', walls: 'Bảng thống kê tường', floors: 'Bảng thống kê sàn/trần/mái', columns: 'Bảng thống kê cột', stairs: 'Bảng thống kê cầu thang' };
   const api = { SCHED_NAME, TYPE_KEYS, TYPE_LABEL, MAT, SHEET_SIZES, OPEN_DEF, shoelace, BimDoc, LOC, arcPoints, VERSION, PALETTE, nearestOnSeg, rayHitSeg, dist };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else (root.KMBim = root.KMBim || {}).model = api;
