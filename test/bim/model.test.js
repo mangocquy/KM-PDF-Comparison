@@ -200,3 +200,17 @@ test('Lan can: thêm/sửa/xóa, JSON, đa giác, xoay', () => {
   assert.equal(d.addRailing([0, 0], [10, 0]), null); d.mirrorElem('r', r); assert.equal(r.a[0], 2000);
   assert.equal(d.removeRailing(r.id), true);
 });
+
+test('Thang chữ L/U, dốc, mái dốc, lan can quanh sàn', () => {
+  const d = new M.BimDoc();
+  for (const form of ['L', 'U']) {
+    const s = d.addStair([0, 0], [2000, 0], { w: 1000, h: 3000, form }); const g = d.stairGeom(s);
+    const land = g.steps.find((x) => x.landing); assert.ok(land); const top = Math.max(...g.steps.map((x) => x.z1));
+    assert.ok(Math.abs(top - (3000 - g.riser)) < 1e-6, form + ' top ' + top); assert.ok(g.steps.length >= 10);
+  }
+  const r = d.addStair([0, 0], [4000, 0], { h: 600, form: 'ramp' }); const gr = d.stairGeom(r); assert.equal(gr.steps[0].rise(4000, 0), 600); assert.equal(gr.steps[0].rise(0, 0), 0);
+  const f = d.addFloor([[0, 0], [4000, 0], [4000, 3000], [0, 3000]], { sub: 'roof', form: 'gable', slope: 30, dir: 90 }); const rf = d.roofRise(f);
+  assert.ok(Math.abs(rf(2000, 1500) - 1500 * Math.tan(Math.PI / 6)) < 1e-6); assert.ok(Math.abs(rf(2000, 0)) < 1e-6);
+  d.setFloor(f.id, { form: 'shed' }); assert.ok(d.roofRise(f)(2000, 3000) > d.roofRise(f)(2000, 0));
+  assert.equal(d.railsAroundFloor(f).length, 4);
+});

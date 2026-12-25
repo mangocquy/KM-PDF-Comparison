@@ -266,7 +266,7 @@
     addFloor(pts, props) {
       if (!pts || pts.length < 3 || Math.abs(shoelace(pts)) < 1) return null; const f = Object.assign({ id: ++this.eseq.floor, pts: pts.map((p) => [p[0], p[1]]), base: this.levels[0].id, off: 0, thick: 150, color: '#8f9db3', mark: '' }, props || {}); f.id = this.eseq.floor; this.floors.push(f); return f;
     },
-    setFloor(id, p) { const f = this.floor(id); if (!f) return false; if (p.thick !== undefined) { if (!(+p.thick > 0)) return false; f.thick = +p.thick; } if (p.off !== undefined) f.off = +p.off || 0; if (p.base !== undefined) f.base = this.level(+p.base).id; if (p.color) f.color = p.color; if (p.mark !== undefined) f.mark = String(p.mark); return applyExtra(f, p, ['comments', 'phase', 'phaseDem', 'room', 'struct', 'fn', 'mat']); },
+    setFloor(id, p) { const f = this.floor(id); if (!f) return false; if (p.thick !== undefined) { if (!(+p.thick > 0)) return false; f.thick = +p.thick; } if (p.off !== undefined) f.off = +p.off || 0; if (p.base !== undefined) f.base = this.level(+p.base).id; if (p.color) f.color = p.color; if (p.mark !== undefined) f.mark = String(p.mark); if (p.form !== undefined) f.form = p.form; if (p.slope !== undefined) f.slope = Math.max(0, +p.slope || 0); if (p.dir !== undefined) f.dir = +p.dir || 0; return applyExtra(f, p, ['comments', 'phase', 'phaseDem', 'room', 'struct', 'fn', 'mat']); },
     removeFloor(id) { const n = this.floors.length; this.floors = this.floors.filter((f) => f.id !== id); return n !== this.floors.length; },
     /* chu vi khép kín theo các tường đã chọn (nối đầu-cuối): trả về mảng điểm hoặc null */
     loopFromWalls(ids) {
@@ -376,18 +376,40 @@
     setStair(id, p) {
       const s = this.stair(id); if (!s) return false;
       for (const k of ['w', 'h', 'riser']) if (p[k] !== undefined) { if (!(+p[k] > 0)) return false; s[k] = +p[k]; }
-      if (p.base !== undefined) s.base = this.level(+p.base).id; if (p.top !== undefined) s.top = p.top === 'unc' ? 'unc' : this.level(+p.top).id; if (p.baseOff !== undefined) s.baseOff = +p.baseOff || 0; if (p.color) s.color = p.color; if (p.mark !== undefined) s.mark = String(p.mark);
+      if (p.form !== undefined) s.form = p.form; if (p.flip !== undefined) s.flip = !!+p.flip; if (p.base !== undefined) s.base = this.level(+p.base).id; if (p.top !== undefined) s.top = p.top === 'unc' ? 'unc' : this.level(+p.top).id; if (p.baseOff !== undefined) s.baseOff = +p.baseOff || 0; if (p.color) s.color = p.color; if (p.mark !== undefined) s.mark = String(p.mark);
       return applyExtra(s, p, ['comments', 'phase', 'phaseDem', 'room', 'struct', 'fn', 'mat']);
     },
     removeStair(id) { const n = this.stairs.length; this.stairs = this.stairs.filter((s) => s.id !== id); return n !== this.stairs.length; },
     stairRise(s) { const z0 = this.level(s.base).elev + (s.baseOff || 0); return s.top === 'unc' || !s.top ? s.h : this.level(s.top).elev - z0; },
     stairZ(s) { const z0 = this.level(s.base).elev + (s.baseOff || 0); return { z0, z1: z0 + this.stairRise(s) }; },
-    /* hình học: n bậc cao, n-1 mặt bậc; mỗi bậc là khối từ chân thang đến mặt bậc đó */
+    /* hình học cầu thang: form straight | L | U | ramp. steps: các khối {poly,z0,z1}; landing nằm trong steps */
     stairGeom(s) {
-      const R = this.stairRise(s), n = Math.max(2, Math.round(R / (s.riser || 170))), riser = R / n, dx = s.b[0] - s.a[0], dy = s.b[1] - s.a[1], L = Math.hypot(dx, dy), u = [dx / L, dy / L], nn = [-u[1], u[0]], tread = L / (n - 1), hw = s.w / 2, z0 = this.level(s.base).elev + (s.baseOff || 0);
-      const P = (t, o) => [s.a[0] + u[0] * t + nn[0] * o, s.a[1] + u[1] * t + nn[1] * o], steps = [];
-      for (let k = 1; k <= n - 1; k++) steps.push({ poly: [P((k - 1) * tread, -hw), P(k * tread, -hw), P(k * tread, hw), P((k - 1) * tread, hw)], z0, z1: z0 + k * riser, t0: (k - 1) * tread, t1: k * tread });
-      return { n, riser, tread, L, u, n2: nn, steps, outline: [P(0, -hw), P(L, -hw), P(L, hw), P(0, hw)], P };
+      const R = this.stairRise(s), form = s.form || 'straight', n = Math.max(2, Math.round(R / (s.riser || 170))), riser = R / n, dx = s.b[0] - s.a[0], dy = s.b[1] - s.a[1], L = Math.hypot(dx, dy), u = [dx / L, dy / L], sg = s.flip ? -1 : 1, nn = [-u[1] * sg, u[0] * sg], hw = s.w / 2, z0 = this.level(s.base).elev + (s.baseOff || 0);
+      const P = (t, o) => [s.a[0] + u[0] * t + nn[0] * o, s.a[1] + u[1] * t + nn[1] * o], steps = [], Q = (t0, t1, o0, o1) => [P(t0, o0), P(t1, o0), P(t1, o1), P(t0, o1)];
+      let tread, outline, line = [P(0, 0), P(L, 0)];
+      if (form === 'ramp') { tread = L; outline = Q(0, L, -hw, hw); steps.push({ poly: outline, z0: z0 - 150, z1: z0, rise: (px, py) => R * Math.max(0, Math.min(1, ((px - s.a[0]) * u[0] + (py - s.a[1]) * u[1]) / L)), ramp: true }); return { n: 1, riser: R, tread, L, u, n2: nn, steps, outline, P, form, line, R }; }
+      if (form === 'straight') {
+        tread = L / (n - 1); for (let k = 1; k <= n - 1; k++) steps.push({ poly: Q((k - 1) * tread, k * tread, -hw, hw), z0, z1: z0 + k * riser });
+        return { n, riser, tread, L, u, n2: nn, steps, outline: Q(0, L, -hw, hw), P, form, line, R };
+      }
+      const n1 = Math.max(2, Math.floor(n / 2)), n2 = Math.max(0, n - n1 - 1); tread = L / (n1 - 1); for (let k = 1; k <= n1 - 1; k++) steps.push({ poly: Q((k - 1) * tread, k * tread, -hw, hw), z0, z1: z0 + k * riser });
+      const zl = z0 + n1 * riser;
+      if (form === 'L') {
+        steps.push({ poly: Q(L, L + s.w, -hw, hw), z0, z1: zl, landing: true });
+        for (let k = 1; k <= n2; k++) steps.push({ poly: [P(L, hw + (k - 1) * tread), P(L + s.w, hw + (k - 1) * tread), P(L + s.w, hw + k * tread), P(L, hw + k * tread)], z0, z1: zl + k * riser });
+        outline = steps.map((x) => x.poly).reduce((a, b) => a.concat(b), []); line = [P(0, 0), P(L + hw, 0), P(L + hw, hw + n2 * tread)];
+      } else {
+        steps.push({ poly: Q(L, L + s.w, -hw, 3 * hw), z0, z1: zl, landing: true });
+        for (let k = 1; k <= n2; k++) steps.push({ poly: [P(L - (k - 1) * tread, hw), P(L - k * tread, hw), P(L - k * tread, 3 * hw), P(L - (k - 1) * tread, 3 * hw)], z0, z1: zl + k * riser });
+        outline = steps.map((x) => x.poly).reduce((a, b) => a.concat(b), []); line = [P(0, 0), P(L + hw, 0), P(L + hw, 2 * hw), P(L - n2 * tread, 2 * hw)];
+      }
+      return { n, riser, tread, L, u, n2: nn, steps, outline, P, form, line, R };
+    },
+    /* độ dốc mái: trả về hàm (x,y) → mm cộng thêm cho đỉnh/đáy; null nếu mái phẳng */
+    roofRise(f) {
+      if (f.sub !== 'roof' || !f.form || f.form === 'flat' || !(f.slope > 0)) return null; const c = this._centroid(f.pts), a = (f.dir || 0) * Math.PI / 180, ux = Math.cos(a), uy = Math.sin(a), tg = Math.tan(Math.min(80, f.slope) * Math.PI / 180);
+      const ds = f.pts.map((p) => (p[0] - c[0]) * ux + (p[1] - c[1]) * uy), half = Math.max(...ds.map(Math.abs)) || 1;
+      return f.form === 'shed' ? (x, y) => ((x - c[0]) * ux + (y - c[1]) * uy + half) * tg : (x, y) => (half - Math.abs((x - c[0]) * ux + (y - c[1]) * uy)) * tg;
     },
     /* lan can: đoạn thẳng a-b, cao h, dày t */
     railing(id) { return this.railings.find((r) => r.id === id); },
@@ -404,6 +426,8 @@
     removeRailing(id) { const n = this.railings.length; this.railings = this.railings.filter((r) => r.id !== id); return n !== this.railings.length; },
     railZ(r) { const z0 = this.level(r.base).elev + (r.baseOff || 0); return { z0, z1: z0 + r.h }; },
     railPoly(r) { const dx = r.b[0] - r.a[0], dy = r.b[1] - r.a[1], L = Math.hypot(dx, dy) || 1, n = [-dy / L * r.t / 2, dx / L * r.t / 2]; return [[r.a[0] + n[0], r.a[1] + n[1]], [r.b[0] + n[0], r.b[1] + n[1]], [r.b[0] - n[0], r.b[1] - n[1]], [r.a[0] - n[0], r.a[1] - n[1]]]; },
+    /* lan can quanh mép sàn (theo cao độ mặt sàn) */
+    railsAroundFloor(f, props) { const out = [], z = this.floorZ(f); for (let i = 0; i < f.pts.length; i++) { const r = this.addRailing(f.pts[i], f.pts[(i + 1) % f.pts.length], Object.assign({ base: f.base, baseOff: (f.off || 0) }, props || {})); if (r) out.push(r); } return out; },
     syncFloors() { for (const f of this.floors) if (f.bound && f.bound.length) { const lp = this.loopFromWalls(f.bound); if (lp) f.pts = lp; } },
     demolished(e) { return !!e.phaseDem && e.phaseDem !== 'none'; },
     /* xoay quanh tâm / đối xứng qua trục dọc đi qua tâm — cho sàn, cột, cửa, mặt cắt */
