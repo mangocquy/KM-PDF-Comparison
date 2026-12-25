@@ -339,3 +339,9 @@ test('flatFilterSegs: bỏ cạnh cắt phẳng quanh cửa, giữ đường bao
   const out = flatFilterSegs([lintelTop, jamb, jambTop], pcs, u);
   assert.equal(out.length, 1); assert.equal(out[0][1][2], 2100);
 });
+
+test('flatFilterSegs: chịu được sai số số thực (float32) ở cạnh ngang', () => {
+  const { BimDoc, flatFilterSegs } = require('../../src/bim/model.js'); const d = new BimDoc(); d.addWall([0, 0], [6000, 0], 1); d.addOpening('door', 1, 3000, { w: 900, h: 2100, sill: 0 });
+  const w = d.walls[0], pcs = d.wallPieces(w), z1 = d.wallZ(w).z1, th = d.group(w.grp).thickMm / 2, e = 3e-4;
+  const out = flatFilterSegs([[[2550, -th, z1 + e], [2550, th, z1 - e]]], pcs, [1, 0]); assert.equal(out.length, 0);
+});
