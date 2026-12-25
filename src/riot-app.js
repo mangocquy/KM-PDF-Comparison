@@ -1077,7 +1077,23 @@
     inp.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') finish(true); else if (e.key === 'Escape') finish(false); }; inp.onblur = () => finish(true); inp.onclick = (e) => e.stopPropagation();
   }
   const penBtn = (title, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'pen'; b.textContent = '✎'; b.title = title; b.onclick = (e) => { e.stopPropagation(); fn(); }; return b; };
+  // mỗi chức năng một phần cài đặt riêng: chỉ hiện phần của công cụ đang dùng hoặc của đối tượng đang chọn
+  function applyFeatureVis() {
+    const f = new Set(), T = { calib: ['cal'], length: ['line', 'grp'], wall: ['wall'], zone: ['zone'], hole: ['zone'], count: ['pt', 'grp'] };
+    (T[S.tool] || []).forEach((x) => f.add(x));
+    for (const k of curSet()) {
+      if (k.kind === 'zone') { f.add('zone'); continue; }
+      const it = S.doc.findItem(k.id); if (!it || it.type !== 'measure') continue;
+      if (it.kind === 'length') { f.add('line'); f.add('grp'); } else if (it.kind === 'count') { f.add('pt'); f.add('grp'); }
+      else if (it.kind === 'wall') f.add('wall'); else if (it.kind === 'area') f.add('zone');
+    }
+    let any = false;
+    document.querySelectorAll('#side > section[data-for]').forEach((sec) => { const on = f.has(sec.dataset.for); sec.classList.toggle('fh', !on); any = any || on; });
+    const vis = (id) => { const e = $(id); return e && !e.hidden; };
+    $('#sideEmpty').hidden = any || vis('#ptSel') || vis('#shSec');
+  }
   function updatePanels() {
+    applyFeatureVis();
     ensureGroup(); renderWalls();
     const sel = $('#grpSel'), cur = sel.value; sel.innerHTML = '';
     for (const g of S.doc.groups) { const o = document.createElement('option'); o.value = g.name; o.textContent = g.name; sel.appendChild(o); }
@@ -1161,7 +1177,7 @@
   }
   function updateStatus() { updateZoneIcons(); { const n = curSet().length; $('#stHint').textContent = n > 1 ? 'Đã chọn ' + n + ' đối tượng — Delete để xoá, giữ Ctrl và kéo để sao chép' : ''; } const t = TOOLS.find((x) => x && x[0] === S.tool); $('#stTool').textContent = t ? t[2] + (isZoneTool() ? ' · ' + ZM_NAME[S.zmode] : '') + (S.edge === 'arc' ? ' · CẠNH CUNG' : S.edge === 'tan' ? ' · CUNG TIẾP TUYẾN' : '') : ''; $('#stHint').textContent = t ? t[3] : ''; }
   function setTool(t) {
-    if (S.press) clearTimeout(S.press.timer); hideMenu(); S.tool = t; S.calFree = false; S.draft = null; S.calPts = null; S.dim = null; S.box = null; S.mark = null; S.edge = 'seg'; S.zmode = 'rect'; S.anchor = null; S.press = null; document.querySelectorAll('#tools .tb, #ribbon .tb').forEach((b) => b.classList.toggle('on', b.dataset.tool === t)); drawOverlay(); updateStatus();
+    if (S.press) clearTimeout(S.press.timer); hideMenu(); S.tool = t; S.calFree = false; S.draft = null; S.calPts = null; S.dim = null; S.box = null; S.mark = null; S.edge = 'seg'; S.zmode = 'rect'; S.anchor = null; S.press = null; document.querySelectorAll('#tools .tb, #ribbon .tb').forEach((b) => b.classList.toggle('on', b.dataset.tool === t)); applyFeatureVis(); drawOverlay(); updateStatus();
   }
   async function gotoPage(n) {
     if (!S.pdf) return; n = Math.max(1, Math.min(S.num, n | 0 || 1)); if (n === S.page) return; S.page = n; S.draft = null; S.calPts = null; S.dim = null; S.recenter = true; S.focus = null; dropGesture(); await render(); refresh();

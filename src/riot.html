@@ -49,12 +49,12 @@
     </main>
     </div>
     <aside class="side" id="side">
-      <section><h4>Tỉ lệ trang <span id="calInfo" class="pill">chưa chỉnh</span></h4>
+      <section data-for="cal"><h4>Tỉ lệ trang <span id="calInfo" class="pill">chưa chỉnh</span></h4>
         <p class="hint">Dùng công cụ <b>Chỉnh tỉ lệ</b> (K): bấm 2 điểm trên một kích thước đã ghi trong bản vẽ rồi nhập số thật.</p></section>
-      <section><h4>Nhóm đo</h4>
+      <section data-for="grp"><h4>Nhóm đo</h4>
         <div class="row"><select id="grpSel"></select><input type="color" id="grpColor" value="#185fa5"><button class="btn sm" id="grpAdd">+ Nhóm</button></div>
         <div id="grpList" class="list"></div></section>
-      <section id="wallSec"><h4>Tường <span id="wallTot" class="pill"></span></h4>
+      <section id="wallSec" data-for="wall"><h4>Tường <span id="wallTot" class="pill"></span></h4>
         <div class="row"><select id="wallSel"></select><button class="btn sm" id="wallAdd" title="Thêm nhóm tường mới">+ Nhóm tường</button></div>
         <div id="wallList" class="list wl"></div>
         <div class="row" id="wallAssign" hidden><span class="hint" id="wallAsInfo"></span><select id="wallAsSel"></select><button class="btn sm" id="wallAsGo">Gán nhóm</button></div>
@@ -67,22 +67,23 @@
       <section id="shSec" hidden><h4>Shape (chữ nhật · elip · mây)</h4>
         <div class="row"><span class="hint">Độ tô</span><input type="range" id="shFill" min="0" max="100" value="0" title="0% = chỉ có viền, 100% = tô đặc"><output id="shFillLbl">0%</output><input type="color" id="shColor" value="#e5383b" title="Màu viền và màu tô"></div>
         <p class="hint">0% chỉ có viền; 100% tô đặc cùng màu viền. Chỉnh được cho shape đang chọn và áp dụng cho shape vẽ tiếp theo.</p></section>
-      <section id="lnSec"><h4>Đường line</h4>
+      <section id="lnSec" data-for="line"><h4>Đường line</h4>
         <p class="hint">Phím L: bấm từng điểm để vẽ; Esc kết thúc đường đang vẽ (Esc lần nữa để thoát lệnh).</p>
         <div id="lnList" class="list"></div>
         <div class="row"><button class="btn sm" id="lnTblPlace">Đặt bảng thống kê đường line</button><button class="btn sm" id="lnTblOff">Bỏ bảng</button></div>
         <p class="hint" id="lnInfo"></p></section>
-      <section id="ptSec"><h4>Điểm</h4>
+      <section id="ptSec" data-for="pt"><h4>Điểm</h4>
         <p class="hint">Chọn nhiều điểm hoặc đường: quét khung bằng lệnh Chọn (V) hoặc giữ Shift và bấm từng đối tượng, rồi gán nhóm ở mục "Điểm / đường đã chọn".</p>
         <div id="ptList" class="list"></div>
         <div class="row"><button class="btn sm" id="ptTblPlace">Đặt bảng thống kê điểm</button><button class="btn sm" id="ptTblOff">Bỏ bảng</button></div>
         <p class="hint" id="ptInfo"></p></section>
-      <section><h4>Zone <span id="zoneTotal" class="pill"></span></h4>
+      <section data-for="zone"><h4>Zone <span id="zoneTotal" class="pill"></span></h4>
         <div class="row zm"><span class="hint">Kiểu bo:</span><button class="btn sm" data-zm="rect">Chữ nhật</button><button class="btn sm" data-zm="zig">Zigzag</button><button class="btn sm" data-zm="circle">Tròn</button></div>
         <div id="zoneList" class="list"></div>
         <div class="row"><button class="btn sm" id="tblPlace">Đặt bảng thống kê</button><button class="btn sm" id="tblNew">Bảng ở trang mới</button><button class="btn sm" id="tblOff">Bỏ bảng</button></div>
         <div class="row" style="gap:12px;margin-top:6px;flex-wrap:wrap"><label class="chk"><input type="checkbox" id="tblArea" checked> Diện tích</label><label class="chk"><input type="checkbox" id="tblPts" checked> Điểm (cạnh 1-2, 2-3…)</label><label class="chk"><input type="checkbox" id="tblTot" checked> Tổng</label></div>
         <p class="hint" id="tblInfo"></p></section>
+      <p class="hint" id="sideEmpty" hidden>Chọn một công cụ hoặc bấm vào một đối tượng trên bản vẽ để xem phần cài đặt của chức năng đó.</p>
     </aside>
   </div>
   <footer class="status"><span id="stTool"></span><span id="stHint"></span><span id="stScale"></span></footer>

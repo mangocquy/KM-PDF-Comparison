@@ -2367,6 +2367,9 @@ a.btn{text-decoration:none;color:var(--text)}
 .wr2 input{width:64px}
 .wr3{margin-top:6px;font-size:12px;color:var(--text);line-height:1.4}
 
+.side section.fh{display:none}
+#sideEmpty{padding:10px 4px}
+
 &lt;/style&gt;
 &lt;/head&gt;
 &lt;body&gt;
@@ -2411,12 +2414,12 @@ a.btn{text-decoration:none;color:var(--text)}
     &lt;/main&gt;
     &lt;/div&gt;
     &lt;aside class=&quot;side&quot; id=&quot;side&quot;&gt;
-      &lt;section&gt;&lt;h4&gt;Tỉ lệ trang &lt;span id=&quot;calInfo&quot; class=&quot;pill&quot;&gt;chưa chỉnh&lt;/span&gt;&lt;/h4&gt;
+      &lt;section data-for=&quot;cal&quot;&gt;&lt;h4&gt;Tỉ lệ trang &lt;span id=&quot;calInfo&quot; class=&quot;pill&quot;&gt;chưa chỉnh&lt;/span&gt;&lt;/h4&gt;
         &lt;p class=&quot;hint&quot;&gt;Dùng công cụ &lt;b&gt;Chỉnh tỉ lệ&lt;/b&gt; (K): bấm 2 điểm trên một kích thước đã ghi trong bản vẽ rồi nhập số thật.&lt;/p&gt;&lt;/section&gt;
-      &lt;section&gt;&lt;h4&gt;Nhóm đo&lt;/h4&gt;
+      &lt;section data-for=&quot;grp&quot;&gt;&lt;h4&gt;Nhóm đo&lt;/h4&gt;
         &lt;div class=&quot;row&quot;&gt;&lt;select id=&quot;grpSel&quot;&gt;&lt;/select&gt;&lt;input type=&quot;color&quot; id=&quot;grpColor&quot; value=&quot;#185fa5&quot;&gt;&lt;button class=&quot;btn sm&quot; id=&quot;grpAdd&quot;&gt;+ Nhóm&lt;/button&gt;&lt;/div&gt;
         &lt;div id=&quot;grpList&quot; class=&quot;list&quot;&gt;&lt;/div&gt;&lt;/section&gt;
-      &lt;section id=&quot;wallSec&quot;&gt;&lt;h4&gt;Tường &lt;span id=&quot;wallTot&quot; class=&quot;pill&quot;&gt;&lt;/span&gt;&lt;/h4&gt;
+      &lt;section id=&quot;wallSec&quot; data-for=&quot;wall&quot;&gt;&lt;h4&gt;Tường &lt;span id=&quot;wallTot&quot; class=&quot;pill&quot;&gt;&lt;/span&gt;&lt;/h4&gt;
         &lt;div class=&quot;row&quot;&gt;&lt;select id=&quot;wallSel&quot;&gt;&lt;/select&gt;&lt;button class=&quot;btn sm&quot; id=&quot;wallAdd&quot; title=&quot;Thêm nhóm tường mới&quot;&gt;+ Nhóm tường&lt;/button&gt;&lt;/div&gt;
         &lt;div id=&quot;wallList&quot; class=&quot;list wl&quot;&gt;&lt;/div&gt;
         &lt;div class=&quot;row&quot; id=&quot;wallAssign&quot; hidden&gt;&lt;span class=&quot;hint&quot; id=&quot;wallAsInfo&quot;&gt;&lt;/span&gt;&lt;select id=&quot;wallAsSel&quot;&gt;&lt;/select&gt;&lt;button class=&quot;btn sm&quot; id=&quot;wallAsGo&quot;&gt;Gán nhóm&lt;/button&gt;&lt;/div&gt;
@@ -2429,22 +2432,23 @@ a.btn{text-decoration:none;color:var(--text)}
       &lt;section id=&quot;shSec&quot; hidden&gt;&lt;h4&gt;Shape (chữ nhật · elip · mây)&lt;/h4&gt;
         &lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;hint&quot;&gt;Độ tô&lt;/span&gt;&lt;input type=&quot;range&quot; id=&quot;shFill&quot; min=&quot;0&quot; max=&quot;100&quot; value=&quot;0&quot; title=&quot;0% = chỉ có viền, 100% = tô đặc&quot;&gt;&lt;output id=&quot;shFillLbl&quot;&gt;0%&lt;/output&gt;&lt;input type=&quot;color&quot; id=&quot;shColor&quot; value=&quot;#e5383b&quot; title=&quot;Màu viền và màu tô&quot;&gt;&lt;/div&gt;
         &lt;p class=&quot;hint&quot;&gt;0% chỉ có viền; 100% tô đặc cùng màu viền. Chỉnh được cho shape đang chọn và áp dụng cho shape vẽ tiếp theo.&lt;/p&gt;&lt;/section&gt;
-      &lt;section id=&quot;lnSec&quot;&gt;&lt;h4&gt;Đường line&lt;/h4&gt;
+      &lt;section id=&quot;lnSec&quot; data-for=&quot;line&quot;&gt;&lt;h4&gt;Đường line&lt;/h4&gt;
         &lt;p class=&quot;hint&quot;&gt;Phím L: bấm từng điểm để vẽ; Esc kết thúc đường đang vẽ (Esc lần nữa để thoát lệnh).&lt;/p&gt;
         &lt;div id=&quot;lnList&quot; class=&quot;list&quot;&gt;&lt;/div&gt;
         &lt;div class=&quot;row&quot;&gt;&lt;button class=&quot;btn sm&quot; id=&quot;lnTblPlace&quot;&gt;Đặt bảng thống kê đường line&lt;/button&gt;&lt;button class=&quot;btn sm&quot; id=&quot;lnTblOff&quot;&gt;Bỏ bảng&lt;/button&gt;&lt;/div&gt;
         &lt;p class=&quot;hint&quot; id=&quot;lnInfo&quot;&gt;&lt;/p&gt;&lt;/section&gt;
-      &lt;section id=&quot;ptSec&quot;&gt;&lt;h4&gt;Điểm&lt;/h4&gt;
+      &lt;section id=&quot;ptSec&quot; data-for=&quot;pt&quot;&gt;&lt;h4&gt;Điểm&lt;/h4&gt;
         &lt;p class=&quot;hint&quot;&gt;Chọn nhiều điểm hoặc đường: quét khung bằng lệnh Chọn (V) hoặc giữ Shift và bấm từng đối tượng, rồi gán nhóm ở mục &quot;Điểm / đường đã chọn&quot;.&lt;/p&gt;
         &lt;div id=&quot;ptList&quot; class=&quot;list&quot;&gt;&lt;/div&gt;
         &lt;div class=&quot;row&quot;&gt;&lt;button class=&quot;btn sm&quot; id=&quot;ptTblPlace&quot;&gt;Đặt bảng thống kê điểm&lt;/button&gt;&lt;button class=&quot;btn sm&quot; id=&quot;ptTblOff&quot;&gt;Bỏ bảng&lt;/button&gt;&lt;/div&gt;
         &lt;p class=&quot;hint&quot; id=&quot;ptInfo&quot;&gt;&lt;/p&gt;&lt;/section&gt;
-      &lt;section&gt;&lt;h4&gt;Zone &lt;span id=&quot;zoneTotal&quot; class=&quot;pill&quot;&gt;&lt;/span&gt;&lt;/h4&gt;
+      &lt;section data-for=&quot;zone&quot;&gt;&lt;h4&gt;Zone &lt;span id=&quot;zoneTotal&quot; class=&quot;pill&quot;&gt;&lt;/span&gt;&lt;/h4&gt;
         &lt;div class=&quot;row zm&quot;&gt;&lt;span class=&quot;hint&quot;&gt;Kiểu bo:&lt;/span&gt;&lt;button class=&quot;btn sm&quot; data-zm=&quot;rect&quot;&gt;Chữ nhật&lt;/button&gt;&lt;button class=&quot;btn sm&quot; data-zm=&quot;zig&quot;&gt;Zigzag&lt;/button&gt;&lt;button class=&quot;btn sm&quot; data-zm=&quot;circle&quot;&gt;Tròn&lt;/button&gt;&lt;/div&gt;
         &lt;div id=&quot;zoneList&quot; class=&quot;list&quot;&gt;&lt;/div&gt;
         &lt;div class=&quot;row&quot;&gt;&lt;button class=&quot;btn sm&quot; id=&quot;tblPlace&quot;&gt;Đặt bảng thống kê&lt;/button&gt;&lt;button class=&quot;btn sm&quot; id=&quot;tblNew&quot;&gt;Bảng ở trang mới&lt;/button&gt;&lt;button class=&quot;btn sm&quot; id=&quot;tblOff&quot;&gt;Bỏ bảng&lt;/button&gt;&lt;/div&gt;
         &lt;div class=&quot;row&quot; style=&quot;gap:12px;margin-top:6px;flex-wrap:wrap&quot;&gt;&lt;label class=&quot;chk&quot;&gt;&lt;input type=&quot;checkbox&quot; id=&quot;tblArea&quot; checked&gt; Diện tích&lt;/label&gt;&lt;label class=&quot;chk&quot;&gt;&lt;input type=&quot;checkbox&quot; id=&quot;tblPts&quot; checked&gt; Điểm (cạnh 1-2, 2-3…)&lt;/label&gt;&lt;label class=&quot;chk&quot;&gt;&lt;input type=&quot;checkbox&quot; id=&quot;tblTot&quot; checked&gt; Tổng&lt;/label&gt;&lt;/div&gt;
         &lt;p class=&quot;hint&quot; id=&quot;tblInfo&quot;&gt;&lt;/p&gt;&lt;/section&gt;
+      &lt;p class=&quot;hint&quot; id=&quot;sideEmpty&quot; hidden&gt;Chọn một công cụ hoặc bấm vào một đối tượng trên bản vẽ để xem phần cài đặt của chức năng đó.&lt;/p&gt;
     &lt;/aside&gt;
   &lt;/div&gt;
   &lt;footer class=&quot;status&quot;&gt;&lt;span id=&quot;stTool&quot;&gt;&lt;/span&gt;&lt;span id=&quot;stHint&quot;&gt;&lt;/span&gt;&lt;span id=&quot;stScale&quot;&gt;&lt;/span&gt;&lt;/footer&gt;
@@ -4537,7 +4541,23 @@ a.btn{text-decoration:none;color:var(--text)}
     inp.onkeydown = (e) =&gt; { e.stopPropagation(); if (e.key === &#39;Enter&#39;) finish(true); else if (e.key === &#39;Escape&#39;) finish(false); }; inp.onblur = () =&gt; finish(true); inp.onclick = (e) =&gt; e.stopPropagation();
   }
   const penBtn = (title, fn) =&gt; { const b = document.createElement(&#39;button&#39;); b.type = &#39;button&#39;; b.className = &#39;pen&#39;; b.textContent = &#39;✎&#39;; b.title = title; b.onclick = (e) =&gt; { e.stopPropagation(); fn(); }; return b; };
+  // mỗi chức năng một phần cài đặt riêng: chỉ hiện phần của công cụ đang dùng hoặc của đối tượng đang chọn
+  function applyFeatureVis() {
+    const f = new Set(), T = { calib: [&#39;cal&#39;], length: [&#39;line&#39;, &#39;grp&#39;], wall: [&#39;wall&#39;], zone: [&#39;zone&#39;], hole: [&#39;zone&#39;], count: [&#39;pt&#39;, &#39;grp&#39;] };
+    (T[S.tool] || []).forEach((x) =&gt; f.add(x));
+    for (const k of curSet()) {
+      if (k.kind === &#39;zone&#39;) { f.add(&#39;zone&#39;); continue; }
+      const it = S.doc.findItem(k.id); if (!it || it.type !== &#39;measure&#39;) continue;
+      if (it.kind === &#39;length&#39;) { f.add(&#39;line&#39;); f.add(&#39;grp&#39;); } else if (it.kind === &#39;count&#39;) { f.add(&#39;pt&#39;); f.add(&#39;grp&#39;); }
+      else if (it.kind === &#39;wall&#39;) f.add(&#39;wall&#39;); else if (it.kind === &#39;area&#39;) f.add(&#39;zone&#39;);
+    }
+    let any = false;
+    document.querySelectorAll(&#39;#side &gt; section[data-for]&#39;).forEach((sec) =&gt; { const on = f.has(sec.dataset.for); sec.classList.toggle(&#39;fh&#39;, !on); any = any || on; });
+    const vis = (id) =&gt; { const e = $(id); return e &amp;&amp; !e.hidden; };
+    $(&#39;#sideEmpty&#39;).hidden = any || vis(&#39;#ptSel&#39;) || vis(&#39;#shSec&#39;);
+  }
   function updatePanels() {
+    applyFeatureVis();
     ensureGroup(); renderWalls();
     const sel = $(&#39;#grpSel&#39;), cur = sel.value; sel.innerHTML = &#39;&#39;;
     for (const g of S.doc.groups) { const o = document.createElement(&#39;option&#39;); o.value = g.name; o.textContent = g.name; sel.appendChild(o); }
@@ -4621,7 +4641,7 @@ a.btn{text-decoration:none;color:var(--text)}
   }
   function updateStatus() { updateZoneIcons(); { const n = curSet().length; $(&#39;#stHint&#39;).textContent = n &gt; 1 ? &#39;Đã chọn &#39; + n + &#39; đối tượng — Delete để xoá, giữ Ctrl và kéo để sao chép&#39; : &#39;&#39;; } const t = TOOLS.find((x) =&gt; x &amp;&amp; x[0] === S.tool); $(&#39;#stTool&#39;).textContent = t ? t[2] + (isZoneTool() ? &#39; · &#39; + ZM_NAME[S.zmode] : &#39;&#39;) + (S.edge === &#39;arc&#39; ? &#39; · CẠNH CUNG&#39; : S.edge === &#39;tan&#39; ? &#39; · CUNG TIẾP TUYẾN&#39; : &#39;&#39;) : &#39;&#39;; $(&#39;#stHint&#39;).textContent = t ? t[3] : &#39;&#39;; }
   function setTool(t) {
-    if (S.press) clearTimeout(S.press.timer); hideMenu(); S.tool = t; S.calFree = false; S.draft = null; S.calPts = null; S.dim = null; S.box = null; S.mark = null; S.edge = &#39;seg&#39;; S.zmode = &#39;rect&#39;; S.anchor = null; S.press = null; document.querySelectorAll(&#39;#tools .tb, #ribbon .tb&#39;).forEach((b) =&gt; b.classList.toggle(&#39;on&#39;, b.dataset.tool === t)); drawOverlay(); updateStatus();
+    if (S.press) clearTimeout(S.press.timer); hideMenu(); S.tool = t; S.calFree = false; S.draft = null; S.calPts = null; S.dim = null; S.box = null; S.mark = null; S.edge = &#39;seg&#39;; S.zmode = &#39;rect&#39;; S.anchor = null; S.press = null; document.querySelectorAll(&#39;#tools .tb, #ribbon .tb&#39;).forEach((b) =&gt; b.classList.toggle(&#39;on&#39;, b.dataset.tool === t)); applyFeatureVis(); drawOverlay(); updateStatus();
   }
   async function gotoPage(n) {
     if (!S.pdf) return; n = Math.max(1, Math.min(S.num, n | 0 || 1)); if (n === S.page) return; S.page = n; S.draft = null; S.calPts = null; S.dim = null; S.recenter = true; S.focus = null; dropGesture(); await render(); refresh();

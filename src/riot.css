@@ -149,3 +149,6 @@ a.btn{text-decoration:none;color:var(--text)}
 .wr2 label{display:flex;align-items:center;gap:4px}
 .wr2 input{width:64px}
 .wr3{margin-top:6px;font-size:12px;color:var(--text);line-height:1.4}
+
+.side section.fh{display:none}
+#sideEmpty{padding:10px 4px}
