@@ -3025,14 +3025,22 @@ a.btn{text-decoration:none;color:var(--text)}
     // bảng thống kê đường line: mỗi đường một dòng (chiều dài mm theo tỉ lệ của trang), tổng cuối bảng
     /* ---- tường: nhóm tường có độ dày + chiều cao; diện tích tường = tổng chiều dài × chiều cao ---- */
     addWallGroup(o) {
-      const g = Object.assign({ name: &#39;Tường &#39; + (this.wallSeq + 1), color: &#39;#8e5a2b&#39;, thickMm: 220, heightMm: 3000 }, o || {}); g.id = ++this.wallSeq;
+      const g = Object.assign({ name: &#39;Tường &#39; + ((o &amp;&amp; o.thickMm) || 220), color: &#39;#8e5a2b&#39;, thickMm: 220, heightMm: 3000, nameCustom: false }, o || {}); g.id = ++this.wallSeq;
       this.wallGroups.push(g); return g;
     }
     wallGroup(id) { return this.wallGroups.find((g) =&gt; g.id === id) || null; }
     removeWallGroup(id) { if (this.wallItemsOf(id).length) return false; this.wallGroups = this.wallGroups.filter((g) =&gt; g.id !== id); return true; }
     wallItemsOf(id) { const out = []; for (const p of Object.keys(this._items)) for (const it of this._items[p]) if (it.type === &#39;measure&#39; &amp;&amp; it.kind === &#39;wall&#39; &amp;&amp; it.wall === id) out.push(it); return out; }
     setWallGroup(id, patch) {
-      const g = this.wallGroup(id); if (!g) return; Object.assign(g, patch);
+      const g = this.wallGroup(id); if (!g) return;
+      const oldT = g.thickMm;
+      if (patch.name !== undefined) g.nameCustom = true;              /* tự gõ tên → không chạy theo độ dày nữa */
+      Object.assign(g, patch);
+      if (patch.thickMm &amp;&amp; patch.thickMm !== oldT &amp;&amp; patch.name === undefined) {
+        const m = /\d+(?:[.,]\d+)?/.exec(g.name || &#39;&#39;);
+        const auto = g.nameCustom === false || (g.nameCustom === undefined &amp;&amp; m &amp;&amp; /^Tường/.test(g.name) &amp;&amp; parseFloat(m[0].replace(&#39;,&#39;, &#39;.&#39;)) === oldT);
+        if (auto &amp;&amp; m) { g.name = g.name.slice(0, m.index) + patch.thickMm + g.name.slice(m.index + m[0].length); g.nameCustom = false; }
+      }
       if (patch.color) for (const it of this.wallItemsOf(id)) it.color = patch.color;
       if (patch.thickMm) for (const o of this.openingsOf(id)) this.rebuildOpening(o);
     }
@@ -3646,7 +3654,7 @@ a.btn{text-decoration:none;color:var(--text)}
     $(&#39;#opGrp&#39;).onchange = (e) =&gt; { const to = +e.target.value, ids = opSelIds().filter((id) =&gt; (S.doc.findItem(id) || {}).otype === (S.doc.openGroup(to) || {}).otype), g = S.doc.openGroup(to); if (!g || !ids.length) return; mutate(() =&gt; { for (const id of ids) { const it = S.doc.findItem(id); if (it) { it.ogrp = to; S.doc.refreshOpenings(); it.color = g.otype === &#39;window&#39; ? &#39;#2aa1d8&#39; : &#39;#e08a1e&#39;; snapOpening(it, it.pos); } } }); };
   }
   /* ---------- nhóm tường ---------- */
-  function ensureWall() { if (!S.doc.wallGroups.length) S.doc.addWallGroup({ name: &#39;Tường 220&#39;, thickMm: 220, heightMm: 3000 }); }
+  function ensureWall() { if (!S.doc.wallGroups.length) S.doc.addWallGroup({ name: &#39;Tường 220&#39;, thickMm: 220, heightMm: 3000, nameCustom: false }); }
   function curWall() { ensureWall(); const v = +$(&#39;#wallSel&#39;).value; return S.doc.wallGroup(v) || S.doc.wallGroups[0]; }
   const wallSelIds = () =&gt; curSet().filter((k) =&gt; k.kind === &#39;item&#39; &amp;&amp; (S.doc.findItem(k.id) || {}).kind === &#39;wall&#39;).map((k) =&gt; k.id);
   function renderWalls() {
@@ -3675,7 +3683,7 @@ a.btn{text-decoration:none;color:var(--text)}
     $(&#39;#wallOp&#39;).oninput = (e) =&gt; { S.doc.wallOpacity = +e.target.value; $(&#39;#wallOpLbl&#39;).textContent = e.target.value + &#39;%&#39;; drawOverlay(); };
     $(&#39;#wallOp&#39;).onchange = (e) =&gt; { const v = +e.target.value; S.undo.push(JSON.stringify(Object.assign(S.doc.toJSON(), { wallOpacity: S.wallOpPrev == null ? 60 : S.wallOpPrev }))); S.doc.wallOpacity = v; S.wallOpPrev = v; };
     const list = $(&#39;#wallList&#39;), gid = (e) =&gt; +e.target.closest(&#39;.wrow&#39;).dataset.id;
-    $(&#39;#wallAdd&#39;).onclick = () =&gt; { const c = curWall(), n = S.doc.wallGroups.length; mutate(() =&gt; { const g = S.doc.addWallGroup({ name: &#39;Tường &#39; + (c.thickMm) + &#39; (&#39; + (n + 1) + &#39;)&#39;, thickMm: c.thickMm, heightMm: c.heightMm, color: [&#39;#8e5a2b&#39;, &#39;#2f7d6d&#39;, &#39;#7a4fb3&#39;, &#39;#c2603a&#39;, &#39;#3b6fb6&#39;][n % 5] }); setTimeout(() =&gt; { $(&#39;#wallSel&#39;).value = String(g.id); renderWalls(); }, 0); }); };
+    $(&#39;#wallAdd&#39;).onclick = () =&gt; { const c = curWall(), n = S.doc.wallGroups.length; mutate(() =&gt; { const g = S.doc.addWallGroup({ name: &#39;Tường &#39; + (c.thickMm) + &#39; (&#39; + (n + 1) + &#39;)&#39;, nameCustom: false, thickMm: c.thickMm, heightMm: c.heightMm, color: [&#39;#8e5a2b&#39;, &#39;#2f7d6d&#39;, &#39;#7a4fb3&#39;, &#39;#c2603a&#39;, &#39;#3b6fb6&#39;][n % 5] }); setTimeout(() =&gt; { $(&#39;#wallSel&#39;).value = String(g.id); renderWalls(); }, 0); }); };
     $(&#39;#wallSel&#39;).onchange = () =&gt; renderWalls();
     list.addEventListener(&#39;click&#39;, (e) =&gt; {
       const row = e.target.closest(&#39;.wrow&#39;); if (!row) return;

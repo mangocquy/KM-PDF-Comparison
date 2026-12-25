@@ -174,9 +174,9 @@ test('wallTable: dài × cao theo nhóm tường', () => {
   assert.ok(Math.abs(t.groups[0].areaM2 - 12) < 1e-6);
   d.setWallGroup(g.id, { heightMm: 2000 });
   assert.ok(Math.abs(d.wallTable().totalAreaM2 - 8) < 1e-6);
-  assert.strictEqual(d.removeWallGroup(g.id), false);
+  assert.equal(d.removeWallGroup(g.id), false);
   const back = RiotDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON())));
-  assert.strictEqual(back.wallGroups.length, 1);
+  assert.equal(back.wallGroups.length, 1);
 });
 
 test('lỗ mở tường: cửa đi/cửa sổ trừ khỏi diện tích tường', () => {
@@ -194,7 +194,7 @@ test('lỗ mở tường: cửa đi/cửa sổ trừ khỏi diện tích tườn
   assert.ok(Math.abs(r.netAreaM2 - (30 - 1.89 - 1.44)) < 1e-9);
   assert.doesNotThrow(() => d.groupSummary());
   const back = RiotDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON())));
-  assert.strictEqual(back.openGroups.length, 2);
+  assert.equal(back.openGroups.length, 2);
 });
 
 test('nhóm cửa: kích thước theo nhóm, đổi nhóm tự đổi kích thước', () => {
@@ -207,7 +207,26 @@ test('nhóm cửa: kích thước theo nhóm, đổi nhóm tự đổi kích th�
   let t = d.openTypes();
   assert.deepStrictEqual(t.map((x) => [x.code, x.count]), [['CĐ1', 2], ['CĐ2', 1], ['CS1', 1]]);
   const it = d.findItem(c.id); it.ogrp = g1.id; d.refreshOpenings();
-  assert.strictEqual(it.wMm, 900); assert.strictEqual(d.openTypes()[0].count, 3);
-  d.setOpenGroup(g1.id, { wMm: 800 }); assert.strictEqual(d.findItem(a.id).wMm, 800);
-  assert.strictEqual(d.removeOpenGroup(g1.id), false); assert.strictEqual(d.removeOpenGroup(g2.id), true);
+  assert.equal(it.wMm, 900); assert.equal(d.openTypes()[0].count, 3);
+  d.setOpenGroup(g1.id, { wMm: 800 }); assert.equal(d.findItem(a.id).wMm, 800);
+  assert.equal(d.removeOpenGroup(g1.id), false); assert.equal(d.removeOpenGroup(g2.id), true);
+});
+
+test('tên nhóm tường chạy theo độ dày, trừ khi tự gõ tên', () => {
+  const d = new M.RiotDoc();
+  const a = d.addWallGroup({ name: 'Tường 220', thickMm: 220, nameCustom: false });
+  d.setWallGroup(a.id, { thickMm: 140 });
+  assert.equal(a.name, 'Tường 140');
+  const b = d.addWallGroup({ name: 'Tường 220 (2)', thickMm: 220, nameCustom: false });
+  d.setWallGroup(b.id, { thickMm: 110 });
+  assert.equal(b.name, 'Tường 110 (2)');
+  d.setWallGroup(a.id, { name: 'Tường gạch' });
+  d.setWallGroup(a.id, { thickMm: 200 });
+  assert.equal(a.name, 'Tường gạch');
+  const legacy = d.addWallGroup({ name: 'Tường 100', thickMm: 100 }); delete legacy.nameCustom;
+  d.setWallGroup(legacy.id, { thickMm: 150 });
+  assert.equal(legacy.name, 'Tường 150');
+  const legacy2 = d.addWallGroup({ name: 'Vách ngoài', thickMm: 100 }); delete legacy2.nameCustom;
+  d.setWallGroup(legacy2.id, { thickMm: 150 });
+  assert.equal(legacy2.name, 'Vách ngoài');
 });

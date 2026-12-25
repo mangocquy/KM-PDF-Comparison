@@ -81,14 +81,22 @@
     // bảng thống kê đường line: mỗi đường một dòng (chiều dài mm theo tỉ lệ của trang), tổng cuối bảng
     /* ---- tường: nhóm tường có độ dày + chiều cao; diện tích tường = tổng chiều dài × chiều cao ---- */
     addWallGroup(o) {
-      const g = Object.assign({ name: 'Tường ' + (this.wallSeq + 1), color: '#8e5a2b', thickMm: 220, heightMm: 3000 }, o || {}); g.id = ++this.wallSeq;
+      const g = Object.assign({ name: 'Tường ' + ((o && o.thickMm) || 220), color: '#8e5a2b', thickMm: 220, heightMm: 3000, nameCustom: false }, o || {}); g.id = ++this.wallSeq;
       this.wallGroups.push(g); return g;
     }
     wallGroup(id) { return this.wallGroups.find((g) => g.id === id) || null; }
     removeWallGroup(id) { if (this.wallItemsOf(id).length) return false; this.wallGroups = this.wallGroups.filter((g) => g.id !== id); return true; }
     wallItemsOf(id) { const out = []; for (const p of Object.keys(this._items)) for (const it of this._items[p]) if (it.type === 'measure' && it.kind === 'wall' && it.wall === id) out.push(it); return out; }
     setWallGroup(id, patch) {
-      const g = this.wallGroup(id); if (!g) return; Object.assign(g, patch);
+      const g = this.wallGroup(id); if (!g) return;
+      const oldT = g.thickMm;
+      if (patch.name !== undefined) g.nameCustom = true;              /* tự gõ tên → không chạy theo độ dày nữa */
+      Object.assign(g, patch);
+      if (patch.thickMm && patch.thickMm !== oldT && patch.name === undefined) {
+        const m = /\d+(?:[.,]\d+)?/.exec(g.name || '');
+        const auto = g.nameCustom === false || (g.nameCustom === undefined && m && /^Tường/.test(g.name) && parseFloat(m[0].replace(',', '.')) === oldT);
+        if (auto && m) { g.name = g.name.slice(0, m.index) + patch.thickMm + g.name.slice(m.index + m[0].length); g.nameCustom = false; }
+      }
       if (patch.color) for (const it of this.wallItemsOf(id)) it.color = patch.color;
       if (patch.thickMm) for (const o of this.openingsOf(id)) this.rebuildOpening(o);
     }

@@ -106,7 +106,7 @@
     $('#opGrp').onchange = (e) => { const to = +e.target.value, ids = opSelIds().filter((id) => (S.doc.findItem(id) || {}).otype === (S.doc.openGroup(to) || {}).otype), g = S.doc.openGroup(to); if (!g || !ids.length) return; mutate(() => { for (const id of ids) { const it = S.doc.findItem(id); if (it) { it.ogrp = to; S.doc.refreshOpenings(); it.color = g.otype === 'window' ? '#2aa1d8' : '#e08a1e'; snapOpening(it, it.pos); } } }); };
   }
   /* ---------- nhóm tường ---------- */
-  function ensureWall() { if (!S.doc.wallGroups.length) S.doc.addWallGroup({ name: 'Tường 220', thickMm: 220, heightMm: 3000 }); }
+  function ensureWall() { if (!S.doc.wallGroups.length) S.doc.addWallGroup({ name: 'Tường 220', thickMm: 220, heightMm: 3000, nameCustom: false }); }
   function curWall() { ensureWall(); const v = +$('#wallSel').value; return S.doc.wallGroup(v) || S.doc.wallGroups[0]; }
   const wallSelIds = () => curSet().filter((k) => k.kind === 'item' && (S.doc.findItem(k.id) || {}).kind === 'wall').map((k) => k.id);
   function renderWalls() {
@@ -135,7 +135,7 @@
     $('#wallOp').oninput = (e) => { S.doc.wallOpacity = +e.target.value; $('#wallOpLbl').textContent = e.target.value + '%'; drawOverlay(); };
     $('#wallOp').onchange = (e) => { const v = +e.target.value; S.undo.push(JSON.stringify(Object.assign(S.doc.toJSON(), { wallOpacity: S.wallOpPrev == null ? 60 : S.wallOpPrev }))); S.doc.wallOpacity = v; S.wallOpPrev = v; };
     const list = $('#wallList'), gid = (e) => +e.target.closest('.wrow').dataset.id;
-    $('#wallAdd').onclick = () => { const c = curWall(), n = S.doc.wallGroups.length; mutate(() => { const g = S.doc.addWallGroup({ name: 'Tường ' + (c.thickMm) + ' (' + (n + 1) + ')', thickMm: c.thickMm, heightMm: c.heightMm, color: ['#8e5a2b', '#2f7d6d', '#7a4fb3', '#c2603a', '#3b6fb6'][n % 5] }); setTimeout(() => { $('#wallSel').value = String(g.id); renderWalls(); }, 0); }); };
+    $('#wallAdd').onclick = () => { const c = curWall(), n = S.doc.wallGroups.length; mutate(() => { const g = S.doc.addWallGroup({ name: 'Tường ' + (c.thickMm) + ' (' + (n + 1) + ')', nameCustom: false, thickMm: c.thickMm, heightMm: c.heightMm, color: ['#8e5a2b', '#2f7d6d', '#7a4fb3', '#c2603a', '#3b6fb6'][n % 5] }); setTimeout(() => { $('#wallSel').value = String(g.id); renderWalls(); }, 0); }); };
     $('#wallSel').onchange = () => renderWalls();
     list.addEventListener('click', (e) => {
       const row = e.target.closest('.wrow'); if (!row) return;
