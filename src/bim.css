@@ -1,6 +1,6 @@
 :root{--bg:#0e1116;--panel:#171c26;--panel2:#1d2431;--line:#2a3342;--text:#e6eaf2;--muted:#8b97ab;--accent:#4c8dff;--ok:#2fbf71;--warn:#f5a524;font-family:"Segoe UI",system-ui,Roboto,Arial,sans-serif}
 *{box-sizing:border-box}
-html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font-size:13px;overflow:hidden}
+html,body{height:100%;margin:0;position:fixed;inset:0;width:100%;background:var(--bg);color:var(--text);font-size:13px;overflow:hidden}
 button,input,select{font:inherit;color:inherit}
 #app{display:flex;flex-direction:column;height:100%}
 /* quick access */
@@ -95,3 +95,5 @@ table.pt{width:100%;border-collapse:collapse}
 .ribbon::-webkit-scrollbar{height:6px}.ribbon::-webkit-scrollbar-thumb{background:#3a465c;border-radius:3px}
 .rtab{width:max-content;min-width:100%}
 .bb{min-width:52px;padding:6px 4px 4px}
+.vp{overflow:hidden}
+#app{overflow:hidden;width:100%}
