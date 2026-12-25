@@ -182,7 +182,7 @@ function handlePick(p) {
     if (!S.center) return; pushHist(); S.doorPt = p; syncDoor(); setMode('idle'); redraw();
     $('pHint').innerHTML = 'Đã tính hướng nhà từ cửa chính: <b>~' + $('doorDeg').value + '°</b>. Có thể sửa lại số độ ở cột bên phải.';
   } else if (S.mode === 'note') {
-    pushHist(); const n = { id: Date.now() + Math.floor(Math.random() * 1000), type: lastType.v, name: '', p, box: null }; S.notes.push(n);
+    pushHist(); const n = { id: Date.now() + Math.floor(Math.random() * 1000), type: lastType.v, name: autoName(lastType.v), p, box: null }; S.notes.push(n);
     redraw(); openEditor(n, true);
   }
 }

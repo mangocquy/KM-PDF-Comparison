@@ -5606,7 +5606,7 @@ function handlePick(p) {
     if (!S.center) return; pushHist(); S.doorPt = p; syncDoor(); setMode(&#39;idle&#39;); redraw();
     $(&#39;pHint&#39;).innerHTML = &#39;Đã tính hướng nhà từ cửa chính: &lt;b&gt;~&#39; + $(&#39;doorDeg&#39;).value + &#39;°&lt;/b&gt;. Có thể sửa lại số độ ở cột bên phải.&#39;;
   } else if (S.mode === &#39;note&#39;) {
-    pushHist(); const n = { id: Date.now() + Math.floor(Math.random() * 1000), type: lastType.v, name: &#39;&#39;, p, box: null }; S.notes.push(n);
+    pushHist(); const n = { id: Date.now() + Math.floor(Math.random() * 1000), type: lastType.v, name: autoName(lastType.v), p, box: null }; S.notes.push(n);
     redraw(); openEditor(n, true);
   }
 }
