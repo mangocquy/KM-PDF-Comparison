@@ -74,7 +74,7 @@
   function loop() { requestAnimationFrame(loop); if (!renderer || !dirty) return; dirty = false; placeCamera(); renderer.render(scene, cam); updateOverlay(); }
   new ResizeObserver(resize).observe(vp);
 
-  function bbox() { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, hmax = 0; for (const w of doc.walls) { for (const p of [w.a, w.b]) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); } hmax = Math.max(hmax, doc.group(w.grp).heightMm); } return doc.walls.length ? { x0, y0, x1, y1, hmax } : { x0: -5000, y0: -5000, x1: 5000, y1: 5000, hmax: 3000 }; }
+  function bbox() { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, hmax = 0; for (const w of doc.walls) { for (const p of [w.a, w.b]) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); } hmax = Math.max(hmax, doc.wallZ(w).z1); } return doc.walls.length ? { x0, y0, x1, y1, hmax } : { x0: -5000, y0: -5000, x1: 5000, y1: 5000, hmax: 3000 }; }
   function fit() {
     const b = bbox(), cx = (b.x0 + b.x1) / 2 * MM, cy = (b.y0 + b.y1) / 2 * MM, ex = Math.max((b.x1 - b.x0) * MM, 3), ey = Math.max((b.y1 - b.y0) * MM, 3), hh = b.hmax * MM, [w, h] = size(), asp = w / h;
     V.tx = cx; V.tz = -cy; V.ty = S.view === '3d' || S.view === 'plan' ? 0 : hh / 2;
@@ -94,9 +94,9 @@
   function rebuild() {
     disposeGroup(wallsGroup);
     for (const w of doc.walls) {
-      const g = doc.group(w.grp), on = S.sel.includes(w.id), { geo, mesh } = prism(doc.wallPolygon(w), g.heightMm, g.color);
-      mesh.userData.id = w.id; if (on) mesh.material.emissive = new T.Color(0x1c4a9a); wallsGroup.add(mesh);
-      const ed = new T.LineSegments(new T.EdgesGeometry(geo, 25), new T.LineBasicMaterial({ color: on ? 0x6aa6ff : 0x1b1f27 })); ed.visible = S.showEdges; wallsGroup.add(ed);
+      const g = doc.group(w.grp), on = S.sel.includes(w.id), zz = doc.wallZ(w), { geo, mesh } = prism(doc.wallPolygon(w), zz.z1 - zz.z0, g.color);
+      mesh.position.y = zz.z0 * MM; mesh.userData.id = w.id; if (on) mesh.material.emissive = new T.Color(0x1c4a9a); wallsGroup.add(mesh);
+      const ed = new T.LineSegments(new T.EdgesGeometry(geo, 25), new T.LineBasicMaterial({ color: on ? 0x6aa6ff : 0x1b1f27 })); ed.visible = S.showEdges; ed.position.y = zz.z0 * MM; wallsGroup.add(ed);
     }
     gridGroup.visible = S.showGrid; redraw();
   }
@@ -145,8 +145,8 @@
   function toScreen(p) { placeCamera(); const v = new T.Vector3(p[0] * MM, 0, -p[1] * MM).project(cam), [w, h] = size(); return [(v.x + 1) / 2 * w, (1 - v.y) / 2 * h]; }
   function snapPlan(ev, raw) {
     if (ev.altKey) return { p: raw, kind: 'none' };
-    const tol = 10 * mmPerPx(raw), ref = S.draft ? S.draft.last : null, free = ev.shiftKey || !S.ortho, g = S.gridMm;
-    const ends = []; for (const w of doc.walls) ends.push(w.a, w.b); if (S.draft) ends.push(S.draft.first);
+    const tol = 10 * mmPerPx(raw), ref = S.draft ? S.draft.last : (S.gripRef || null), ex = S.exclude || [], free = ev.shiftKey || !S.ortho, g = S.gridMm;
+    const ends = []; for (const w of doc.walls) { if (ex.includes(w.id)) continue; ends.push(w.a, w.b); } if (S.draft) ends.push(S.draft.first);
     let p = raw;
     if (ref && !free) {
       const dx = p[0] - ref[0], dy = p[1] - ref[1], horiz = Math.abs(dx) >= Math.abs(dy), dir = horiz ? [Math.sign(dx) || 1, 0] : [0, Math.sign(dy) || 1];
@@ -156,7 +156,7 @@
         for (const q of ends) { const ax = (q[0] - ref[0]) * dir[0] + (q[1] - ref[1]) * dir[1], pp = Math.abs((q[0] - ref[0]) * -dir[1] + (q[1] - ref[1]) * dir[0]); if (ax > tol * 0.3 && pp <= tol && Math.abs(ax - tp) <= bd) { bd = Math.abs(ax - tp); best = [ref[0] + dir[0] * ax, ref[1] + dir[1] * ax]; } }
         if (best) return { p: best, kind: 'end' };
         bd = tol * 1.2;
-        for (const w of doc.walls) { const h = MD.rayHitSeg(ref, dir, w.a, w.b); if (h && h.t > tol * 0.3 && Math.abs(h.t - tp) <= bd) { bd = Math.abs(h.t - tp); best = h.p; } }
+        for (const w of doc.walls) { if (ex.includes(w.id)) continue; const h = MD.rayHitSeg(ref, dir, w.a, w.b); if (h && h.t > tol * 0.3 && Math.abs(h.t - tp) <= bd) { bd = Math.abs(h.t - tp); best = h.p; } }
         if (best) return { p: best, kind: 'line' };
       }
       if (S.snapGrid) { const q = horiz ? [Math.round(p[0] / g) * g, p[1]] : [p[0], Math.round(p[1] / g) * g]; if (MD.dist(q, ref) > 1) return { p: q, kind: 'grid' }; }
@@ -164,7 +164,7 @@
     }
     if (S.snapWall) {
       let best = null, bd = tol; for (const q of ends) { const d = MD.dist(q, p); if (d <= bd) { bd = d; best = q; } } if (best) return { p: best.slice(), kind: 'end' };
-      bd = tol; for (const w of doc.walls) { const q = MD.nearestOnSeg(p, w.a, w.b), d = MD.dist(q, p); if (d <= bd) { bd = d; best = q; } } if (best) return { p: best, kind: 'line' };
+      bd = tol; for (const w of doc.walls) { if (ex.includes(w.id)) continue; const q = MD.nearestOnSeg(p, w.a, w.b), d = MD.dist(q, p); if (d <= bd) { bd = d; best = q; } } if (best) return { p: best, kind: 'line' };
     }
     if (S.snapGrid) return { p: [Math.round(p[0] / g) * g, Math.round(p[1] / g) * g], kind: 'grid' };
     return { p, kind: 'none' };
@@ -191,6 +191,8 @@
   function hideMarks() { $('#snapMark').hidden = true; $('#dimLbl').hidden = true; }
   function updateOverlay() {
     const mk = $('#snapMark'), lb = $('#dimLbl');
+    const one = S.tool === 'select' && S.sel.length === 1 ? doc.wall(S.sel[0]) : null;
+    for (const [el, end] of [[gripA, 'a'], [gripB, 'b']]) { el.hidden = !one; if (one) { const z = doc.wallZ(one), c = proj3(one[end][0], one[end][1], z.z0); el.style.left = c[0] + 'px'; el.style.top = c[1] + 'px'; } }
     if (S.tool === 'wall' && S.curP && S.snap) { const s = toScreen(S.curP); mk.hidden = false; mk.className = S.snap.kind === 'none' ? 'grid' : S.snap.kind; mk.style.left = s[0] + 'px'; mk.style.top = s[1] + 'px'; } else mk.hidden = true;
     const sl = shapeLabel(); if (sl) { const c = toScreen(S.curP); lb.hidden = false; lb.style.left = c[0] + 'px'; lb.style.top = (c[1] - 6) + 'px'; lb.textContent = sl; } else if (S.draft && S.curP) { const a = toScreen(S.draft.last), b = toScreen(S.curP); lb.hidden = false; lb.style.left = (a[0] + b[0]) / 2 + 'px'; lb.style.top = (a[1] + b[1]) / 2 + 'px'; lb.textContent = S.num ? 'Nhập: ' + S.num + ' mm' : fmtM(MD.dist(S.draft.last, S.curP)); } else lb.hidden = true;
   }
@@ -228,14 +230,29 @@
   function boxSelect(r, window_) {
     placeCamera(); const out = [];
     for (const w of doc.walls) {
-      const poly = doc.wallPolygon(w), hz = doc.group(w.grp).heightMm, pts = [];
-      for (const z of [0, hz]) for (const c of poly) pts.push(proj3(c[0], c[1], z));
+      const poly = doc.wallPolygon(w), zz = doc.wallZ(w), pts = [];
+      for (const z of [zz.z0, zz.z1]) for (const c of poly) pts.push(proj3(c[0], c[1], z));
       const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
       if (window_) { if (Math.min(...xs) >= r[0] && Math.max(...xs) <= r[2] && Math.min(...ys) >= r[1] && Math.max(...ys) <= r[3]) out.push(w.id); continue; }
       const E = []; for (let i = 0; i < 4; i++) { E.push([pts[i], pts[(i + 1) % 4]], [pts[4 + i], pts[4 + (i + 1) % 4]], [pts[i], pts[4 + i]]); }
       if (E.some(([p, q]) => segHitsRect(p, q, r))) out.push(w.id);
     }
     return out;
+  }
+  /* ---------- kéo điểm đầu / điểm cuối của tường đang chọn (các tường nối chung điểm đó dời theo) ---------- */
+  const gripA = $('#gripA'), gripB = $('#gripB'); let gd = null;
+  for (const [el, end] of [[gripA, 'a'], [gripB, 'b']]) {
+    el.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || S.sel.length !== 1) return; e.stopPropagation(); e.preventDefault(); el.setPointerCapture(e.pointerId);
+      const list = doc.endpointGroup(S.sel[0], end), w = list[0][0]; gd = { end, id: w.id, moved: false, list }; S.exclude = list.map((x) => x[0].id); S.gripRef = w[end === 'a' ? 'b' : 'a'].slice(); pushUndo();
+    });
+    el.addEventListener('pointermove', (e) => {
+      if (!gd || gd.end !== end) return; const raw = groundAt(e); if (!raw) return; const sn = snapPlan(e, raw), other = gd.list[0][0][end === 'a' ? 'b' : 'a'];
+      if (MD.dist(other, sn.p) < 1) return; gd.moved = true; for (const [o, en] of gd.list) o[en] = sn.p.slice(); S.snap = sn; rebuild(); renderProps(); redraw();
+      const lb = $('#dimLbl'), c = proj3(sn.p[0], sn.p[1], doc.wallZ(gd.list[0][0]).z0); lb.hidden = false; lb.style.left = c[0] + 'px'; lb.style.top = (c[1] - 6) + 'px'; lb.textContent = fmtM(MD.dist(other, sn.p)); $('#stPos').textContent = 'X: ' + f2(sn.p[0] / 1000) + '  Y: ' + f2(sn.p[1] / 1000);
+    });
+    const done = (e) => { if (!gd) return; const g = gd; gd = null; S.exclude = null; S.gripRef = null; try { el.releasePointerCapture(e.pointerId); } catch (x) { /* bỏ qua */ } $('#dimLbl').hidden = true; if (!g.moved) S.undo.pop(); else { S.redo = []; changed(); } };
+    el.addEventListener('pointerup', done); el.addEventListener('pointercancel', done);
   }
   function boxEnd(e) {
     const b = selBox; selBox = null; sbEl.hidden = true; try { canvas.releasePointerCapture(e.pointerId); } catch (x) { /* bỏ qua */ }
@@ -413,11 +430,26 @@
       h += typeBar('curGrp', g.id) + psec('Ràng buộc', prow('Cao độ chân', 'Mức 0 (0 mm)', 'ro') + prow('Chiều cao tường', g.heightMm + ' mm', 'ro') + prow('Đường định vị', 'Đường tim tường', 'ro')) + typeRows(g)
         + '<div class="pbtn"><button class="btn" id="addGrp">+ Nhóm mới</button><button class="btn ghost" id="delGrp">Xóa nhóm này</button></div><p class="hintp">Tên nhóm dạng "Tường 220" tự đổi số theo độ dày; tự gõ tên thì giữ nguyên. Mặc định khoá ngang/dọc, giữ Shift để vẽ tự do góc.</p>';
     } else if (S.sel.length) {
-      const st = doc.stats(S.sel), gs = Array.from(new Set(S.sel.map((id) => doc.wall(id).grp))), one = S.sel.length === 1 ? doc.wall(S.sel[0]) : null, g = gs.length === 1 ? doc.group(gs[0]) : null;
+      const ws = S.sel.map((id) => doc.wall(id)), st = doc.stats(S.sel), gs = Array.from(new Set(ws.map((w) => w.grp))), one = ws.length === 1 ? ws[0] : null, g = gs.length === 1 ? doc.group(gs[0]) : null;
+      const cm = (f) => { const v = ws.map(f); return v.every((x) => x === v[0]) ? v[0] : undefined; }; // giá trị chung, nhiều giá trị khác nhau → undefined
+      const sel = (k, opts, val) => '<select data-p="' + k + '">' + (val === undefined ? '<option value="" selected>— nhiều giá trị —</option>' : '') + opts.map(([v, l]) => '<option value="' + v + '"' + (String(v) === String(val) ? ' selected' : '') + '>' + esc(l) + '</option>').join('') + '</select>';
+      const num = (k, val, dis, step) => '<input type="number" data-p="' + k + '" step="' + (step || 10) + '"' + (dis ? ' disabled' : '') + (val === undefined ? ' placeholder="nhiều giá trị"' : ' value="' + (Math.round(val * 100) / 100) + '"') + '>';
+      const txt = (k, val) => '<input type="text" data-p="' + k + '"' + (val === undefined ? ' placeholder="nhiều giá trị"' : ' value="' + esc(val) + '"') + '>';
+      const chk = (k, val) => '<input type="checkbox" data-p="' + k + '"' + (val ? ' checked' : '') + '>';
+      const lv = doc.levels.map((l) => [l.id, l.name + ' (' + l.elev + ' mm)']), top = cm((w) => w.top), anyUnc = ws.some((w) => w.top === 'unc'), anyLvl = ws.some((w) => w.top !== 'unc');
+      const hOf = (w) => (w.h > 0 ? w.h : doc.group(w.grp).heightMm);
       h += typeBar('selGrp', g ? g.id : 0, gs.length > 1) + '<div class="pcount">Tường (' + S.sel.length + ')</div>';
-      h += psec('Ràng buộc', prow('Cao độ chân', 'Mức 0 (0 mm)', 'ro') + prow('Chiều cao tường', g ? g.heightMm + ' mm' : 'nhiều giá trị', 'ro'));
-      h += psec('Kích thước', prow('Chiều dài', fmtM(st.lengthMm), 'ro') + prow('Diện tích mặt tường', f2(st.areaM2) + ' m²', 'ro') + prow('Thể tích', f2(st.volM3) + ' m³', 'ro') + (one ? prow('Điểm đầu', f2(one.a[0] / 1000) + '; ' + f2(one.a[1] / 1000), 'ro') + prow('Điểm cuối', f2(one.b[0] / 1000) + '; ' + f2(one.b[1] / 1000), 'ro') : ''));
+      h += psec('Ràng buộc', prow('Đường định vị', sel('loc', Object.keys(MD.LOC).map((k) => [k, MD.LOC[k]]), cm((w) => w.loc)))
+        + prow('Mức chân', sel('base', lv, cm((w) => w.base))) + prow('Lệch chân (mm)', num('baseOff', cm((w) => w.baseOff)))
+        + prow('Mức đỉnh', sel('top', [['unc', 'Không nối (chiều cao tự do)']].concat(lv), top)) + prow('Chiều cao tự do (mm)', num('h', anyUnc ? cm(hOf) : cm((w) => doc.wallH(w)), !anyUnc, 50))
+        + prow('Lệch đỉnh (mm)', num('topOff', cm((w) => w.topOff), !anyLvl)) + prow('Bao phòng', chk('room', cm((w) => w.room))));
+      h += psec('Kết cấu', prow('Kết cấu', chk('struct', cm((w) => w.struct))) + prow('Công năng kết cấu', ws.every((w) => w.struct) ? 'Chịu lực' : ws.some((w) => w.struct) ? 'nhiều giá trị' : 'Không chịu lực', 'ro'));
+      h += psec('Kích thước', prow('Chiều dài', fmtM(st.lengthMm), 'ro') + prow('Diện tích mặt tường', f2(st.areaM2) + ' m²', 'ro') + prow('Thể tích', f2(st.volM3) + ' m³', 'ro')
+        + (one ? prow('Điểm đầu X (mm)', num('sx', one.a[0], false, 1)) + prow('Điểm đầu Y (mm)', num('sy', one.a[1], false, 1)) + prow('Điểm cuối X (mm)', num('ex', one.b[0], false, 1)) + prow('Điểm cuối Y (mm)', num('ey', one.b[1], false, 1)) : ''));
+      h += psec('Dữ liệu nhận dạng', prow('Ghi chú', txt('comments', cm((w) => w.comments))) + prow('Dấu (Mark)', txt('mark', cm((w) => w.mark))));
+      h += psec('Giai đoạn', prow('Giai đoạn tạo', sel('phase', [['new', 'Xây mới'], ['exist', 'Hiện trạng']], cm((w) => w.phase))) + prow('Giai đoạn phá dỡ', sel('phaseDem', [['none', 'Không'], ['new', 'Xây mới'], ['exist', 'Hiện trạng']], cm((w) => w.phaseDem))));
       if (g) h += typeRows(g);
+      if (one) h += '<p class="hintp">Kéo chấm <b style="color:#4da3ff">xanh</b> (điểm đầu) / <b style="color:#ffb04d">cam</b> (điểm cuối) trên tường để dời; tường nối chung điểm đó dời theo.</p>';
     } else {
       const st = doc.stats();
       h += '<div class="ptype"><div class="pico"><svg viewBox="0 0 24 24">' + ICONS[S.view === '3d' ? 'cube' : S.view === 'plan' ? 'plan' : 'elev'] + '</svg></div><div class="psel"><div class="pk">Hướng nhìn</div><b>' + VIEWS[S.view] + '</b></div></div>'
@@ -434,11 +466,24 @@
   }
   function renderAll() { renderProps(); renderBrowser(); syncTools(); syncView(); syncRibbon(); }
   $('#browser').addEventListener('click', (e) => { const v = e.target.closest('[data-v]'); if (v) return setView(v.dataset.v); const w = e.target.closest('[data-w]'); if (w) { setTool('select'); setSel([+w.dataset.w]); } });
+  function applyProp(t) {
+    const k = t.dataset.p, ids = S.sel.slice(); if (!ids.length) return;
+    if (['sx', 'sy', 'ex', 'ey'].includes(k)) {
+      const w = doc.wall(ids[0]), v = parseFloat(String(t.value).replace(',', '.')); if (!Number.isFinite(v)) return renderProps();
+      const end = k[0] === 's' ? 'a' : 'b', p = w[end].slice(); p[k[1] === 'x' ? 0 : 1] = v;
+      let ok = true; pushUndo(); ok = doc.moveEndpoint(w.id, end, p); if (!ok) { S.undo.pop(); toast('Tường quá ngắn (dưới 1 mm).', 'err'); return renderProps(); } changed(); return;
+    }
+    let v;
+    if (t.type === 'checkbox') v = t.checked; else if (t.type === 'number') { v = parseFloat(String(t.value).replace(',', '.')); if (!Number.isFinite(v) || (k === 'h' && !(v > 0))) return renderProps(); } else v = t.value;
+    if (t.tagName === 'SELECT' && t.value === '') return;
+    commit(() => doc.setWallProps(ids, { [k]: v }));
+  }
   function gid(e) { return +e.target.closest('[data-g]').dataset.g; }
   props.addEventListener('change', (e) => {
     const t = e.target, c = t.classList;
     if (t.id === 'curGrp') { S.cur = +t.value; renderAll(); return; }
     if (t.id === 'selGrp') { if (t.value) commit(() => doc.setWallsGroup(S.sel, +t.value)); return; }
+    if (t.dataset.p) { applyProp(t); return; }
     if (!t.closest('[data-g]')) return; const id = gid(e);
     if (c.contains('gc')) commit(() => doc.setGroup(id, { color: t.value }));
     else if (c.contains('gn')) { const v = t.value.trim(); if (!v) { t.value = doc.group(id).name; return; } commit(() => doc.setGroup(id, { name: v })); if (doc.duplicateName(id)) toast('Tên nhóm "' + v + '" trùng với nhóm khác. Hãy đặt tên khác (vd. Tường gạch, Tường bê tông) để dễ phân biệt.', 'err'); }

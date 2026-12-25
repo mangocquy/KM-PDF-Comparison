@@ -6,8 +6,20 @@
   const dist = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1]);
   const same = (p, q) => dist(p, q) <= JOIN_TOL;
 
+  const LOC = { center: 'Đường tim tường', ext: 'Mặt hoàn thiện: phía ngoài', int: 'Mặt hoàn thiện: phía trong' };
+  const WALL_DEF = () => ({ base: 1, baseOff: 0, top: 'unc', topOff: 0, h: null, loc: 'center', room: true, struct: false, comments: '', mark: '', phase: 'new', phaseDem: 'none' });
   class BimDoc {
-    constructor() { this.groups = []; this.walls = []; this.nextId = 1; this.groupSeq = 0; this.name = 'Dự án BIM'; this.addGroup(); }
+    constructor() { this.groups = []; this.walls = []; this.nextId = 1; this.groupSeq = 0; this.name = 'Dự án BIM'; this.levels = [{ id: 1, name: 'Mức 0', elev: 0 }, { id: 2, name: 'Mức 1', elev: 3000 }, { id: 3, name: 'Mức 2', elev: 6000 }]; this.addGroup(); }
+    level(id) { return this.levels.find((l) => l.id === id) || this.levels[0]; }
+    /* cao độ chân/đỉnh thực của tường (mm): chân = mức + lệch chân; đỉnh = chiều cao tự do hoặc mức đỉnh + lệch đỉnh */
+    wallZ(w) {
+      const z0 = this.level(w.base).elev + (w.baseOff || 0), g = this.group(w.grp);
+      let z1 = w.top === 'unc' || !w.top ? z0 + (w.h > 0 ? w.h : g.heightMm) : this.level(w.top).elev + (w.topOff || 0);
+      if (!(z1 - z0 >= 1)) z1 = z0 + 1; return { z0, z1 };
+    }
+    wallH(w) { const z = this.wallZ(w); return z.z1 - z.z0; }
+    /* hai mép của tường theo pháp tuyến trái của đường định vị: [mép trái, mép phải] */
+    edges(w) { const h = this.group(w.grp).thickMm / 2, s = w.loc === 'ext' ? -h : w.loc === 'int' ? h : 0; return { eL: h + s, eR: -h + s }; }
     /* ---- nhóm tường: tên, màu, dày, cao. Tên dạng "Tường 220" tự chạy theo độ dày cho tới khi người dùng tự gõ tên ---- */
     addGroup(o) {
       const n = this.groups.length, g = Object.assign({ thickMm: 220, heightMm: 3000, color: PALETTE[n % PALETTE.length], nameCustom: false }, o || {});
@@ -30,22 +42,40 @@
     /* ---- tường: đoạn thẳng a→b (đường tim) thuộc một nhóm ---- */
     addWall(a, b, grp) {
       if (dist(a, b) < 1) return null;
-      const g = this.group(grp) || this.groups[0], w = { id: this.nextId++, a: [a[0], a[1]], b: [b[0], b[1]], grp: g.id }; this.walls.push(w); return w;
+      const g = this.group(grp) || this.groups[0], w = Object.assign({ id: this.nextId++, a: [a[0], a[1]], b: [b[0], b[1]], grp: g.id }, WALL_DEF(), { base: this.levels[0].id }); this.walls.push(w); return w;
     }
     wall(id) { return this.walls.find((w) => w.id === id) || null; }
     removeWalls(ids) { const s = new Set(ids); const n = this.walls.length; this.walls = this.walls.filter((w) => !s.has(w.id)); return n - this.walls.length; }
+    /* sửa thông số thể hiện của các tường (patch: base, baseOff, top, topOff, h, loc, room, struct, comments, mark, phase, phaseDem) */
+    setWallProps(ids, patch) {
+      const set = new Set(ids), P = {}; const num = (v) => (Number.isFinite(+v) ? +v : 0);
+      for (const k of Object.keys(patch)) {
+        const v = patch[k];
+        if (k === 'base') P.base = this.level(+v).id; else if (k === 'top') P.top = v === 'unc' ? 'unc' : this.level(+v).id;
+        else if (k === 'baseOff' || k === 'topOff') P[k] = num(v); else if (k === 'h') P.h = +v > 0 ? +v : null;
+        else if (k === 'loc') P.loc = LOC[v] ? v : 'center'; else if (k === 'room' || k === 'struct') P[k] = !!v;
+        else if (k === 'comments' || k === 'mark' || k === 'phase' || k === 'phaseDem') P[k] = String(v);
+      }
+      for (const w of this.walls) if (set.has(w.id)) Object.assign(w, P);
+    }
+    /* dời đầu mút 'a'|'b' của tường tới p; các tường khác đang nối ở đúng điểm đó dời theo. Trả về false nếu tường sẽ co lại dưới 1 mm */
+    endpointGroup(id, end) { const w = this.wall(id); if (!w) return []; const P = w[end], out = [[w, end]]; for (const o of this.walls) { if (o === w) continue; if (same(o.a, P)) out.push([o, 'a']); else if (same(o.b, P)) out.push([o, 'b']); } return out; }
+    moveEndpoint(id, end, p) {
+      const list = this.endpointGroup(id, end); for (const [o, e] of list) if (dist(o[e === 'a' ? 'b' : 'a'], p) < 1) return false;
+      for (const [o, e] of list) o[e] = [p[0], p[1]]; return true;
+    }
     setWallsGroup(ids, grp) { if (!this.group(grp)) return; for (const w of this.walls) if (ids.includes(w.id)) w.grp = grp; }
     length(w) { return dist(w.a, w.b); }
     /* thống kê */
     stats(ids) {
       const set = ids ? new Set(ids) : null; let len = 0, area = 0, vol = 0, n = 0;
-      for (const w of this.walls) { if (set && !set.has(w.id)) continue; const g = this.group(w.grp), L = this.length(w); len += L; area += (L / 1000) * (g.heightMm / 1000); vol += (L / 1000) * (g.heightMm / 1000) * (g.thickMm / 1000); n++; }
+      for (const w of this.walls) { if (set && !set.has(w.id)) continue; const g = this.group(w.grp), L = this.length(w), H = this.wallH(w); len += L; area += (L / 1000) * (H / 1000); vol += (L / 1000) * (H / 1000) * (g.thickMm / 1000); n++; }
       return { count: n, lengthMm: len, areaM2: area, volM3: vol };
     }
     /* ---- hình bao mặt bằng của tường: 4 góc [aL, bL, bR, aR]; chỗ hai tường gặp nhau ở đầu mút thì cắt vát (mitre) cho kín góc ---- */
     wallPolygon(w) {
-      const g = this.group(w.grp), h = g.thickMm / 2, L = this.length(w), u = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L], n = [-u[1], u[0]];
-      const aL = [w.a[0] + n[0] * h, w.a[1] + n[1] * h], aR = [w.a[0] - n[0] * h, w.a[1] - n[1] * h], bL = [w.b[0] + n[0] * h, w.b[1] + n[1] * h], bR = [w.b[0] - n[0] * h, w.b[1] - n[1] * h];
+      const { eL, eR } = this.edges(w), L = this.length(w), u = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L], n = [-u[1], u[0]];
+      const aL = [w.a[0] + n[0] * eL, w.a[1] + n[1] * eL], aR = [w.a[0] + n[0] * eR, w.a[1] + n[1] * eR], bL = [w.b[0] + n[0] * eL, w.b[1] + n[1] * eL], bR = [w.b[0] + n[0] * eR, w.b[1] + n[1] * eR];
       const P = { aL, aR, bL, bR }, ja = this._join(w, 'a'), jb = this._join(w, 'b');
       if (ja) { P.aL = ja.left; P.aR = ja.right; }
       if (jb) { P.bR = jb.left; P.bL = jb.right; }   // ở đầu b, "trái" theo hướng đi ra khỏi điểm nối chính là cạnh phải của tường
@@ -58,20 +88,21 @@
       if (others.length !== 1) return null;
       const o = others[0].o, oe = others[0].dir, far = oe === 'a' ? o.b : o.a, farW = end === 'a' ? w.b : w.a;
       const dA = norm([farW[0] - P[0], farW[1] - P[1]]), dB = norm([far[0] - P[0], far[1] - P[1]]);
-      const hA = this.group(w.grp).thickMm / 2, hB = this.group(o.grp).thickMm / 2;
+      const hA = this.group(w.grp).thickMm / 2, hB = this.group(o.grp).thickMm / 2, eA = this.edges(w), eB = this.edges(o);
       const nA = [-dA[1], dA[0]], nB = [-dB[1], dB[0]];
-      const left = lineHit(add(P, mul(nA, hA)), dA, add(P, mul(nB, -hB)), dB), right = lineHit(add(P, mul(nA, -hA)), dA, add(P, mul(nB, hB)), dB);
+      const loA = end === 'a' ? eA.eL : -eA.eR, roA = end === 'a' ? eA.eR : -eA.eL, loB = oe === 'a' ? eB.eL : -eB.eR, roB = oe === 'a' ? eB.eR : -eB.eL; // mép trái/phải tính theo hướng đi ra khỏi điểm nối
+      const left = lineHit(add(P, mul(nA, loA)), dA, add(P, mul(nB, roB)), dB), right = lineHit(add(P, mul(nA, roA)), dA, add(P, mul(nB, loB)), dB);
       if (!left || !right) return null;
       const lim = 4 * Math.max(hA, hB) + 1;
       if (dist(left, P) > lim * 1.5 || dist(right, P) > lim * 1.5) return null; // góc quá nhọn: để cụt, tránh mũi nhọn dài
       return { left, right };
     }
-    toJSON() { return { version: VERSION, name: this.name, nextId: this.nextId, groupSeq: this.groupSeq, groups: this.groups, walls: this.walls }; }
+    toJSON() { return { version: VERSION, name: this.name, nextId: this.nextId, groupSeq: this.groupSeq, groups: this.groups, walls: this.walls, levels: this.levels }; }
     static fromJSON(data) {
       const d = new BimDoc(); if (!data) return d;
-      d.groups = (data.groups && data.groups.length ? data.groups : d.groups).map((g) => Object.assign({}, g)); d.walls = (data.walls || []).map((w) => ({ id: w.id, a: w.a.slice(), b: w.b.slice(), grp: w.grp }));
+      d.groups = (data.groups && data.groups.length ? data.groups : d.groups).map((g) => Object.assign({}, g)); if (data.levels && data.levels.length) d.levels = data.levels.map((l) => Object.assign({}, l)); d.walls = (data.walls || []).map((w) => Object.assign(WALL_DEF(), w, { a: w.a.slice(), b: w.b.slice() }));
       d.nextId = data.nextId || (d.walls.reduce((m, w) => Math.max(m, w.id), 0) + 1); d.groupSeq = data.groupSeq || d.groups.reduce((m, g) => Math.max(m, g.id), 0); d.name = data.name || d.name;
-      for (const w of d.walls) if (!d.group(w.grp)) w.grp = d.groups[0].id;
+      for (const w of d.walls) { if (!d.group(w.grp)) w.grp = d.groups[0].id; if (!d.levels.some((l) => l.id === w.base)) w.base = d.levels[0].id; }
       return d;
     }
   }
@@ -83,6 +114,6 @@
   function nearestOnSeg(p, a, b) { const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy; if (L2 < 1e-9) return a.slice(); const u = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2)); return [a[0] + dx * u, a[1] + dy * u]; }
   /* giao của tia (o, hướng d đơn vị) với đoạn a-b: trả {p, t} với t>0, hoặc null */
   function rayHitSeg(o, d, a, b) { const vx = b[0] - a[0], vy = b[1] - a[1], den = d[0] * vy - d[1] * vx; if (Math.abs(den) < 1e-9) return null; const wx = a[0] - o[0], wy = a[1] - o[1], u = (wx * d[1] - wy * d[0]) / den, t = (wx * vy - wy * vx) / den; if (u < -1e-9 || u > 1 + 1e-9 || t <= 1e-6) return null; return { p: [o[0] + d[0] * t, o[1] + d[1] * t], t }; }
-  const api = { BimDoc, VERSION, PALETTE, nearestOnSeg, rayHitSeg, dist };
+  const api = { BimDoc, LOC, VERSION, PALETTE, nearestOnSeg, rayHitSeg, dist };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else (root.KMBim = root.KMBim || {}).model = api;
 })(typeof self !== 'undefined' ? self : globalThis);

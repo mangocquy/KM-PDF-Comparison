@@ -6644,6 +6644,12 @@ table.pt{width:100%;border-collapse:collapse}
 #selBox{position:absolute;pointer-events:none;z-index:5}
 #selBox.win{border:1px solid #4da3ff;background:#4da3ff26}
 #selBox.cross{border:1px dashed #5fd38d;background:#5fd38d22}
+.grip{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#4da3ff;border:2px solid #fff;cursor:move;z-index:6;box-shadow:0 0 0 1px #1b4f99}
+#gripB{background:#ffb04d}
+.grip[hidden]{display:none}
+.pt select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:3px;padding:2px 3px;color:var(--text)}
+.pt input:disabled{opacity:.45}
+.pt input[type=checkbox]{margin:0}
 
 &lt;/style&gt;
 &lt;/head&gt;
@@ -6674,6 +6680,7 @@ table.pt{width:100%;border-collapse:collapse}
       &lt;div id=&quot;snapMark&quot; hidden&gt;&lt;/div&gt;
       &lt;div id=&quot;dimLbl&quot; hidden&gt;&lt;/div&gt;
       &lt;div id=&quot;selBox&quot; hidden&gt;&lt;/div&gt;
+      &lt;div class=&quot;grip&quot; id=&quot;gripA&quot; hidden title=&quot;Kéo để dời điểm đầu&quot;&gt;&lt;/div&gt;&lt;div class=&quot;grip&quot; id=&quot;gripB&quot; hidden title=&quot;Kéo để dời điểm cuối&quot;&gt;&lt;/div&gt;
       &lt;div id=&quot;hint&quot;&gt;&lt;/div&gt;
     &lt;/section&gt;
     &lt;aside id=&quot;browser&quot; class=&quot;side right&quot;&gt;&lt;/aside&gt;
@@ -6697,8 +6704,20 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
   const dist = (p, q) =&gt; Math.hypot(q[0] - p[0], q[1] - p[1]);
   const same = (p, q) =&gt; dist(p, q) &lt;= JOIN_TOL;
 
+  const LOC = { center: &#39;Đường tim tường&#39;, ext: &#39;Mặt hoàn thiện: phía ngoài&#39;, int: &#39;Mặt hoàn thiện: phía trong&#39; };
+  const WALL_DEF = () =&gt; ({ base: 1, baseOff: 0, top: &#39;unc&#39;, topOff: 0, h: null, loc: &#39;center&#39;, room: true, struct: false, comments: &#39;&#39;, mark: &#39;&#39;, phase: &#39;new&#39;, phaseDem: &#39;none&#39; });
   class BimDoc {
-    constructor() { this.groups = []; this.walls = []; this.nextId = 1; this.groupSeq = 0; this.name = &#39;Dự án BIM&#39;; this.addGroup(); }
+    constructor() { this.groups = []; this.walls = []; this.nextId = 1; this.groupSeq = 0; this.name = &#39;Dự án BIM&#39;; this.levels = [{ id: 1, name: &#39;Mức 0&#39;, elev: 0 }, { id: 2, name: &#39;Mức 1&#39;, elev: 3000 }, { id: 3, name: &#39;Mức 2&#39;, elev: 6000 }]; this.addGroup(); }
+    level(id) { return this.levels.find((l) =&gt; l.id === id) || this.levels[0]; }
+    /* cao độ chân/đỉnh thực của tường (mm): chân = mức + lệch chân; đỉnh = chiều cao tự do hoặc mức đỉnh + lệch đỉnh */
+    wallZ(w) {
+      const z0 = this.level(w.base).elev + (w.baseOff || 0), g = this.group(w.grp);
+      let z1 = w.top === &#39;unc&#39; || !w.top ? z0 + (w.h &gt; 0 ? w.h : g.heightMm) : this.level(w.top).elev + (w.topOff || 0);
+      if (!(z1 - z0 &gt;= 1)) z1 = z0 + 1; return { z0, z1 };
+    }
+    wallH(w) { const z = this.wallZ(w); return z.z1 - z.z0; }
+    /* hai mép của tường theo pháp tuyến trái của đường định vị: [mép trái, mép phải] */
+    edges(w) { const h = this.group(w.grp).thickMm / 2, s = w.loc === &#39;ext&#39; ? -h : w.loc === &#39;int&#39; ? h : 0; return { eL: h + s, eR: -h + s }; }
     /* ---- nhóm tường: tên, màu, dày, cao. Tên dạng &quot;Tường 220&quot; tự chạy theo độ dày cho tới khi người dùng tự gõ tên ---- */
     addGroup(o) {
       const n = this.groups.length, g = Object.assign({ thickMm: 220, heightMm: 3000, color: PALETTE[n % PALETTE.length], nameCustom: false }, o || {});
@@ -6721,22 +6740,40 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     /* ---- tường: đoạn thẳng a→b (đường tim) thuộc một nhóm ---- */
     addWall(a, b, grp) {
       if (dist(a, b) &lt; 1) return null;
-      const g = this.group(grp) || this.groups[0], w = { id: this.nextId++, a: [a[0], a[1]], b: [b[0], b[1]], grp: g.id }; this.walls.push(w); return w;
+      const g = this.group(grp) || this.groups[0], w = Object.assign({ id: this.nextId++, a: [a[0], a[1]], b: [b[0], b[1]], grp: g.id }, WALL_DEF(), { base: this.levels[0].id }); this.walls.push(w); return w;
     }
     wall(id) { return this.walls.find((w) =&gt; w.id === id) || null; }
     removeWalls(ids) { const s = new Set(ids); const n = this.walls.length; this.walls = this.walls.filter((w) =&gt; !s.has(w.id)); return n - this.walls.length; }
+    /* sửa thông số thể hiện của các tường (patch: base, baseOff, top, topOff, h, loc, room, struct, comments, mark, phase, phaseDem) */
+    setWallProps(ids, patch) {
+      const set = new Set(ids), P = {}; const num = (v) =&gt; (Number.isFinite(+v) ? +v : 0);
+      for (const k of Object.keys(patch)) {
+        const v = patch[k];
+        if (k === &#39;base&#39;) P.base = this.level(+v).id; else if (k === &#39;top&#39;) P.top = v === &#39;unc&#39; ? &#39;unc&#39; : this.level(+v).id;
+        else if (k === &#39;baseOff&#39; || k === &#39;topOff&#39;) P[k] = num(v); else if (k === &#39;h&#39;) P.h = +v &gt; 0 ? +v : null;
+        else if (k === &#39;loc&#39;) P.loc = LOC[v] ? v : &#39;center&#39;; else if (k === &#39;room&#39; || k === &#39;struct&#39;) P[k] = !!v;
+        else if (k === &#39;comments&#39; || k === &#39;mark&#39; || k === &#39;phase&#39; || k === &#39;phaseDem&#39;) P[k] = String(v);
+      }
+      for (const w of this.walls) if (set.has(w.id)) Object.assign(w, P);
+    }
+    /* dời đầu mút &#39;a&#39;|&#39;b&#39; của tường tới p; các tường khác đang nối ở đúng điểm đó dời theo. Trả về false nếu tường sẽ co lại dưới 1 mm */
+    endpointGroup(id, end) { const w = this.wall(id); if (!w) return []; const P = w[end], out = [[w, end]]; for (const o of this.walls) { if (o === w) continue; if (same(o.a, P)) out.push([o, &#39;a&#39;]); else if (same(o.b, P)) out.push([o, &#39;b&#39;]); } return out; }
+    moveEndpoint(id, end, p) {
+      const list = this.endpointGroup(id, end); for (const [o, e] of list) if (dist(o[e === &#39;a&#39; ? &#39;b&#39; : &#39;a&#39;], p) &lt; 1) return false;
+      for (const [o, e] of list) o[e] = [p[0], p[1]]; return true;
+    }
     setWallsGroup(ids, grp) { if (!this.group(grp)) return; for (const w of this.walls) if (ids.includes(w.id)) w.grp = grp; }
     length(w) { return dist(w.a, w.b); }
     /* thống kê */
     stats(ids) {
       const set = ids ? new Set(ids) : null; let len = 0, area = 0, vol = 0, n = 0;
-      for (const w of this.walls) { if (set &amp;&amp; !set.has(w.id)) continue; const g = this.group(w.grp), L = this.length(w); len += L; area += (L / 1000) * (g.heightMm / 1000); vol += (L / 1000) * (g.heightMm / 1000) * (g.thickMm / 1000); n++; }
+      for (const w of this.walls) { if (set &amp;&amp; !set.has(w.id)) continue; const g = this.group(w.grp), L = this.length(w), H = this.wallH(w); len += L; area += (L / 1000) * (H / 1000); vol += (L / 1000) * (H / 1000) * (g.thickMm / 1000); n++; }
       return { count: n, lengthMm: len, areaM2: area, volM3: vol };
     }
     /* ---- hình bao mặt bằng của tường: 4 góc [aL, bL, bR, aR]; chỗ hai tường gặp nhau ở đầu mút thì cắt vát (mitre) cho kín góc ---- */
     wallPolygon(w) {
-      const g = this.group(w.grp), h = g.thickMm / 2, L = this.length(w), u = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L], n = [-u[1], u[0]];
-      const aL = [w.a[0] + n[0] * h, w.a[1] + n[1] * h], aR = [w.a[0] - n[0] * h, w.a[1] - n[1] * h], bL = [w.b[0] + n[0] * h, w.b[1] + n[1] * h], bR = [w.b[0] - n[0] * h, w.b[1] - n[1] * h];
+      const { eL, eR } = this.edges(w), L = this.length(w), u = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L], n = [-u[1], u[0]];
+      const aL = [w.a[0] + n[0] * eL, w.a[1] + n[1] * eL], aR = [w.a[0] + n[0] * eR, w.a[1] + n[1] * eR], bL = [w.b[0] + n[0] * eL, w.b[1] + n[1] * eL], bR = [w.b[0] + n[0] * eR, w.b[1] + n[1] * eR];
       const P = { aL, aR, bL, bR }, ja = this._join(w, &#39;a&#39;), jb = this._join(w, &#39;b&#39;);
       if (ja) { P.aL = ja.left; P.aR = ja.right; }
       if (jb) { P.bR = jb.left; P.bL = jb.right; }   // ở đầu b, &quot;trái&quot; theo hướng đi ra khỏi điểm nối chính là cạnh phải của tường
@@ -6749,20 +6786,21 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
       if (others.length !== 1) return null;
       const o = others[0].o, oe = others[0].dir, far = oe === &#39;a&#39; ? o.b : o.a, farW = end === &#39;a&#39; ? w.b : w.a;
       const dA = norm([farW[0] - P[0], farW[1] - P[1]]), dB = norm([far[0] - P[0], far[1] - P[1]]);
-      const hA = this.group(w.grp).thickMm / 2, hB = this.group(o.grp).thickMm / 2;
+      const hA = this.group(w.grp).thickMm / 2, hB = this.group(o.grp).thickMm / 2, eA = this.edges(w), eB = this.edges(o);
       const nA = [-dA[1], dA[0]], nB = [-dB[1], dB[0]];
-      const left = lineHit(add(P, mul(nA, hA)), dA, add(P, mul(nB, -hB)), dB), right = lineHit(add(P, mul(nA, -hA)), dA, add(P, mul(nB, hB)), dB);
+      const loA = end === &#39;a&#39; ? eA.eL : -eA.eR, roA = end === &#39;a&#39; ? eA.eR : -eA.eL, loB = oe === &#39;a&#39; ? eB.eL : -eB.eR, roB = oe === &#39;a&#39; ? eB.eR : -eB.eL; // mép trái/phải tính theo hướng đi ra khỏi điểm nối
+      const left = lineHit(add(P, mul(nA, loA)), dA, add(P, mul(nB, roB)), dB), right = lineHit(add(P, mul(nA, roA)), dA, add(P, mul(nB, loB)), dB);
       if (!left || !right) return null;
       const lim = 4 * Math.max(hA, hB) + 1;
       if (dist(left, P) &gt; lim * 1.5 || dist(right, P) &gt; lim * 1.5) return null; // góc quá nhọn: để cụt, tránh mũi nhọn dài
       return { left, right };
     }
-    toJSON() { return { version: VERSION, name: this.name, nextId: this.nextId, groupSeq: this.groupSeq, groups: this.groups, walls: this.walls }; }
+    toJSON() { return { version: VERSION, name: this.name, nextId: this.nextId, groupSeq: this.groupSeq, groups: this.groups, walls: this.walls, levels: this.levels }; }
     static fromJSON(data) {
       const d = new BimDoc(); if (!data) return d;
-      d.groups = (data.groups &amp;&amp; data.groups.length ? data.groups : d.groups).map((g) =&gt; Object.assign({}, g)); d.walls = (data.walls || []).map((w) =&gt; ({ id: w.id, a: w.a.slice(), b: w.b.slice(), grp: w.grp }));
+      d.groups = (data.groups &amp;&amp; data.groups.length ? data.groups : d.groups).map((g) =&gt; Object.assign({}, g)); if (data.levels &amp;&amp; data.levels.length) d.levels = data.levels.map((l) =&gt; Object.assign({}, l)); d.walls = (data.walls || []).map((w) =&gt; Object.assign(WALL_DEF(), w, { a: w.a.slice(), b: w.b.slice() }));
       d.nextId = data.nextId || (d.walls.reduce((m, w) =&gt; Math.max(m, w.id), 0) + 1); d.groupSeq = data.groupSeq || d.groups.reduce((m, g) =&gt; Math.max(m, g.id), 0); d.name = data.name || d.name;
-      for (const w of d.walls) if (!d.group(w.grp)) w.grp = d.groups[0].id;
+      for (const w of d.walls) { if (!d.group(w.grp)) w.grp = d.groups[0].id; if (!d.levels.some((l) =&gt; l.id === w.base)) w.base = d.levels[0].id; }
       return d;
     }
   }
@@ -6774,7 +6812,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
   function nearestOnSeg(p, a, b) { const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy; if (L2 &lt; 1e-9) return a.slice(); const u = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2)); return [a[0] + dx * u, a[1] + dy * u]; }
   /* giao của tia (o, hướng d đơn vị) với đoạn a-b: trả {p, t} với t&gt;0, hoặc null */
   function rayHitSeg(o, d, a, b) { const vx = b[0] - a[0], vy = b[1] - a[1], den = d[0] * vy - d[1] * vx; if (Math.abs(den) &lt; 1e-9) return null; const wx = a[0] - o[0], wy = a[1] - o[1], u = (wx * d[1] - wy * d[0]) / den, t = (wx * vy - wy * vx) / den; if (u &lt; -1e-9 || u &gt; 1 + 1e-9 || t &lt;= 1e-6) return null; return { p: [o[0] + d[0] * t, o[1] + d[1] * t], t }; }
-  const api = { BimDoc, VERSION, PALETTE, nearestOnSeg, rayHitSeg, dist };
+  const api = { BimDoc, LOC, VERSION, PALETTE, nearestOnSeg, rayHitSeg, dist };
   if (typeof module !== &#39;undefined&#39; &amp;&amp; module.exports) module.exports = api; else (root.KMBim = root.KMBim || {}).model = api;
 })(typeof self !== &#39;undefined&#39; ? self : globalThis);
 &lt;/script&gt;
@@ -6854,7 +6892,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
   function loop() { requestAnimationFrame(loop); if (!renderer || !dirty) return; dirty = false; placeCamera(); renderer.render(scene, cam); updateOverlay(); }
   new ResizeObserver(resize).observe(vp);
 
-  function bbox() { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, hmax = 0; for (const w of doc.walls) { for (const p of [w.a, w.b]) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); } hmax = Math.max(hmax, doc.group(w.grp).heightMm); } return doc.walls.length ? { x0, y0, x1, y1, hmax } : { x0: -5000, y0: -5000, x1: 5000, y1: 5000, hmax: 3000 }; }
+  function bbox() { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, hmax = 0; for (const w of doc.walls) { for (const p of [w.a, w.b]) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); } hmax = Math.max(hmax, doc.wallZ(w).z1); } return doc.walls.length ? { x0, y0, x1, y1, hmax } : { x0: -5000, y0: -5000, x1: 5000, y1: 5000, hmax: 3000 }; }
   function fit() {
     const b = bbox(), cx = (b.x0 + b.x1) / 2 * MM, cy = (b.y0 + b.y1) / 2 * MM, ex = Math.max((b.x1 - b.x0) * MM, 3), ey = Math.max((b.y1 - b.y0) * MM, 3), hh = b.hmax * MM, [w, h] = size(), asp = w / h;
     V.tx = cx; V.tz = -cy; V.ty = S.view === &#39;3d&#39; || S.view === &#39;plan&#39; ? 0 : hh / 2;
@@ -6874,9 +6912,9 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
   function rebuild() {
     disposeGroup(wallsGroup);
     for (const w of doc.walls) {
-      const g = doc.group(w.grp), on = S.sel.includes(w.id), { geo, mesh } = prism(doc.wallPolygon(w), g.heightMm, g.color);
-      mesh.userData.id = w.id; if (on) mesh.material.emissive = new T.Color(0x1c4a9a); wallsGroup.add(mesh);
-      const ed = new T.LineSegments(new T.EdgesGeometry(geo, 25), new T.LineBasicMaterial({ color: on ? 0x6aa6ff : 0x1b1f27 })); ed.visible = S.showEdges; wallsGroup.add(ed);
+      const g = doc.group(w.grp), on = S.sel.includes(w.id), zz = doc.wallZ(w), { geo, mesh } = prism(doc.wallPolygon(w), zz.z1 - zz.z0, g.color);
+      mesh.position.y = zz.z0 * MM; mesh.userData.id = w.id; if (on) mesh.material.emissive = new T.Color(0x1c4a9a); wallsGroup.add(mesh);
+      const ed = new T.LineSegments(new T.EdgesGeometry(geo, 25), new T.LineBasicMaterial({ color: on ? 0x6aa6ff : 0x1b1f27 })); ed.visible = S.showEdges; ed.position.y = zz.z0 * MM; wallsGroup.add(ed);
     }
     gridGroup.visible = S.showGrid; redraw();
   }
@@ -6925,8 +6963,8 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
   function toScreen(p) { placeCamera(); const v = new T.Vector3(p[0] * MM, 0, -p[1] * MM).project(cam), [w, h] = size(); return [(v.x + 1) / 2 * w, (1 - v.y) / 2 * h]; }
   function snapPlan(ev, raw) {
     if (ev.altKey) return { p: raw, kind: &#39;none&#39; };
-    const tol = 10 * mmPerPx(raw), ref = S.draft ? S.draft.last : null, free = ev.shiftKey || !S.ortho, g = S.gridMm;
-    const ends = []; for (const w of doc.walls) ends.push(w.a, w.b); if (S.draft) ends.push(S.draft.first);
+    const tol = 10 * mmPerPx(raw), ref = S.draft ? S.draft.last : (S.gripRef || null), ex = S.exclude || [], free = ev.shiftKey || !S.ortho, g = S.gridMm;
+    const ends = []; for (const w of doc.walls) { if (ex.includes(w.id)) continue; ends.push(w.a, w.b); } if (S.draft) ends.push(S.draft.first);
     let p = raw;
     if (ref &amp;&amp; !free) {
       const dx = p[0] - ref[0], dy = p[1] - ref[1], horiz = Math.abs(dx) &gt;= Math.abs(dy), dir = horiz ? [Math.sign(dx) || 1, 0] : [0, Math.sign(dy) || 1];
@@ -6936,7 +6974,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
         for (const q of ends) { const ax = (q[0] - ref[0]) * dir[0] + (q[1] - ref[1]) * dir[1], pp = Math.abs((q[0] - ref[0]) * -dir[1] + (q[1] - ref[1]) * dir[0]); if (ax &gt; tol * 0.3 &amp;&amp; pp &lt;= tol &amp;&amp; Math.abs(ax - tp) &lt;= bd) { bd = Math.abs(ax - tp); best = [ref[0] + dir[0] * ax, ref[1] + dir[1] * ax]; } }
         if (best) return { p: best, kind: &#39;end&#39; };
         bd = tol * 1.2;
-        for (const w of doc.walls) { const h = MD.rayHitSeg(ref, dir, w.a, w.b); if (h &amp;&amp; h.t &gt; tol * 0.3 &amp;&amp; Math.abs(h.t - tp) &lt;= bd) { bd = Math.abs(h.t - tp); best = h.p; } }
+        for (const w of doc.walls) { if (ex.includes(w.id)) continue; const h = MD.rayHitSeg(ref, dir, w.a, w.b); if (h &amp;&amp; h.t &gt; tol * 0.3 &amp;&amp; Math.abs(h.t - tp) &lt;= bd) { bd = Math.abs(h.t - tp); best = h.p; } }
         if (best) return { p: best, kind: &#39;line&#39; };
       }
       if (S.snapGrid) { const q = horiz ? [Math.round(p[0] / g) * g, p[1]] : [p[0], Math.round(p[1] / g) * g]; if (MD.dist(q, ref) &gt; 1) return { p: q, kind: &#39;grid&#39; }; }
@@ -6944,7 +6982,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     }
     if (S.snapWall) {
       let best = null, bd = tol; for (const q of ends) { const d = MD.dist(q, p); if (d &lt;= bd) { bd = d; best = q; } } if (best) return { p: best.slice(), kind: &#39;end&#39; };
-      bd = tol; for (const w of doc.walls) { const q = MD.nearestOnSeg(p, w.a, w.b), d = MD.dist(q, p); if (d &lt;= bd) { bd = d; best = q; } } if (best) return { p: best, kind: &#39;line&#39; };
+      bd = tol; for (const w of doc.walls) { if (ex.includes(w.id)) continue; const q = MD.nearestOnSeg(p, w.a, w.b), d = MD.dist(q, p); if (d &lt;= bd) { bd = d; best = q; } } if (best) return { p: best, kind: &#39;line&#39; };
     }
     if (S.snapGrid) return { p: [Math.round(p[0] / g) * g, Math.round(p[1] / g) * g], kind: &#39;grid&#39; };
     return { p, kind: &#39;none&#39; };
@@ -6971,6 +7009,8 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
   function hideMarks() { $(&#39;#snapMark&#39;).hidden = true; $(&#39;#dimLbl&#39;).hidden = true; }
   function updateOverlay() {
     const mk = $(&#39;#snapMark&#39;), lb = $(&#39;#dimLbl&#39;);
+    const one = S.tool === &#39;select&#39; &amp;&amp; S.sel.length === 1 ? doc.wall(S.sel[0]) : null;
+    for (const [el, end] of [[gripA, &#39;a&#39;], [gripB, &#39;b&#39;]]) { el.hidden = !one; if (one) { const z = doc.wallZ(one), c = proj3(one[end][0], one[end][1], z.z0); el.style.left = c[0] + &#39;px&#39;; el.style.top = c[1] + &#39;px&#39;; } }
     if (S.tool === &#39;wall&#39; &amp;&amp; S.curP &amp;&amp; S.snap) { const s = toScreen(S.curP); mk.hidden = false; mk.className = S.snap.kind === &#39;none&#39; ? &#39;grid&#39; : S.snap.kind; mk.style.left = s[0] + &#39;px&#39;; mk.style.top = s[1] + &#39;px&#39;; } else mk.hidden = true;
     const sl = shapeLabel(); if (sl) { const c = toScreen(S.curP); lb.hidden = false; lb.style.left = c[0] + &#39;px&#39;; lb.style.top = (c[1] - 6) + &#39;px&#39;; lb.textContent = sl; } else if (S.draft &amp;&amp; S.curP) { const a = toScreen(S.draft.last), b = toScreen(S.curP); lb.hidden = false; lb.style.left = (a[0] + b[0]) / 2 + &#39;px&#39;; lb.style.top = (a[1] + b[1]) / 2 + &#39;px&#39;; lb.textContent = S.num ? &#39;Nhập: &#39; + S.num + &#39; mm&#39; : fmtM(MD.dist(S.draft.last, S.curP)); } else lb.hidden = true;
   }
@@ -7008,14 +7048,29 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
   function boxSelect(r, window_) {
     placeCamera(); const out = [];
     for (const w of doc.walls) {
-      const poly = doc.wallPolygon(w), hz = doc.group(w.grp).heightMm, pts = [];
-      for (const z of [0, hz]) for (const c of poly) pts.push(proj3(c[0], c[1], z));
+      const poly = doc.wallPolygon(w), zz = doc.wallZ(w), pts = [];
+      for (const z of [zz.z0, zz.z1]) for (const c of poly) pts.push(proj3(c[0], c[1], z));
       const xs = pts.map((q) =&gt; q[0]), ys = pts.map((q) =&gt; q[1]);
       if (window_) { if (Math.min(...xs) &gt;= r[0] &amp;&amp; Math.max(...xs) &lt;= r[2] &amp;&amp; Math.min(...ys) &gt;= r[1] &amp;&amp; Math.max(...ys) &lt;= r[3]) out.push(w.id); continue; }
       const E = []; for (let i = 0; i &lt; 4; i++) { E.push([pts[i], pts[(i + 1) % 4]], [pts[4 + i], pts[4 + (i + 1) % 4]], [pts[i], pts[4 + i]]); }
       if (E.some(([p, q]) =&gt; segHitsRect(p, q, r))) out.push(w.id);
     }
     return out;
+  }
+  /* ---------- kéo điểm đầu / điểm cuối của tường đang chọn (các tường nối chung điểm đó dời theo) ---------- */
+  const gripA = $(&#39;#gripA&#39;), gripB = $(&#39;#gripB&#39;); let gd = null;
+  for (const [el, end] of [[gripA, &#39;a&#39;], [gripB, &#39;b&#39;]]) {
+    el.addEventListener(&#39;pointerdown&#39;, (e) =&gt; {
+      if (e.button !== 0 || S.sel.length !== 1) return; e.stopPropagation(); e.preventDefault(); el.setPointerCapture(e.pointerId);
+      const list = doc.endpointGroup(S.sel[0], end), w = list[0][0]; gd = { end, id: w.id, moved: false, list }; S.exclude = list.map((x) =&gt; x[0].id); S.gripRef = w[end === &#39;a&#39; ? &#39;b&#39; : &#39;a&#39;].slice(); pushUndo();
+    });
+    el.addEventListener(&#39;pointermove&#39;, (e) =&gt; {
+      if (!gd || gd.end !== end) return; const raw = groundAt(e); if (!raw) return; const sn = snapPlan(e, raw), other = gd.list[0][0][end === &#39;a&#39; ? &#39;b&#39; : &#39;a&#39;];
+      if (MD.dist(other, sn.p) &lt; 1) return; gd.moved = true; for (const [o, en] of gd.list) o[en] = sn.p.slice(); S.snap = sn; rebuild(); renderProps(); redraw();
+      const lb = $(&#39;#dimLbl&#39;), c = proj3(sn.p[0], sn.p[1], doc.wallZ(gd.list[0][0]).z0); lb.hidden = false; lb.style.left = c[0] + &#39;px&#39;; lb.style.top = (c[1] - 6) + &#39;px&#39;; lb.textContent = fmtM(MD.dist(other, sn.p)); $(&#39;#stPos&#39;).textContent = &#39;X: &#39; + f2(sn.p[0] / 1000) + &#39;  Y: &#39; + f2(sn.p[1] / 1000);
+    });
+    const done = (e) =&gt; { if (!gd) return; const g = gd; gd = null; S.exclude = null; S.gripRef = null; try { el.releasePointerCapture(e.pointerId); } catch (x) { /* bỏ qua */ } $(&#39;#dimLbl&#39;).hidden = true; if (!g.moved) S.undo.pop(); else { S.redo = []; changed(); } };
+    el.addEventListener(&#39;pointerup&#39;, done); el.addEventListener(&#39;pointercancel&#39;, done);
   }
   function boxEnd(e) {
     const b = selBox; selBox = null; sbEl.hidden = true; try { canvas.releasePointerCapture(e.pointerId); } catch (x) { /* bỏ qua */ }
@@ -7193,11 +7248,26 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
       h += typeBar(&#39;curGrp&#39;, g.id) + psec(&#39;Ràng buộc&#39;, prow(&#39;Cao độ chân&#39;, &#39;Mức 0 (0 mm)&#39;, &#39;ro&#39;) + prow(&#39;Chiều cao tường&#39;, g.heightMm + &#39; mm&#39;, &#39;ro&#39;) + prow(&#39;Đường định vị&#39;, &#39;Đường tim tường&#39;, &#39;ro&#39;)) + typeRows(g)
         + &#39;&lt;div class=&quot;pbtn&quot;&gt;&lt;button class=&quot;btn&quot; id=&quot;addGrp&quot;&gt;+ Nhóm mới&lt;/button&gt;&lt;button class=&quot;btn ghost&quot; id=&quot;delGrp&quot;&gt;Xóa nhóm này&lt;/button&gt;&lt;/div&gt;&lt;p class=&quot;hintp&quot;&gt;Tên nhóm dạng &quot;Tường 220&quot; tự đổi số theo độ dày; tự gõ tên thì giữ nguyên. Mặc định khoá ngang/dọc, giữ Shift để vẽ tự do góc.&lt;/p&gt;&#39;;
     } else if (S.sel.length) {
-      const st = doc.stats(S.sel), gs = Array.from(new Set(S.sel.map((id) =&gt; doc.wall(id).grp))), one = S.sel.length === 1 ? doc.wall(S.sel[0]) : null, g = gs.length === 1 ? doc.group(gs[0]) : null;
+      const ws = S.sel.map((id) =&gt; doc.wall(id)), st = doc.stats(S.sel), gs = Array.from(new Set(ws.map((w) =&gt; w.grp))), one = ws.length === 1 ? ws[0] : null, g = gs.length === 1 ? doc.group(gs[0]) : null;
+      const cm = (f) =&gt; { const v = ws.map(f); return v.every((x) =&gt; x === v[0]) ? v[0] : undefined; }; // giá trị chung, nhiều giá trị khác nhau → undefined
+      const sel = (k, opts, val) =&gt; &#39;&lt;select data-p=&quot;&#39; + k + &#39;&quot;&gt;&#39; + (val === undefined ? &#39;&lt;option value=&quot;&quot; selected&gt;— nhiều giá trị —&lt;/option&gt;&#39; : &#39;&#39;) + opts.map(([v, l]) =&gt; &#39;&lt;option value=&quot;&#39; + v + &#39;&quot;&#39; + (String(v) === String(val) ? &#39; selected&#39; : &#39;&#39;) + &#39;&gt;&#39; + esc(l) + &#39;&lt;/option&gt;&#39;).join(&#39;&#39;) + &#39;&lt;/select&gt;&#39;;
+      const num = (k, val, dis, step) =&gt; &#39;&lt;input type=&quot;number&quot; data-p=&quot;&#39; + k + &#39;&quot; step=&quot;&#39; + (step || 10) + &#39;&quot;&#39; + (dis ? &#39; disabled&#39; : &#39;&#39;) + (val === undefined ? &#39; placeholder=&quot;nhiều giá trị&quot;&#39; : &#39; value=&quot;&#39; + (Math.round(val * 100) / 100) + &#39;&quot;&#39;) + &#39;&gt;&#39;;
+      const txt = (k, val) =&gt; &#39;&lt;input type=&quot;text&quot; data-p=&quot;&#39; + k + &#39;&quot;&#39; + (val === undefined ? &#39; placeholder=&quot;nhiều giá trị&quot;&#39; : &#39; value=&quot;&#39; + esc(val) + &#39;&quot;&#39;) + &#39;&gt;&#39;;
+      const chk = (k, val) =&gt; &#39;&lt;input type=&quot;checkbox&quot; data-p=&quot;&#39; + k + &#39;&quot;&#39; + (val ? &#39; checked&#39; : &#39;&#39;) + &#39;&gt;&#39;;
+      const lv = doc.levels.map((l) =&gt; [l.id, l.name + &#39; (&#39; + l.elev + &#39; mm)&#39;]), top = cm((w) =&gt; w.top), anyUnc = ws.some((w) =&gt; w.top === &#39;unc&#39;), anyLvl = ws.some((w) =&gt; w.top !== &#39;unc&#39;);
+      const hOf = (w) =&gt; (w.h &gt; 0 ? w.h : doc.group(w.grp).heightMm);
       h += typeBar(&#39;selGrp&#39;, g ? g.id : 0, gs.length &gt; 1) + &#39;&lt;div class=&quot;pcount&quot;&gt;Tường (&#39; + S.sel.length + &#39;)&lt;/div&gt;&#39;;
-      h += psec(&#39;Ràng buộc&#39;, prow(&#39;Cao độ chân&#39;, &#39;Mức 0 (0 mm)&#39;, &#39;ro&#39;) + prow(&#39;Chiều cao tường&#39;, g ? g.heightMm + &#39; mm&#39; : &#39;nhiều giá trị&#39;, &#39;ro&#39;));
-      h += psec(&#39;Kích thước&#39;, prow(&#39;Chiều dài&#39;, fmtM(st.lengthMm), &#39;ro&#39;) + prow(&#39;Diện tích mặt tường&#39;, f2(st.areaM2) + &#39; m²&#39;, &#39;ro&#39;) + prow(&#39;Thể tích&#39;, f2(st.volM3) + &#39; m³&#39;, &#39;ro&#39;) + (one ? prow(&#39;Điểm đầu&#39;, f2(one.a[0] / 1000) + &#39;; &#39; + f2(one.a[1] / 1000), &#39;ro&#39;) + prow(&#39;Điểm cuối&#39;, f2(one.b[0] / 1000) + &#39;; &#39; + f2(one.b[1] / 1000), &#39;ro&#39;) : &#39;&#39;));
+      h += psec(&#39;Ràng buộc&#39;, prow(&#39;Đường định vị&#39;, sel(&#39;loc&#39;, Object.keys(MD.LOC).map((k) =&gt; [k, MD.LOC[k]]), cm((w) =&gt; w.loc)))
+        + prow(&#39;Mức chân&#39;, sel(&#39;base&#39;, lv, cm((w) =&gt; w.base))) + prow(&#39;Lệch chân (mm)&#39;, num(&#39;baseOff&#39;, cm((w) =&gt; w.baseOff)))
+        + prow(&#39;Mức đỉnh&#39;, sel(&#39;top&#39;, [[&#39;unc&#39;, &#39;Không nối (chiều cao tự do)&#39;]].concat(lv), top)) + prow(&#39;Chiều cao tự do (mm)&#39;, num(&#39;h&#39;, anyUnc ? cm(hOf) : cm((w) =&gt; doc.wallH(w)), !anyUnc, 50))
+        + prow(&#39;Lệch đỉnh (mm)&#39;, num(&#39;topOff&#39;, cm((w) =&gt; w.topOff), !anyLvl)) + prow(&#39;Bao phòng&#39;, chk(&#39;room&#39;, cm((w) =&gt; w.room))));
+      h += psec(&#39;Kết cấu&#39;, prow(&#39;Kết cấu&#39;, chk(&#39;struct&#39;, cm((w) =&gt; w.struct))) + prow(&#39;Công năng kết cấu&#39;, ws.every((w) =&gt; w.struct) ? &#39;Chịu lực&#39; : ws.some((w) =&gt; w.struct) ? &#39;nhiều giá trị&#39; : &#39;Không chịu lực&#39;, &#39;ro&#39;));
+      h += psec(&#39;Kích thước&#39;, prow(&#39;Chiều dài&#39;, fmtM(st.lengthMm), &#39;ro&#39;) + prow(&#39;Diện tích mặt tường&#39;, f2(st.areaM2) + &#39; m²&#39;, &#39;ro&#39;) + prow(&#39;Thể tích&#39;, f2(st.volM3) + &#39; m³&#39;, &#39;ro&#39;)
+        + (one ? prow(&#39;Điểm đầu X (mm)&#39;, num(&#39;sx&#39;, one.a[0], false, 1)) + prow(&#39;Điểm đầu Y (mm)&#39;, num(&#39;sy&#39;, one.a[1], false, 1)) + prow(&#39;Điểm cuối X (mm)&#39;, num(&#39;ex&#39;, one.b[0], false, 1)) + prow(&#39;Điểm cuối Y (mm)&#39;, num(&#39;ey&#39;, one.b[1], false, 1)) : &#39;&#39;));
+      h += psec(&#39;Dữ liệu nhận dạng&#39;, prow(&#39;Ghi chú&#39;, txt(&#39;comments&#39;, cm((w) =&gt; w.comments))) + prow(&#39;Dấu (Mark)&#39;, txt(&#39;mark&#39;, cm((w) =&gt; w.mark))));
+      h += psec(&#39;Giai đoạn&#39;, prow(&#39;Giai đoạn tạo&#39;, sel(&#39;phase&#39;, [[&#39;new&#39;, &#39;Xây mới&#39;], [&#39;exist&#39;, &#39;Hiện trạng&#39;]], cm((w) =&gt; w.phase))) + prow(&#39;Giai đoạn phá dỡ&#39;, sel(&#39;phaseDem&#39;, [[&#39;none&#39;, &#39;Không&#39;], [&#39;new&#39;, &#39;Xây mới&#39;], [&#39;exist&#39;, &#39;Hiện trạng&#39;]], cm((w) =&gt; w.phaseDem))));
       if (g) h += typeRows(g);
+      if (one) h += &#39;&lt;p class=&quot;hintp&quot;&gt;Kéo chấm &lt;b style=&quot;color:#4da3ff&quot;&gt;xanh&lt;/b&gt; (điểm đầu) / &lt;b style=&quot;color:#ffb04d&quot;&gt;cam&lt;/b&gt; (điểm cuối) trên tường để dời; tường nối chung điểm đó dời theo.&lt;/p&gt;&#39;;
     } else {
       const st = doc.stats();
       h += &#39;&lt;div class=&quot;ptype&quot;&gt;&lt;div class=&quot;pico&quot;&gt;&lt;svg viewBox=&quot;0 0 24 24&quot;&gt;&#39; + ICONS[S.view === &#39;3d&#39; ? &#39;cube&#39; : S.view === &#39;plan&#39; ? &#39;plan&#39; : &#39;elev&#39;] + &#39;&lt;/svg&gt;&lt;/div&gt;&lt;div class=&quot;psel&quot;&gt;&lt;div class=&quot;pk&quot;&gt;Hướng nhìn&lt;/div&gt;&lt;b&gt;&#39; + VIEWS[S.view] + &#39;&lt;/b&gt;&lt;/div&gt;&lt;/div&gt;&#39;
@@ -7214,11 +7284,24 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
   }
   function renderAll() { renderProps(); renderBrowser(); syncTools(); syncView(); syncRibbon(); }
   $(&#39;#browser&#39;).addEventListener(&#39;click&#39;, (e) =&gt; { const v = e.target.closest(&#39;[data-v]&#39;); if (v) return setView(v.dataset.v); const w = e.target.closest(&#39;[data-w]&#39;); if (w) { setTool(&#39;select&#39;); setSel([+w.dataset.w]); } });
+  function applyProp(t) {
+    const k = t.dataset.p, ids = S.sel.slice(); if (!ids.length) return;
+    if ([&#39;sx&#39;, &#39;sy&#39;, &#39;ex&#39;, &#39;ey&#39;].includes(k)) {
+      const w = doc.wall(ids[0]), v = parseFloat(String(t.value).replace(&#39;,&#39;, &#39;.&#39;)); if (!Number.isFinite(v)) return renderProps();
+      const end = k[0] === &#39;s&#39; ? &#39;a&#39; : &#39;b&#39;, p = w[end].slice(); p[k[1] === &#39;x&#39; ? 0 : 1] = v;
+      let ok = true; pushUndo(); ok = doc.moveEndpoint(w.id, end, p); if (!ok) { S.undo.pop(); toast(&#39;Tường quá ngắn (dưới 1 mm).&#39;, &#39;err&#39;); return renderProps(); } changed(); return;
+    }
+    let v;
+    if (t.type === &#39;checkbox&#39;) v = t.checked; else if (t.type === &#39;number&#39;) { v = parseFloat(String(t.value).replace(&#39;,&#39;, &#39;.&#39;)); if (!Number.isFinite(v) || (k === &#39;h&#39; &amp;&amp; !(v &gt; 0))) return renderProps(); } else v = t.value;
+    if (t.tagName === &#39;SELECT&#39; &amp;&amp; t.value === &#39;&#39;) return;
+    commit(() =&gt; doc.setWallProps(ids, { [k]: v }));
+  }
   function gid(e) { return +e.target.closest(&#39;[data-g]&#39;).dataset.g; }
   props.addEventListener(&#39;change&#39;, (e) =&gt; {
     const t = e.target, c = t.classList;
     if (t.id === &#39;curGrp&#39;) { S.cur = +t.value; renderAll(); return; }
     if (t.id === &#39;selGrp&#39;) { if (t.value) commit(() =&gt; doc.setWallsGroup(S.sel, +t.value)); return; }
+    if (t.dataset.p) { applyProp(t); return; }
     if (!t.closest(&#39;[data-g]&#39;)) return; const id = gid(e);
     if (c.contains(&#39;gc&#39;)) commit(() =&gt; doc.setGroup(id, { color: t.value }));
     else if (c.contains(&#39;gn&#39;)) { const v = t.value.trim(); if (!v) { t.value = doc.group(id).name; return; } commit(() =&gt; doc.setGroup(id, { name: v })); if (doc.duplicateName(id)) toast(&#39;Tên nhóm &quot;&#39; + v + &#39;&quot; trùng với nhóm khác. Hãy đặt tên khác (vd. Tường gạch, Tường bê tông) để dễ phân biệt.&#39;, &#39;err&#39;); }

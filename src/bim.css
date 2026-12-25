@@ -100,3 +100,9 @@ table.pt{width:100%;border-collapse:collapse}
 #selBox{position:absolute;pointer-events:none;z-index:5}
 #selBox.win{border:1px solid #4da3ff;background:#4da3ff26}
 #selBox.cross{border:1px dashed #5fd38d;background:#5fd38d22}
+.grip{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#4da3ff;border:2px solid #fff;cursor:move;z-index:6;box-shadow:0 0 0 1px #1b4f99}
+#gripB{background:#ffb04d}
+.grip[hidden]{display:none}
+.pt select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:3px;padding:2px 3px;color:var(--text)}
+.pt input:disabled{opacity:.45}
+.pt input[type=checkbox]{margin:0}

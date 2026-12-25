@@ -49,3 +49,14 @@ test('nearestOnSeg và rayHitSeg', () => {
   nearP(M.nearestOnSeg([50, 30], [0, 0], [100, 0]), [50, 0]); nearP(M.nearestOnSeg([-20, 5], [0, 0], [100, 0]), [0, 0]);
   const h = M.rayHitSeg([0, 50], [1, 0], [100, 0], [100, 100]); nearP(h.p, [100, 50]); assert.equal(M.rayHitSeg([0, 50], [-1, 0], [100, 0], [100, 100]), null);
 });
+
+test('thông số tường: mức, lệch, đường định vị, dời đầu mút, lưu/đọc', () => {
+  const BimDoc = M.BimDoc, d = new BimDoc(), a = d.addWall([0, 0], [1000, 0], 1), b = d.addWall([1000, 0], [1000, 1000], 1);
+  let z = d.wallZ(a); assert.equal(z.z0, 0); assert.equal(z.z1, 3000); assert.equal(a.loc, 'center');
+  d.setWallProps([a.id], { baseOff: 100, h: 2500 }); z = d.wallZ(a); assert.equal(z.z0, 100); assert.equal(z.z1, 2600);
+  d.setWallProps([a.id], { top: 2, topOff: -200 }); assert.equal(d.wallZ(a).z1, 2800);
+  d.setWallProps([a.id], { loc: 'ext' }); const p = d.wallPolygon(a); near(p[0][1], 0, 1e-6); // mép trái nằm đúng trên đường định vị
+  assert.ok(d.moveEndpoint(a.id, 'b', [1200, 0])); assert.deepEqual(b.a, [1200, 0]); // tường nối chung dời theo
+  assert.equal(d.moveEndpoint(a.id, 'b', [0.2, 0]), false);
+  const r = BimDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON()))); assert.equal(r.walls[0].loc, 'ext'); assert.equal(r.walls[0].top, 2); assert.equal(r.levels.length, 3);
+});
