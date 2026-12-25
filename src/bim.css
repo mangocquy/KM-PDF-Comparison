@@ -227,4 +227,8 @@ table.sch{border-collapse:collapse;width:100%;background:#fff}table.sch th,table
 .rp[data-pl="2"] .bb svg{width:20px;height:20px}
 
 #optbar .obl{color:#bfe8cf;font-weight:600;font-size:12px;padding-right:14px;border-right:1px solid var(--line);white-space:nowrap}
-#optbar{flex-wrap:wrap;row-gap:4px}
+#optbar{flex-wrap:nowrap;overflow:hidden;height:38px;min-height:38px;max-height:38px;box-sizing:border-box;white-space:nowrap}
+#optbar .obl.idle{color:#6f7f9a;font-weight:500;border-right:0}
+.ribbon{height:98px;min-height:98px;max-height:98px;box-sizing:border-box}
+.rtabs{height:36px;box-sizing:border-box;overflow:hidden}
+#optbar[hidden]{display:flex}

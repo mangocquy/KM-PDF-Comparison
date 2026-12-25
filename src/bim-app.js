@@ -1336,7 +1336,7 @@
           + '<label>Trạng thái nối <select id="optJoin">' + opt('yes', 'Cho phép', S.wjoin || 'yes') + opt('no', 'Không cho phép', S.wjoin || 'yes') + '</select></label>';
       } else ob.innerHTML = lab;
       ob.hidden = false;
-    } else { ob.hidden = true; ob.innerHTML = ''; }
+    } else { ob.hidden = false; ob.innerHTML = '<b class="obl idle">Chỉnh sửa</b>'; } // luôn giữ thanh Options để khung làm việc không bị nhảy
     resize();
   }
   $('#optbar').addEventListener('change', (e) => {
