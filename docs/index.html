@@ -6898,7 +6898,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
 
   /* ---------- trạng thái ---------- */
   let doc = new MD.BimDoc();
-  const S = { hoverW: null, hoverG: null, gshape: &#39;line&#39;, gp: null, gsel: null, shape: &#39;line&#39;, sides: 6, sp: null, chain: true, tool: &#39;select&#39;, sel: [], draft: null, view: &#39;3d&#39;, snapGrid: true, snapWall: true, ortho: true, showGrid: true, showEdges: true, wire: false, gridMm: 500, cur: null, undo: [], redo: [], num: &#39;&#39;, curP: null, snap: null };
+  const S = { persp3d: false, hoverW: null, hoverG: null, gshape: &#39;line&#39;, gp: null, gsel: null, shape: &#39;line&#39;, sides: 6, sp: null, chain: true, tool: &#39;select&#39;, sel: [], draft: null, view: &#39;3d&#39;, snapGrid: true, snapWall: true, ortho: true, showGrid: true, showEdges: true, wire: false, gridMm: 500, cur: null, undo: [], redo: [], num: &#39;&#39;, curP: null, snap: null };
   S.cur = doc.groups[0].id;
   const snapshot = () =&gt; JSON.stringify(doc.toJSON());
   function pushUndo() { S.undo.push(snapshot()); if (S.undo.length &gt; 80) S.undo.shift(); S.redo = []; }
@@ -6931,10 +6931,14 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
   function placeCamera() {
     const [w, h] = size(), asp = w / h;
     if (S.view === &#39;3d&#39;) {
-      const cp = Math.cos(V.pitch); persp.aspect = asp; persp.up.set(0, 1, 0);
-      persp.position.set(V.tx + V.dist * cp * Math.sin(V.yaw), V.ty + V.dist * Math.sin(V.pitch), V.tz + V.dist * cp * Math.cos(V.yaw)); persp.lookAt(V.tx, V.ty, V.tz); persp.updateProjectionMatrix(); persp.updateMatrixWorld(); cam = persp;
+      const cp = Math.cos(V.pitch), px = V.tx + V.dist * cp * Math.sin(V.yaw), py = V.ty + V.dist * Math.sin(V.pitch), pz = V.tz + V.dist * cp * Math.cos(V.yaw);
+      if (S.persp3d) { persp.aspect = asp; persp.up.set(0, 1, 0); persp.position.set(px, py, pz); persp.lookAt(V.tx, V.ty, V.tz); persp.updateProjectionMatrix(); persp.updateMatrixWorld(); cam = persp; }
+      else { // 3D trực giao (mặc định, như Revit): cùng khung nhìn với phối cảnh tại tâm, không có điểm tụ
+        const half = V.dist * Math.tan((persp.fov * Math.PI / 180) / 2); ortho.left = -half * asp; ortho.right = half * asp; ortho.top = half; ortho.bottom = -half; ortho.near = -3000; ortho.far = 6000; ortho.up.set(0, 1, 0);
+        ortho.position.set(px, py, pz); ortho.lookAt(V.tx, V.ty, V.tz); ortho.updateProjectionMatrix(); ortho.updateMatrixWorld(); cam = ortho;
+      }
     } else {
-      const [off, up] = ODIR[S.view]; ortho.left = -V.half * asp; ortho.right = V.half * asp; ortho.top = V.half; ortho.bottom = -V.half; ortho.up.set(up[0], up[1], up[2]);
+      const [off, up] = ODIR[S.view]; ortho.near = -500; ortho.far = 1500; ortho.left = -V.half * asp; ortho.right = V.half * asp; ortho.top = V.half; ortho.bottom = -V.half; ortho.up.set(up[0], up[1], up[2]);
       ortho.position.set(V.tx + off[0], V.ty + off[1], V.tz + off[2]); ortho.lookAt(V.tx, V.ty, V.tz); ortho.updateProjectionMatrix(); ortho.updateMatrixWorld(); cam = ortho;
     }
   }
@@ -6950,7 +6954,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     else { const ww = S.view === &#39;plan&#39; ? ex : (S.view === &#39;front&#39; || S.view === &#39;back&#39; ? ex : ey), hh2 = S.view === &#39;plan&#39; ? ey : hh; V.half = Math.max(hh2 / 2, ww / 2 / asp) * 1.25 + 0.5; }
     redraw();
   }
-  function setView(v, noFit) { S.view = v; if (!noFit) fit(); syncView(); renderBrowser(); redraw(); }
+  function setView(v, noFit) { S.view = v; if (!noFit) fit(); syncView(); renderBrowser(); renderProps(); redraw(); }
 
   /* ---------- dựng khối tường ---------- */
   function disposeGroup(g) { for (const c of g.children.slice()) { g.remove(c); c.traverse((o) =&gt; { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); } }
@@ -7281,7 +7285,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
   const CMD = {
     select: () =&gt; setTool(&#39;select&#39;), wall: () =&gt; setTool(&#39;wall&#39;), gridtool: () =&gt; setTool(&#39;grid&#39;), delete: delSel, undo, redo, fit,
     v3d: () =&gt; setView(&#39;3d&#39;), vplan: () =&gt; setView(&#39;plan&#39;), vfront: () =&gt; setView(&#39;front&#39;), vright: () =&gt; setView(&#39;right&#39;), vback: () =&gt; setView(&#39;back&#39;), vleft: () =&gt; setView(&#39;left&#39;),
-    grid: () =&gt; toggle(&#39;showGrid&#39;), edges: () =&gt; toggle(&#39;showEdges&#39;), wire: () =&gt; toggle(&#39;wire&#39;), snapGrid: () =&gt; toggle(&#39;snapGrid&#39;), snapWall: () =&gt; toggle(&#39;snapWall&#39;), ortho: () =&gt; toggle(&#39;ortho&#39;),
+    grid: () =&gt; toggle(&#39;showGrid&#39;), edges: () =&gt; toggle(&#39;showEdges&#39;), wire: () =&gt; toggle(&#39;wire&#39;), persp: () =&gt; toggle(&#39;persp3d&#39;), snapGrid: () =&gt; toggle(&#39;snapGrid&#39;), snapWall: () =&gt; toggle(&#39;snapWall&#39;), ortho: () =&gt; toggle(&#39;ortho&#39;),
     open: () =&gt; $(&#39;#fileIn&#39;).click(),
     save: () =&gt; download((doc.name || &#39;bim&#39;) + &#39;.bim.json&#39;, new Blob([JSON.stringify(doc.toJSON(), null, 1)], { type: &#39;application/json&#39; })),
     png: () =&gt; { if (!renderer) return; dirty = true; placeCamera(); renderer.render(scene, cam); canvas.toBlob((b) =&gt; b &amp;&amp; download((doc.name || &#39;bim&#39;) + &#39;.png&#39;, b), &#39;image/png&#39;); },
@@ -7318,7 +7322,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     { id: &#39;annot&#39;, label: &#39;Chú thích&#39;, panels: [{ label: &#39;Kích thước&#39;, btns: [so(&#39;Kích thước&#39;, &#39;dim&#39;), so(&#39;Cao độ điểm&#39;, &#39;level&#39;)] }, { label: &#39;Chi tiết&#39;, btns: [so(&#39;Chữ&#39;, &#39;textn&#39;), so(&#39;Nhãn&#39;, &#39;tag&#39;)] }] },
     { id: &#39;view&#39;, label: &#39;Xem&#39;, panels: [
       { label: &#39;Hướng nhìn&#39;, btns: [{ label: &#39;3D&#39;, ico: &#39;cube&#39;, cmd: &#39;v3d&#39;, view: &#39;3d&#39; }, { label: &#39;Mặt bằng&#39;, ico: &#39;plan&#39;, cmd: &#39;vplan&#39;, view: &#39;plan&#39; }, { label: &#39;Trước&#39;, ico: &#39;elev&#39;, cmd: &#39;vfront&#39;, view: &#39;front&#39; }, { label: &#39;Phải&#39;, ico: &#39;elev&#39;, cmd: &#39;vright&#39;, view: &#39;right&#39; }, { label: &#39;Sau&#39;, ico: &#39;elev&#39;, cmd: &#39;vback&#39;, view: &#39;back&#39; }, { label: &#39;Trái&#39;, ico: &#39;elev&#39;, cmd: &#39;vleft&#39;, view: &#39;left&#39; }] },
-      { label: &#39;Hiển thị&#39;, btns: [{ label: &#39;Vừa khung&#39;, ico: &#39;fit&#39;, cmd: &#39;fit&#39;, title: &#39;Thu phóng vừa toàn bộ (F)&#39; }, { label: &#39;Lưới&#39;, ico: &#39;grid&#39;, cmd: &#39;grid&#39;, tg: &#39;showGrid&#39; }, { label: &#39;Viền cạnh&#39;, ico: &#39;edges&#39;, cmd: &#39;edges&#39;, tg: &#39;showEdges&#39; }, { label: &#39;Khung dây&#39;, ico: &#39;wire&#39;, cmd: &#39;wire&#39;, tg: &#39;wire&#39; }] },
+      { label: &#39;Hiển thị&#39;, btns: [{ label: &#39;Vừa khung&#39;, ico: &#39;fit&#39;, cmd: &#39;fit&#39;, title: &#39;Thu phóng vừa toàn bộ (F)&#39; }, { label: &#39;Lưới&#39;, ico: &#39;grid&#39;, cmd: &#39;grid&#39;, tg: &#39;showGrid&#39; }, { label: &#39;Viền cạnh&#39;, ico: &#39;edges&#39;, cmd: &#39;edges&#39;, tg: &#39;showEdges&#39; }, { label: &#39;Khung dây&#39;, ico: &#39;wire&#39;, cmd: &#39;wire&#39;, tg: &#39;wire&#39; }, { label: &#39;Phối cảnh&#39;, ico: &#39;cube&#39;, cmd: &#39;persp&#39;, tg: &#39;persp3d&#39;, title: &#39;Bật: 3D phối cảnh. Tắt: 3D trực giao (mặc định)&#39; }] },
       { label: &#39;Bắt điểm&#39;, btns: [{ label: &#39;Bắt lưới&#39;, ico: &#39;snapgrid&#39;, cmd: &#39;snapGrid&#39;, tg: &#39;snapGrid&#39; }, { label: &#39;Bắt tường&#39;, ico: &#39;snapwall&#39;, cmd: &#39;snapWall&#39;, tg: &#39;snapWall&#39;, title: &#39;Bắt vào đầu mút và thân tường đã vẽ&#39; }, { label: &#39;Ngang/dọc&#39;, ico: &#39;ortho&#39;, cmd: &#39;ortho&#39;, tg: &#39;ortho&#39;, title: &#39;Khoá ngang/dọc khi vẽ (giữ Shift để vẽ tự do)&#39; }, { html: &#39;&lt;div class=&quot;gsz&quot;&gt;&lt;label&gt;Lưới &lt;select id=&quot;gridSel&quot;&gt;&lt;option value=&quot;100&quot;&gt;100 mm&lt;/option&gt;&lt;option value=&quot;250&quot;&gt;250 mm&lt;/option&gt;&lt;option value=&quot;500&quot; selected&gt;500 mm&lt;/option&gt;&lt;option value=&quot;1000&quot;&gt;1000 mm&lt;/option&gt;&lt;/select&gt;&lt;/label&gt;&lt;/div&gt;&#39; }] }
     ] },
     { id: &#39;mng&#39;, label: &#39;Quản lý&#39;, panels: [
