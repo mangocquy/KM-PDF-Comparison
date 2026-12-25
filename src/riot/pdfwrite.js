@@ -252,6 +252,14 @@
         const [x, y] = Shp.labelAnchor(z.outer);
         await textAnnot(pi, contents, x, y, 'up', { sizePt: 9, color: '#000000', bold: true, halo: true }, contents);
       }
+      // điểm đánh số 1, 2, 3… (khớp bảng thống kê "Điểm 1–2"): vòng tròn trắng viền màu zone + số
+      for (const pt of doc.zonePoints(z).points) {
+        const [px, py] = pt.p, r = pt.n > 9 ? 6.2 : 5.4, k = 0.5523 * r, c = (x2, y2) => `${n2(x2)} ${n2(y2)}`;
+        const circ = `${c(px + r, py)} m ${c(px + r, py + k)} ${c(px + k, py + r)} ${c(px, py + r)} c ${c(px - k, py + r)} ${c(px - r, py + k)} ${c(px - r, py)} c ${c(px - r, py - k)} ${c(px - k, py - r)} ${c(px, py - r)} c ${c(px + k, py - r)} ${c(px + r, py - k)} ${c(px + r, py)} c h`;
+        annotate(pi, { nm: PREFIX + 'ZP' + z.id + '_' + pt.n, sub: 'Circle', rect: [px - r, py - r, px + r, py + r], contents: 'Điểm ' + pt.n, color: z.color,
+          content: `1 1 1 rg\n${rgbOps(z.color, true)} 0.9 w\n${circ} B`, extra: { BS: { W: 0.9 }, IC: [1, 1, 1] } });
+        await textAnnot(pi, String(pt.n), px, py, 'up', { sizePt: pt.n > 9 ? 6.2 : 7, color: '#000000', bold: true }, 'Điểm ' + pt.n);
+      }
     }
 
     // bảng thống kê 2 cột: dòng tô đúng màu (độ trong suốt như vùng zone), nền trắng đặc phía dưới để che nét bản vẽ
