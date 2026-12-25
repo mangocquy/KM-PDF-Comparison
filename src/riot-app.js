@@ -71,7 +71,7 @@
     const num = (e) => { const v = parseFloat(String(e.target.value).replace(',', '.')); return v > 0 ? v : null; };
     const def = (k, f) => (e) => { const v = num(e); if (v == null) return renderOpenings(); mutate(() => { S.doc.openDef[k][f] = v; }); };
     $('#opDoorW').onchange = def('door', 'w'); $('#opDoorH').onchange = def('door', 'h'); $('#opWinW').onchange = def('window', 'w'); $('#opWinH').onchange = def('window', 'h');
-    const edit = (f) => (e) => { const v = num(e), ids = opSelIds(); if (v == null || !ids.length) return renderOpenings(); mutate(() => { for (const id of ids) { const it = S.doc.findItem(id); if (it) { it[f] = v; S.doc.rebuildOpening(it); } } }); };
+    const edit = (f) => (e) => { const v = num(e), ids = opSelIds(); if (v == null || !ids.length) return renderOpenings(); mutate(() => { for (const id of ids) { const it = S.doc.findItem(id); if (it) { it[f] = v; S.doc.rebuildOpening(it); snapOpening(it, it.pos); } } }); };
     $('#opW').onchange = edit('wMm'); $('#opH').onchange = edit('hMm');
     $('#opGrp').onchange = (e) => { const to = +e.target.value, ids = opSelIds(); if (!to || !ids.length) return; mutate(() => { for (const id of ids) { const it = S.doc.findItem(id); if (it) { it.wall = to; S.doc.rebuildOpening(it); } } }); };
   }
@@ -339,21 +339,42 @@
     let best = null;
     for (const it of S.doc.items(S.page)) {
       if (it.type !== 'measure' || it.kind !== 'wall' || (hostId && it.id !== hostId)) continue;
-      const pts = W.points(it.path, 48);
+      const pts = W.points(it.path, 48); let cum = 0;
       for (let i = 0; i + 1 < pts.length; i++) {
-        const a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy; if (!L2) continue;
+        const a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy, sl = Math.sqrt(L2); if (!L2) continue;
         const u = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2)), q = [a[0] + u * dx, a[1] + u * dy], d = Math.hypot(p[0] - q[0], p[1] - q[1]);
-        if (d <= tol && (!best || d < best.d)) best = { d, q, ang: Math.atan2(dy, dx), it };
+        if (d <= tol && (!best || d < best.d)) best = { d, q, ang: Math.atan2(dy, dx), it, s: cum + u * sl, pts };
+        cum += sl;
       }
+      if (best && best.it === it) best.L = cum;
     }
     return best;
+  }
+  // điểm trên đường tim tại độ dài s (từ đầu nét tường)
+  function pointAtLen(pts, s) {
+    let cum = 0;
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const a = pts[i], b = pts[i + 1], sl = Math.hypot(b[0] - a[0], b[1] - a[1]); if (!sl) continue;
+      if (s <= cum + sl || i === pts.length - 2) { const u = Math.max(0, Math.min(1, (s - cum) / sl)); return { q: [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u], ang: Math.atan2(b[1] - a[1], b[0] - a[0]) }; }
+      cum += sl;
+    }
+    return null;
+  }
+  // khóa cửa trong biên tường: tâm cách hai đầu tường ít nhất nửa chiều rộng cửa
+  function clampOnWall(b, wMm, mpu) {
+    const hw = wMm / 2 / (mpu || 1), L = b.L || 0, sc = L <= 2 * hw ? L / 2 : Math.max(hw, Math.min(L - hw, b.s)), r = pointAtLen(b.pts, sc);
+    return r ? { ...b, q: r.q, ang: r.ang } : b;
+  }
+  function snapOpening(it, p, tol) { // đặt lại pos/ang của cửa theo tường chủ, trong biên tường
+    const host = S.doc.findItem(it.host); if (!host) return false; const b0 = wallNearest(p, tol == null ? Infinity : tol, host.id); if (!b0) return false;
+    const b = clampOnWall(b0, it.wMm, it.mpu); it.pos = b.q; it.ang = b.ang; S.doc.rebuildOpening(it); return true;
   }
   // gắn cửa như một block: rộng đúng bằng kích thước nhập, nằm trên tường, che đoạn tường tương ứng; kéo trượt dọc tường được
   function placeOpening(t, p) {
     const cal = pageCal(); if (!cal) return toast('Chưa set tỉ lệ trang nên chưa gắn cửa được', 'err');
     const best = wallNearest(p, 16 / S.vp.scale); if (!best) return toast('Bấm vào nét tường để gắn cửa', 'err');
-    const df = S.doc.openDef[t === 'window' ? 'window' : 'door'];
-    mutate(() => { const o = S.doc.addItem(S.page, { type: 'measure', kind: 'opening', otype: t, wall: best.it.wall, host: best.it.id, pos: best.q, ang: best.ang, wMm: df.w, hMm: df.h, mpu: cal.mmPerUnit, color: t === 'window' ? '#2aa1d8' : '#e08a1e' }); S.doc.rebuildOpening(o); });
+    const df = S.doc.openDef[t === 'window' ? 'window' : 'door'], bc = clampOnWall(best, df.w, cal.mmPerUnit);
+    mutate(() => { const o = S.doc.addItem(S.page, { type: 'measure', kind: 'opening', otype: t, wall: best.it.wall, host: best.it.id, pos: bc.q, ang: bc.ang, wMm: df.w, hMm: df.h, mpu: cal.mmPerUnit, color: t === 'window' ? '#2aa1d8' : '#e08a1e' }); S.doc.rebuildOpening(o); });
   }
   function drawOpening(g, it, ghost) {
     if (!it.path) return; const col = it.color || '#e08a1e', on = !ghost && (S.msel.includes(it.id) || (S.sel && S.sel.kind === 'item' && S.sel.id === it.id));
@@ -485,7 +506,7 @@
     for (const it of ops) drawOpening(el('g', { 'data-kind': 'item', 'data-id': it.id }, root), it);
     if (S.tool === 'opening' && S.cursor && cal) { // bản xem trước: block cửa bám theo tường gần con trỏ
       const b = wallNearest(S.cursor, 16 / S.vp.scale), ot = S.opType || 'door', df = S.doc.openDef[ot];
-      if (b) { const gh = { pos: b.q, ang: b.ang, wall: b.it.wall, wMm: df.w, hMm: df.h, mpu: cal.mmPerUnit, otype: ot, color: ot === 'window' ? '#2aa1d8' : '#e08a1e' }; S.doc.rebuildOpening(gh); drawOpening(el('g', {}, root), gh, true); }
+      if (b) { const bc = clampOnWall(b, df.w, cal.mmPerUnit), gh = { pos: bc.q, ang: bc.ang, wall: b.it.wall, wMm: df.w, hMm: df.h, mpu: cal.mmPerUnit, otype: ot, color: ot === 'window' ? '#2aa1d8' : '#e08a1e' }; S.doc.rebuildOpening(gh); drawOpening(el('g', {}, root), gh, true); }
     }
     drawTable(root);
     // chọn + tay cầm
@@ -509,6 +530,7 @@
     if (S.sel.kind === 'zone') { const z = S.doc.zones.zones.find((x) => x.id === S.sel.id); return z ? { path: z.outer } : null; }
     if (isTbl(S.sel.kind)) return null;
     const it = S.doc.findItem(S.sel.id); if (!it) return null;
+    if (it.kind === 'opening') return null; // cửa là block khóa cạnh: không có tay cầm góc, chỉ trượt dọc tường; đổi rộng/cao ở panel
     return it.path ? { path: it.path } : null;
   }
   /* ---------- sửa đối tượng đã đặt: tay cầm đổi kích thước / đầu mút, kéo để di chuyển ---------- */
@@ -580,7 +602,7 @@
     const it = S.doc.findItem(k.id); if (!it) return;
     if (it.kind === 'opening') { // cửa chỉ trượt dọc theo tường chủ; nếu tường chủ cũng đang được chọn thì đi theo tường
       const host = S.doc.findItem(it.host), inSel = host && curSet().some((x) => x.kind === 'item' && x.id === host.id);
-      if (host && !inSel) { const b = wallNearest([it.pos[0] + dx, it.pos[1] + dy], Infinity, host.id); if (b) { it.pos = b.q; it.ang = b.ang; S.doc.rebuildOpening(it); } return; }
+      if (host && !inSel) { snapOpening(it, [it.pos[0] + dx, it.pos[1] + dy]); return; }
     }
     if (it.kind === 'wall') { const sel = curSet(); for (const o of S.doc.items(S.page)) if (o.type === 'measure' && o.kind === 'opening' && o.host === it.id && !sel.some((x) => x.kind === 'item' && x.id === o.id)) { shiftPath(o.path, dx, dy); o.pos = [o.pos[0] + dx, o.pos[1] + dy]; } } // cửa đi theo tường khi dời tường
     if (it.path) shiftPath(it.path, dx, dy);
