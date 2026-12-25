@@ -6694,6 +6694,19 @@ table.pt{width:100%;border-collapse:collapse}
 .dlg .df{display:flex;justify-content:flex-end;gap:8px;padding:10px 14px;border-top:1px solid var(--line)}
 #vrErr2{color:#ff8f8f;font-size:11px;padding:0 6px}.pt td select,.pt td input[type=number]{width:100%;box-sizing:border-box}#props [data-vr2$=&quot;.off&quot;]{margin-top:2px}
 
+#browser{display:flex;flex-direction:column;overflow:hidden}#browser h4{flex:none}
+#bTabs{display:flex;gap:1px;padding:3px 4px;background:#2b3345;border-bottom:1px solid var(--line);flex:none}
+#bTabs button{background:none;border:1px solid transparent;border-radius:3px;width:28px;height:26px;padding:3px;color:#b7c2d9;cursor:pointer}#bTabs button svg{width:100%;height:100%}
+#bTabs button:hover{background:#3a455c}#bTabs button.on{background:#e8edf7;color:#1c2436}
+.bsearch{padding:6px 8px;flex:none}.bsearch input{width:100%;box-sizing:border-box;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:5px 8px}
+.bhead{flex:none;padding:3px 8px;font-size:11px;color:var(--muted);border-bottom:1px solid var(--line)}
+#bTree{flex:1;overflow:auto;padding-bottom:20px;border:0}
+.bn,.bl{display:flex;align-items:center;gap:6px;padding:3px 8px;font-size:12.5px;cursor:default;white-space:nowrap}
+.bl{cursor:pointer;color:#cfd8ea}.bl:hover{background:var(--panel2)}.bl.on{background:#26406f;color:#fff;font-weight:600}
+.bn .tg{width:14px;height:14px;line-height:12px;text-align:center;border:1px solid #4a5670;border-radius:2px;font-size:11px;cursor:pointer;flex:none;color:#b7c2d9}.bn .tg.none{border-color:transparent;cursor:default}
+.bn.dim{color:#7f8aa3}.bnote{color:var(--muted);font-size:12px;padding:3px 0}
+.bn .sw,.bl .sw{display:inline-block;width:10px;height:10px;border-radius:2px;flex:none}
+
 &lt;/style&gt;
 &lt;/head&gt;
 &lt;body&gt;
@@ -7742,13 +7755,73 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     }
     props.innerHTML = h;
   }
+  /* ---------- Trình duyệt dự án: 7 mục (Views, Legends, Schedules, Sheets, Families, Groups, Links) ---------- */
+  const BT = [
+    [&#39;views&#39;, &#39;Hướng nhìn (Views)&#39;, &#39;&lt;rect x=&quot;4&quot; y=&quot;4&quot; width=&quot;16&quot; height=&quot;16&quot; rx=&quot;2&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;1.6&quot;/&gt;&lt;rect x=&quot;8&quot; y=&quot;8&quot; width=&quot;8&quot; height=&quot;8&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;1.6&quot; stroke-dasharray=&quot;2 1.5&quot;/&gt;&#39;],
+    [&#39;legends&#39;, &#39;Chú giải (Legends)&#39;, &#39;&lt;rect x=&quot;4&quot; y=&quot;4&quot; width=&quot;16&quot; height=&quot;16&quot; rx=&quot;1.5&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;1.6&quot;/&gt;&lt;path d=&quot;M4 9h16M4 14h16M10 4v16&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;1.3&quot; fill=&quot;none&quot;/&gt;&#39;],
+    [&#39;schedules&#39;, &#39;Bảng thống kê (Schedules)&#39;, &#39;&lt;rect x=&quot;3&quot; y=&quot;5&quot; width=&quot;18&quot; height=&quot;14&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;1.6&quot;/&gt;&lt;path d=&quot;M3 10h18M3 14.5h18M9 5v14M15 5v14&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;1.2&quot; fill=&quot;none&quot;/&gt;&#39;],
+    [&#39;sheets&#39;, &#39;Tờ bản vẽ (Sheets)&#39;, &#39;&lt;path d=&quot;M6 3h9l4 4v14H6z&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;1.6&quot;/&gt;&lt;path d=&quot;M15 3v4h4M9 12h7M9 16h7&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;1.3&quot; fill=&quot;none&quot;/&gt;&#39;],
+    [&#39;families&#39;, &#39;Họ cấu kiện (Families)&#39;, &#39;&lt;rect x=&quot;4&quot; y=&quot;4&quot; width=&quot;16&quot; height=&quot;16&quot; rx=&quot;1.5&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;1.6&quot;/&gt;&lt;path d=&quot;M4 10h10V4M14 10v10&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;1.4&quot; fill=&quot;none&quot;/&gt;&#39;],
+    [&#39;groups&#39;, &#39;Nhóm (Groups)&#39;, &#39;&lt;rect x=&quot;9&quot; y=&quot;3&quot; width=&quot;11&quot; height=&quot;12&quot; rx=&quot;1.5&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;1.5&quot;/&gt;&lt;rect x=&quot;4&quot; y=&quot;9&quot; width=&quot;11&quot; height=&quot;12&quot; rx=&quot;1.5&quot; fill=&quot;#1a2030&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;1.5&quot;/&gt;&#39;],
+    [&#39;links&#39;, &#39;Liên kết (Links)&#39;, &#39;&lt;path d=&quot;M10 14l4-4M8.5 11.5l-2 2a3.2 3.2 0 004.5 4.5l2-2M15.5 12.5l2-2A3.2 3.2 0 0013 6l-2 2&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;1.8&quot; stroke-linecap=&quot;round&quot;/&gt;&#39;],
+  ];
+  S.bTab = &#39;views&#39;; S.bq = &#39;&#39;; S.bOpen = {};
+  const nd = (k, label, ch, o) =&gt; Object.assign({ k, label, ch: ch || [] }, o || {});
+  function browserTree(tab) {
+    const empty = (k, l) =&gt; nd(k, l, [], { dim: 1 });
+    if (tab === &#39;views&#39;) {
+      const plans = doc.levels.map((l) =&gt; nd(&#39;p&#39; + l.id, esc(l.name), [], { leaf: 1, on: S.view === &#39;plan&#39; &amp;&amp; S.planLevel === l.id, attr: &#39;data-v=&quot;plan&quot; data-lv=&quot;&#39; + l.id + &#39;&quot;&#39;, txt: l.name }));
+      const elev = [&#39;front&#39;, &#39;right&#39;, &#39;back&#39;, &#39;left&#39;].map((v) =&gt; nd(&#39;e&#39; + v, VIEWS[v], [], { leaf: 1, on: S.view === v, attr: &#39;data-v=&quot;&#39; + v + &#39;&quot;&#39;, txt: VIEWS[v] }));
+      return [nd(&#39;vroot&#39;, &#39;Hướng nhìn (Bộ môn)&#39;, [
+        nd(&#39;arch&#39;, &#39;Kiến trúc&#39;, [nd(&#39;fp&#39;, &#39;Mặt bằng (Mặt bằng kiến trúc)&#39;, plans, { open: 1 }), empty(&#39;fps&#39;, &#39;Mặt bằng (Tổng mặt bằng)&#39;), empty(&#39;cp&#39;, &#39;Trần (Trần kiến trúc)&#39;), nd(&#39;el&#39;, &#39;Mặt đứng (Mặt đứng công trình)&#39;, elev, { open: 1 }), empty(&#39;sc&#39;, &#39;Mặt cắt (Mặt cắt làm việc)&#39;)], { open: 1 }),
+        nd(&#39;coor&#39;, &#39;Phối hợp&#39;, [empty(&#39;fpw&#39;, &#39;Mặt bằng (Mặt bằng làm việc)&#39;), nd(&#39;v3&#39;, &#39;3D Views&#39;, [nd(&#39;v3d&#39;, &#39;3D&#39;, [], { leaf: 1, on: S.view === &#39;3d&#39;, attr: &#39;data-v=&quot;3d&quot;&#39;, txt: &#39;3D&#39; })], { open: 1 })], { open: 1 }),
+        empty(&#39;ele&#39;, &#39;Điện&#39;), empty(&#39;mec&#39;, &#39;Cơ khí&#39;), empty(&#39;plu&#39;, &#39;Cấp thoát nước&#39;), empty(&#39;str&#39;, &#39;Kết cấu&#39;)], { open: 1 })];
+    }
+    if (tab === &#39;legends&#39;) return [nd(&#39;lroot&#39;, &#39;Chú giải (Legends)&#39;, [empty(&#39;l1&#39;, &#39;Ký hiệu (Symbols)&#39;), empty(&#39;l2&#39;, &#39;Chữ và kích thước (Text and Dimensions)&#39;)], { open: 1 })];
+    if (tab === &#39;schedules&#39;) return [nd(&#39;sroot&#39;, &#39;Bảng thống kê / Khối lượng (Theo loại)&#39;, [empty(&#39;s1&#39;, &#39;Thống kê điển hình&#39;), empty(&#39;s2&#39;, &#39;Thống kê làm việc&#39;)], { open: 1 })];
+    if (tab === &#39;sheets&#39;) return [nd(&#39;shroot&#39;, &#39;Tờ bản vẽ (tất cả)&#39;, [], { open: 1, note: &#39;Chưa có tờ bản vẽ nào.&#39; })];
+    if (tab === &#39;families&#39;) {
+      const gs = doc.groups.map((g) =&gt; { const ws = doc.walls.filter((w) =&gt; w.grp === g.id); return nd(&#39;g&#39; + g.id, &#39;&lt;span class=&quot;sw&quot; style=&quot;background:&#39; + g.color + &#39;&quot;&gt;&lt;/span&gt;&#39; + esc(g.name) + &#39; &lt;span class=&quot;pill&quot;&gt;&#39; + ws.length + &#39;&lt;/span&gt;&#39;, ws.map((w) =&gt; nd(&#39;w&#39; + w.id, &#39;Tường &#39; + w.id + &#39; · &#39; + fmtM(doc.length(w)), [], { leaf: 1, on: S.sel.includes(w.id), attr: &#39;data-w=&quot;&#39; + w.id + &#39;&quot;&#39;, txt: &#39;Tường &#39; + w.id })), { open: 1, txt: g.name }); });
+      const gr = doc.grids.map((g) =&gt; nd(&#39;gr&#39; + g.id, &#39;Lưới &#39; + esc(g.name), [], { leaf: 1, on: S.gsel === g.id, attr: &#39;data-gr=&quot;&#39; + g.id + &#39;&quot;&#39;, txt: &#39;Lưới &#39; + g.name }));
+      const cats = [&#39;Cửa đi&#39;, &#39;Cửa sổ&#39;, &#39;Cột&#39;, &#39;Sàn&#39;, &#39;Mái&#39;, &#39;Trần&#39;, &#39;Cầu thang&#39;, &#39;Lan can&#39;, &#39;Phòng&#39;, &#39;Đồ nội thất&#39;, &#39;Thiết bị điện&#39;, &#39;Thiết bị vệ sinh&#39;, &#39;Hệ vách kính&#39;].map((c, i) =&gt; empty(&#39;c&#39; + i, c));
+      return [nd(&#39;froot&#39;, &#39;Họ cấu kiện (Families)&#39;, [nd(&#39;fw&#39;, &#39;Tường &lt;span class=&quot;pill&quot;&gt;&#39; + doc.walls.length + &#39;&lt;/span&gt;&#39;, [nd(&#39;fwb&#39;, &#39;Tường cơ bản&#39;, gs, { open: 1 })], { open: 1, txt: &#39;Tường&#39; }), nd(&#39;fgr&#39;, &#39;Lưới trục &lt;span class=&quot;pill&quot;&gt;&#39; + doc.grids.length + &#39;&lt;/span&gt;&#39;, gr, { txt: &#39;Lưới trục&#39;, dim: !gr.length }), nd(&#39;fdm&#39;, &#39;Kích thước &lt;span class=&quot;pill&quot;&gt;&#39; + doc.dims.length + &#39;&lt;/span&gt;&#39;, [], { txt: &#39;Kích thước&#39;, dim: 1 })].concat(cats), { open: 1 })];
+    }
+    if (tab === &#39;groups&#39;) return [nd(&#39;grroot&#39;, &#39;Nhóm (Groups)&#39;, [empty(&#39;gd&#39;, &#39;Chi tiết (Detail)&#39;), empty(&#39;gm&#39;, &#39;Mô hình (Model)&#39;)], { open: 1 })];
+    return [nd(&#39;lkroot&#39;, &#39;Liên kết (Links)&#39;, [empty(&#39;k1&#39;, &#39;Liên kết Revit&#39;), empty(&#39;k2&#39;, &#39;Liên kết CAD&#39;), empty(&#39;k3&#39;, &#39;Liên kết PDF&#39;)], { open: 1 })];
+  }
+  let openMap = {};
+  const openDef = (k) =&gt; !!openMap[k];
+  function bRender(n, d, q) {
+    openMap[n.k] = n.open;
+    const txt = (n.txt || n.label).replace(/&lt;[^&gt;]+&gt;/g, &#39;&#39;).toLowerCase();
+    let kids = n.ch.map((c) =&gt; bRender(c, d + 1, q)).join(&#39;&#39;);
+    const hit = q &amp;&amp; txt.includes(q);
+    if (q &amp;&amp; !kids &amp;&amp; !hit) return &#39;&#39;;
+    const open = q ? true : n.k in S.bOpen ? S.bOpen[n.k] : !!n.open;
+    const pad = &#39;style=&quot;padding-left:&#39; + (8 + d * 16) + &#39;px&quot;&#39;;
+    if (n.leaf) return &#39;&lt;div class=&quot;bl&#39; + (n.on ? &#39; on&#39; : &#39;&#39;) + &#39;&quot; &#39; + pad + &#39; &#39; + n.attr + &#39;&gt;&#39; + n.label + &#39;&lt;/div&gt;&#39;;
+    const exp = n.ch.length ? &#39;&lt;span class=&quot;tg&quot; data-tg=&quot;&#39; + n.k + &#39;&quot;&gt;&#39; + (open ? &#39;−&#39; : &#39;+&#39;) + &#39;&lt;/span&gt;&#39; : &#39;&lt;span class=&quot;tg none&quot;&gt;&lt;/span&gt;&#39;;
+    return &#39;&lt;div class=&quot;bn&#39; + (n.dim ? &#39; dim&#39; : &#39;&#39;) + &#39;&quot; &#39; + pad + &#39;&gt;&#39; + exp + &#39;&lt;span&gt;&#39; + n.label + &#39;&lt;/span&gt;&lt;/div&gt;&#39; + (open ? kids || (n.note ? &#39;&lt;div class=&quot;bnote&quot; style=&quot;padding-left:&#39; + (24 + d * 16) + &#39;px&quot;&gt;&#39; + n.note + &#39;&lt;/div&gt;&#39; : &#39;&#39;) : &#39;&#39;);
+  }
   function renderBrowser() {
-    let h = &#39;&lt;h4&gt;Trình duyệt dự án - &#39; + esc(doc.name) + &#39;&lt;/h4&gt;&lt;section class=&quot;tree&quot;&gt;&lt;div class=&quot;t0&quot;&gt;Hướng nhìn&lt;/div&gt;&#39; + Object.keys(VIEWS).map((k) =&gt; (k === &#39;plan&#39; ? doc.levels.map((l) =&gt; &#39;&lt;div class=&quot;t1&#39; + (S.view === &#39;plan&#39; &amp;&amp; S.planLevel === l.id ? &#39; on&#39; : &#39;&#39;) + &#39;&quot; data-v=&quot;plan&quot; data-lv=&quot;&#39; + l.id + &#39;&quot;&gt;Mặt bằng — &#39; + esc(l.name) + &#39;&lt;/div&gt;&#39;).join(&#39;&#39;) : &#39;&lt;div class=&quot;t1&#39; + (S.view === k ? &#39; on&#39; : &#39;&#39;) + &#39;&quot; data-v=&quot;&#39; + k + &#39;&quot;&gt;&#39; + VIEWS[k] + &#39;&lt;/div&gt;&#39;)).join(&#39;&#39;) + &#39;&lt;/section&gt;&lt;section class=&quot;tree&quot;&gt;&lt;div class=&quot;t0&quot;&gt;Tường &lt;span class=&quot;pill&quot;&gt;&#39; + doc.walls.length + &#39;&lt;/span&gt;&lt;/div&gt;&#39;;
-    for (const g of doc.groups) { const ws = doc.walls.filter((w) =&gt; w.grp === g.id); h += &#39;&lt;div class=&quot;t1&quot;&gt;&lt;span class=&quot;sw&quot; style=&quot;background:&#39; + g.color + &#39;&quot;&gt;&lt;/span&gt;&#39; + esc(g.name) + &#39; &lt;span class=&quot;pill&quot;&gt;&#39; + ws.length + &#39;&lt;/span&gt;&lt;/div&gt;&#39;; ws.forEach((w) =&gt; { h += &#39;&lt;div class=&quot;t2&#39; + (S.sel.includes(w.id) ? &#39; on&#39; : &#39;&#39;) + &#39;&quot; data-w=&quot;&#39; + w.id + &#39;&quot;&gt;Tường &#39; + w.id + &#39; · &#39; + fmtM(doc.length(w)) + &#39;&lt;/div&gt;&#39;; }); }
-    $(&#39;#browser&#39;).innerHTML = h + &#39;&lt;/section&gt;&#39;;
+    const b = $(&#39;#browser&#39;);
+    if (!b.firstChild) {
+      b.innerHTML = &#39;&lt;h4 id=&quot;bTitle&quot;&gt;&lt;/h4&gt;&lt;div id=&quot;bTabs&quot;&gt;&#39; + BT.map((t) =&gt; &#39;&lt;button data-bt=&quot;&#39; + t[0] + &#39;&quot; title=&quot;&#39; + t[1] + &#39;&quot;&gt;&lt;svg viewBox=&quot;0 0 24 24&quot;&gt;&#39; + t[2] + &#39;&lt;/svg&gt;&lt;/button&gt;&#39;).join(&#39;&#39;) + &#39;&lt;/div&gt;&lt;div class=&quot;bsearch&quot;&gt;&lt;input type=&quot;text&quot; id=&quot;bq&quot; placeholder=&quot;Tìm kiếm&quot;&gt;&lt;/div&gt;&lt;div class=&quot;bhead&quot; id=&quot;bHead&quot;&gt;&lt;/div&gt;&lt;div id=&quot;bTree&quot; class=&quot;tree&quot;&gt;&lt;/div&gt;&#39;;
+      $(&#39;#bq&#39;).addEventListener(&#39;input&#39;, (e) =&gt; { S.bq = e.target.value.trim().toLowerCase(); renderBrowser(); });
+    }
+    $(&#39;#bTitle&#39;).textContent = &#39;Trình duyệt dự án - &#39; + doc.name;
+    for (const x of $$(&#39;#bTabs [data-bt]&#39;)) x.classList.toggle(&#39;on&#39;, x.dataset.bt === S.bTab);
+    openMap = {}; const tr = browserTree(S.bTab); $(&#39;#bHead&#39;).textContent = BT.find((t) =&gt; t[0] === S.bTab)[1];
+    $(&#39;#bTree&#39;).innerHTML = tr.map((n) =&gt; bRender(n, 0, S.bq)).join(&#39;&#39;) || &#39;&lt;div class=&quot;bnote&quot; style=&quot;padding:10px&quot;&gt;Không có kết quả.&lt;/div&gt;&#39;;
   }
   function renderAll() { renderProps(); renderBrowser(); syncTools(); syncView(); syncRibbon(); }
-  $(&#39;#browser&#39;).addEventListener(&#39;click&#39;, (e) =&gt; { const v = e.target.closest(&#39;[data-v]&#39;); if (v) return setView(v.dataset.v, false, v.dataset.lv ? +v.dataset.lv : 0); const w = e.target.closest(&#39;[data-w]&#39;); if (w) { setTool(&#39;select&#39;); setSel([+w.dataset.w]); } });
+  $(&#39;#browser&#39;).addEventListener(&#39;click&#39;, (e) =&gt; {
+    const bt = e.target.closest(&#39;[data-bt]&#39;); if (bt) { S.bTab = bt.dataset.bt; return renderBrowser(); }
+    const tg = e.target.closest(&#39;[data-tg]&#39;); if (tg) { const k = tg.dataset.tg; S.bOpen[k] = !(k in S.bOpen ? S.bOpen[k] : openDef(k)); return renderBrowser(); }
+    const v = e.target.closest(&#39;[data-v]&#39;); if (v) return setView(v.dataset.v, false, v.dataset.lv ? +v.dataset.lv : 0);
+    const w = e.target.closest(&#39;[data-w]&#39;); if (w) { setTool(&#39;select&#39;); setSel([+w.dataset.w]); return; }
+    const gr = e.target.closest(&#39;[data-gr]&#39;); if (gr) { setTool(&#39;select&#39;); selectGrid(+gr.dataset.gr); }
+  });
   function applyGridProp(t) {
     const g = doc.grid(S.gsel); if (!g) return; const k = t.dataset.gp;
     if (k === &#39;name&#39;) { const v = t.value.trim(); if (!v || doc.gridNameTaken(g.id, v)) { toast(v ? &#39;Tên lưới trục &quot;&#39; + v + &#39;&quot; đã tồn tại.&#39; : &#39;Tên không được để trống.&#39;, &#39;err&#39;); return renderProps(); } commit(() =&gt; { g.name = v; }); return; }
