@@ -127,7 +127,8 @@
     }
 
     async function writeMeasure(pi, it, cal, nm) {
-      const color = it.color || '#185FA5', group = it.group || 'Đo', w = it.width || 1.5;
+      const wg = it.kind === 'wall' ? doc.wallGroup(it.wall) : null;
+      const color = (wg && wg.color) || it.color || '#185FA5', group = wg ? wg.name : (it.group || 'Đo'), w = it.kind === 'wall' ? 2 : (it.width || 1.5);
       const labelOpts = { sizePt: it.labelSizePt || 8, color, halo: true };
       const showLabels = it.showLabels !== false;
       if (it.kind === 'count') {
@@ -150,7 +151,8 @@
       const pts = points(P, 48), rect = bounds(pts, w + 1);
       const closed = it.kind === 'area';
       let contents = group;
-      if (cal) {
+      if (wg && cal) { const lm = Cal.toMm(cal, Shp.pathLength(P)) / 1000; contents = `${group}: dài ${lm.toFixed(2).replace('.', ',')} m × cao ${(wg.heightMm / 1000).toFixed(2).replace('.', ',')} m = ${(lm * wg.heightMm / 1000).toFixed(2).replace('.', ',')} m² (dày ${wg.thickMm} mm)`; }
+      else if (cal) {
         contents += ': ' + (closed ? Lab.formatAreaM2(Cal.toM2(cal, Shp.pathArea(P)))
           : Lab.formatLengthMm(Cal.toMm(cal, Shp.pathLength(P))) + ' mm');
       }

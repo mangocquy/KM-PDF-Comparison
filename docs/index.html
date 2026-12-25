@@ -2353,6 +2353,20 @@ a.btn{text-decoration:none;color:var(--text)}
 #peBar b{color:var(--accent)}
 #peBar button{flex:none;border:1px solid var(--line);background:var(--bg2);color:var(--text);border-radius:7px;padding:4px 10px;cursor:pointer}
 
+/* nhóm tường */
+.wl{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.wrow{border:1px solid var(--line);border-radius:9px;padding:7px 8px;background:var(--bg2)}
+.wrow.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.wr1{display:flex;gap:6px;align-items:center}
+.wr1 .wc{flex:none;width:30px;height:26px;padding:0;border:0;background:none}
+.wr1 .wn{flex:1;min-width:0}
+.wr1 .wx{flex:none;background:transparent;border:0;color:var(--muted);cursor:pointer;padding:2px 6px;border-radius:6px}
+.wr1 .wx:hover{background:#3a1c1f;color:#ff9a9c}
+.wr2{display:flex;gap:10px;margin-top:6px;font-size:12px;color:var(--muted)}
+.wr2 label{display:flex;align-items:center;gap:4px}
+.wr2 input{width:64px}
+.wr3{margin-top:6px;font-size:12px;color:var(--text);line-height:1.4}
+
 &lt;/style&gt;
 &lt;/head&gt;
 &lt;body&gt;
@@ -2402,6 +2416,11 @@ a.btn{text-decoration:none;color:var(--text)}
       &lt;section&gt;&lt;h4&gt;Nhóm đo&lt;/h4&gt;
         &lt;div class=&quot;row&quot;&gt;&lt;select id=&quot;grpSel&quot;&gt;&lt;/select&gt;&lt;input type=&quot;color&quot; id=&quot;grpColor&quot; value=&quot;#185fa5&quot;&gt;&lt;button class=&quot;btn sm&quot; id=&quot;grpAdd&quot;&gt;+ Nhóm&lt;/button&gt;&lt;/div&gt;
         &lt;div id=&quot;grpList&quot; class=&quot;list&quot;&gt;&lt;/div&gt;&lt;/section&gt;
+      &lt;section id=&quot;wallSec&quot;&gt;&lt;h4&gt;Tường &lt;span id=&quot;wallTot&quot; class=&quot;pill&quot;&gt;&lt;/span&gt;&lt;/h4&gt;
+        &lt;div class=&quot;row&quot;&gt;&lt;select id=&quot;wallSel&quot;&gt;&lt;/select&gt;&lt;button class=&quot;btn sm&quot; id=&quot;wallAdd&quot; title=&quot;Thêm nhóm tường mới&quot;&gt;+ Nhóm tường&lt;/button&gt;&lt;/div&gt;
+        &lt;div id=&quot;wallList&quot; class=&quot;list wl&quot;&gt;&lt;/div&gt;
+        &lt;div class=&quot;row&quot; id=&quot;wallAssign&quot; hidden&gt;&lt;span class=&quot;hint&quot; id=&quot;wallAsInfo&quot;&gt;&lt;/span&gt;&lt;select id=&quot;wallAsSel&quot;&gt;&lt;/select&gt;&lt;button class=&quot;btn sm&quot; id=&quot;wallAsGo&quot;&gt;Gán nhóm&lt;/button&gt;&lt;/div&gt;
+        &lt;p class=&quot;hint&quot;&gt;Công cụ Tường (W): vẽ như đường line. Mỗi nhóm tường có độ dày và chiều cao; diện tích tường = tổng chiều dài × chiều cao. Đổi độ dày/chiều cao ở nhóm thì số liệu tự cập nhật.&lt;/p&gt;&lt;/section&gt;
       &lt;section id=&quot;ptSel&quot; hidden&gt;&lt;h4&gt;Điểm / đường đã chọn &lt;span id=&quot;ptSelInfo&quot; class=&quot;pill&quot;&gt;&lt;/span&gt;&lt;/h4&gt;
         &lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;hint&quot;&gt;Màu&lt;/span&gt;&lt;input type=&quot;color&quot; id=&quot;ptColor&quot; value=&quot;#185fa5&quot;&gt;&lt;select id=&quot;ptGroup&quot;&gt;&lt;/select&gt;&lt;/div&gt;
         &lt;div class=&quot;row&quot;&gt;&lt;input type=&quot;text&quot; id=&quot;ptName&quot; placeholder=&quot;Đặt tên cho các đối tượng đã chọn, VD: Ổ cắm&quot;&gt;&lt;button class=&quot;btn sm&quot; id=&quot;ptNameGo&quot;&gt;Đặt tên&lt;/button&gt;&lt;/div&gt;
@@ -2658,7 +2677,7 @@ a.btn{text-decoration:none;color:var(--text)}
       if (it.kind === &#39;length&#39;) row.lengthMm += Cal.toMm(cal, Shp.pathLength(it.path));
       else if (it.kind === &#39;area&#39;) row.areaM2 += Cal.toM2(cal, Shp.pathArea(it.path));
       else if (it.kind === &#39;count&#39;) row.count += it.count;
-      else if (it.kind === &#39;dim&#39;) continue; // thước kích thước chỉ là ghi chú, không tính khối lượng
+      else if (it.kind === &#39;dim&#39; || it.kind === &#39;wall&#39;) continue; // thước kích thước chỉ là ghi chú, không tính khối lượng
       else throw new Error(&#39;loại đo không hợp lệ: &#39; + it.kind);
     }
     return acc;
@@ -2903,7 +2922,7 @@ a.btn{text-decoration:none;color:var(--text)}
   const VERSION = 1;
 
   class RiotDoc {
-    constructor() { this.nextId = 1; this.cals = {}; this._items = {}; this.zones = new Zn.ZoneRegistry(); this.table = {}; this.ptable = {}; this.ltable = {}; this.tblOpt = { area: true, points: true, total: true }; this.lineSeq = 0; this.groups = []; }
+    constructor() { this.nextId = 1; this.cals = {}; this._items = {}; this.zones = new Zn.ZoneRegistry(); this.table = {}; this.ptable = {}; this.ltable = {}; this.tblOpt = { area: true, points: true, total: true }; this.wallGroups = []; this.wallSeq = 0; this.lineSeq = 0; this.groups = []; }
 
     getCal(page) { return this.cals[page] || null; }
     setCal(page, cal) { this.cals[page] = { mmPerUnit: cal.mmPerUnit }; }
@@ -2976,6 +2995,30 @@ a.btn{text-decoration:none;color:var(--text)}
       it.name = nw; return null;
     }
     // bảng thống kê đường line: mỗi đường một dòng (chiều dài mm theo tỉ lệ của trang), tổng cuối bảng
+    /* ---- tường: nhóm tường có độ dày + chiều cao; diện tích tường = tổng chiều dài × chiều cao ---- */
+    addWallGroup(o) {
+      const g = Object.assign({ name: &#39;Tường &#39; + (this.wallSeq + 1), color: &#39;#8e5a2b&#39;, thickMm: 220, heightMm: 3000 }, o || {}); g.id = ++this.wallSeq;
+      this.wallGroups.push(g); return g;
+    }
+    wallGroup(id) { return this.wallGroups.find((g) =&gt; g.id === id) || null; }
+    removeWallGroup(id) { if (this.wallItemsOf(id).length) return false; this.wallGroups = this.wallGroups.filter((g) =&gt; g.id !== id); return true; }
+    wallItemsOf(id) { const out = []; for (const p of Object.keys(this._items)) for (const it of this._items[p]) if (it.type === &#39;measure&#39; &amp;&amp; it.kind === &#39;wall&#39; &amp;&amp; it.wall === id) out.push(it); return out; }
+    setWallGroup(id, patch) {
+      const g = this.wallGroup(id); if (!g) return; Object.assign(g, patch);
+      if (patch.color) for (const it of this.wallItemsOf(id)) it.color = patch.color;
+    }
+    wallTable(pg) {
+      const uncal = new Set(), groups = this.wallGroups.map((g) =&gt; ({ ...g, lengthMm: 0, areaM2: 0, volM3: 0, count: 0 }));
+      for (const page of this._pg(pg)) for (const it of this._items[page]) {
+        if (it.type !== &#39;measure&#39; || it.kind !== &#39;wall&#39;) continue;
+        const cal = this.getCal(page), r = groups.find((x) =&gt; x.id === it.wall); if (!r) continue;
+        if (!cal) { uncal.add(page); continue; }
+        const mm = Cal.toMm(cal, Shp.pathLength(it.path)); r.lengthMm += mm; r.count++;
+      }
+      for (const r of groups) { r.areaM2 = (r.lengthMm / 1000) * (r.heightMm / 1000); r.volM3 = r.areaM2 * (r.thickMm / 1000); }
+      return { groups, totalLengthMm: groups.reduce((a, r) =&gt; a + r.lengthMm, 0), totalAreaM2: groups.reduce((a, r) =&gt; a + r.areaM2, 0), totalVolM3: groups.reduce((a, r) =&gt; a + r.volM3, 0), uncalibratedPages: Array.from(uncal).sort((a, b) =&gt; a - b) };
+    }
+
     lineTable(pg) {
       const rows = [], uncalibratedLines = [];
       for (const page of this._pg(pg)) for (const it of this._items[page]) {
@@ -3035,11 +3078,11 @@ a.btn{text-decoration:none;color:var(--text)}
       return { groups, uncalibratedPages: Array.from(uncal).sort((a, b) =&gt; a - b) };
     }
 
-    toJSON() { return { version: VERSION, nextId: this.nextId, cals: this.cals, items: this._items, zones: this.zones.toJSON(), table: this.table, ptable: this.ptable, ltable: this.ltable, tblOpt: this.tblOpt, lineSeq: this.lineSeq, groups: this.groups }; }
+    toJSON() { return { version: VERSION, nextId: this.nextId, cals: this.cals, items: this._items, zones: this.zones.toJSON(), table: this.table, ptable: this.ptable, ltable: this.ltable, tblOpt: this.tblOpt, wallGroups: this.wallGroups, wallSeq: this.wallSeq, lineSeq: this.lineSeq, groups: this.groups }; }
     static fromJSON(data) {
       const d = new RiotDoc();
       if (!data || data.version !== VERSION) return d;
-      d.nextId = data.nextId || 1; d.cals = data.cals || {}; d._items = data.items || {}; d.zones = Zn.ZoneRegistry.fromJSON(data.zones); d.table = normTbl(data.table); d.ptable = normTbl(data.ptable); d.ltable = normTbl(data.ltable); d.tblOpt = Object.assign({ area: true, points: true, total: true }, data.tblOpt || {}); d.lineSeq = data.lineSeq || 0; d.groups = Array.isArray(data.groups) ? data.groups : [];
+      d.nextId = data.nextId || 1; d.cals = data.cals || {}; d._items = data.items || {}; d.zones = Zn.ZoneRegistry.fromJSON(data.zones); d.table = normTbl(data.table); d.ptable = normTbl(data.ptable); d.ltable = normTbl(data.ltable); d.tblOpt = Object.assign({ area: true, points: true, total: true }, data.tblOpt || {}); d.wallGroups = data.wallGroups || []; d.wallSeq = data.wallSeq || 0; d.lineSeq = data.lineSeq || 0; d.groups = Array.isArray(data.groups) ? data.groups : [];
       return d;
     }
   }
@@ -3211,7 +3254,8 @@ a.btn{text-decoration:none;color:var(--text)}
     }
 
     async function writeMeasure(pi, it, cal, nm) {
-      const color = it.color || &#39;#185FA5&#39;, group = it.group || &#39;Đo&#39;, w = it.width || 1.5;
+      const wg = it.kind === &#39;wall&#39; ? doc.wallGroup(it.wall) : null;
+      const color = (wg &amp;&amp; wg.color) || it.color || &#39;#185FA5&#39;, group = wg ? wg.name : (it.group || &#39;Đo&#39;), w = it.kind === &#39;wall&#39; ? 2 : (it.width || 1.5);
       const labelOpts = { sizePt: it.labelSizePt || 8, color, halo: true };
       const showLabels = it.showLabels !== false;
       if (it.kind === &#39;count&#39;) {
@@ -3234,7 +3278,8 @@ a.btn{text-decoration:none;color:var(--text)}
       const pts = points(P, 48), rect = bounds(pts, w + 1);
       const closed = it.kind === &#39;area&#39;;
       let contents = group;
-      if (cal) {
+      if (wg &amp;&amp; cal) { const lm = Cal.toMm(cal, Shp.pathLength(P)) / 1000; contents = `${group}: dài ${lm.toFixed(2).replace(&#39;.&#39;, &#39;,&#39;)} m × cao ${(wg.heightMm / 1000).toFixed(2).replace(&#39;.&#39;, &#39;,&#39;)} m = ${(lm * wg.heightMm / 1000).toFixed(2).replace(&#39;.&#39;, &#39;,&#39;)} m² (dày ${wg.thickMm} mm)`; }
+      else if (cal) {
         contents += &#39;: &#39; + (closed ? Lab.formatAreaM2(Cal.toM2(cal, Shp.pathArea(P)))
           : Lab.formatLengthMm(Cal.toMm(cal, Shp.pathLength(P))) + &#39; mm&#39;);
       }
@@ -3425,6 +3470,7 @@ a.btn{text-decoration:none;color:var(--text)}
     [&#39;select&#39;, &#39;V&#39;, &#39;Chọn&#39;, &#39;Chọn / sửa điểm. Kéo điểm để chỉnh; nhấp đúp lên cạnh để thêm điểm; Alt+nhấp điểm để xóa; chuột phải lên vùng/đường để mở menu: Thêm điểm / Xóa điểm / Chuyển cung; Delete để xóa.&#39;],
     [&#39;calib&#39;, &#39;K&#39;, &#39;Tỉ lệ&#39;, &#39;Chỉnh tỉ lệ: bấm 2 điểm của một kích thước đã biết (con trỏ tự hút vào đầu mút/nét của bản vẽ; giữ Alt để tắt hút), rồi nhập số thật.&#39;],
     [&#39;length&#39;, &#39;L&#39;, &#39;Đường line&#39;, &#39;Vẽ đường line (đơn hoặc nối tiếp): bấm từng điểm, mỗi đường tự đặt tên Line 1, 2… và vào bảng thống kê chiều dài; bấm Esc để kết thúc đường đang vẽ (Esc lần nữa để thoát lệnh); phím A bật/tắt cung (bấm điểm giữa cung rồi điểm cuối); Enter hoặc nhấp đúp để kết thúc; Shift giữ thẳng góc; Backspace lùi một điểm.&#39;],
+    [&#39;wall&#39;, &#39;W&#39;, &#39;Tường&#39;, &#39;Vẽ tường: bấm từng điểm như đường line (Esc kết thúc). Chọn nhóm tường ở cột phải; mỗi nhóm có độ dày và chiều cao, diện tích tường = chiều dài × chiều cao.&#39;],
     [&#39;zone&#39;, &#39;Z&#39;, &#39;Zone&#39;, &#39;Vẽ Zone: mặc định kéo chuột để được hình chữ nhật. Giữ chuột trái khoảng 2 giây để chọn Zigzag hoặc Tròn. Khi đang bo zigzag, giữ Ctrl để chọn cạnh thẳng / cung. Enter hoặc bấm lại điểm đầu để khép kín.&#39;],
     [&#39;hole&#39;, &#39;H&#39;, &#39;Lỗ&#39;, &#39;Khoét lỗ: vẽ phần cần trừ ngay trong Zone (tự nhận Zone chứa nó) (cách vẽ giống Zone: kéo chữ nhật, giữ 2 giây để chọn Zigzag/Tròn, giữ Ctrl để đổi cạnh).&#39;],
     [&#39;dim&#39;, &#39;D&#39;, &#39;Kích thước&#39;, &#39;Thước kích thước: bấm điểm đầu, điểm cuối (giữ Shift để khoá góc 0/45/90/135/180°), rồi bấm vị trí đặt đường kích thước. Có số mm và tích 2 đầu.&#39;],
@@ -3462,6 +3508,50 @@ a.btn{text-decoration:none;color:var(--text)}
 
   /* ---------- nhóm ---------- */
   function ensureGroup() { if (!S.doc.groups.length) S.doc.setGroup(&#39;Nhóm 1&#39;, &#39;#185FA5&#39;); }
+  const isLn = (t) =&gt; t === &#39;length&#39; || t === &#39;wall&#39;;
+  /* ---------- nhóm tường ---------- */
+  function ensureWall() { if (!S.doc.wallGroups.length) S.doc.addWallGroup({ name: &#39;Tường 220&#39;, thickMm: 220, heightMm: 3000 }); }
+  function curWall() { ensureWall(); const v = +$(&#39;#wallSel&#39;).value; return S.doc.wallGroup(v) || S.doc.wallGroups[0]; }
+  const wallSelIds = () =&gt; curSet().filter((k) =&gt; k.kind === &#39;item&#39; &amp;&amp; (S.doc.findItem(k.id) || {}).kind === &#39;wall&#39;).map((k) =&gt; k.id);
+  function renderWalls() {
+    ensureWall(); const f2 = (v) =&gt; v.toFixed(2).replace(&#39;.&#39;, &#39;,&#39;), sel = $(&#39;#wallSel&#39;), keep = sel.value, wt = S.doc.wallTable(), list = $(&#39;#wallList&#39;);
+    // không vẽ lại khi người dùng đang gõ trong ô nhập (tránh mất con trỏ)
+    const act = document.activeElement; if (act &amp;&amp; list.contains(act) &amp;&amp; act.tagName === &#39;INPUT&#39;) { $(&#39;#wallTot&#39;).textContent = wt.totalLengthMm || wt.totalAreaM2 ? f2(wt.totalAreaM2) + &#39; m²&#39; : &#39;&#39;; return; }
+    sel.innerHTML = &#39;&#39;; for (const g of S.doc.wallGroups) { const o = document.createElement(&#39;option&#39;); o.value = g.id; o.textContent = g.name; sel.appendChild(o); }
+    sel.value = S.doc.wallGroups.some((g) =&gt; String(g.id) === keep) ? keep : String(S.doc.wallGroups[0].id);
+    $(&#39;#wallTot&#39;).textContent = wt.totalLengthMm ? f2(wt.totalLengthMm / 1000) + &#39; m · &#39; + f2(wt.totalAreaM2) + &#39; m²&#39; : &#39;&#39;;
+    list.innerHTML = &#39;&#39;;
+    for (const r of wt.groups) {
+      const row = document.createElement(&#39;div&#39;); row.className = &#39;wrow&#39; + (String(r.id) === sel.value ? &#39; on&#39; : &#39;&#39;); row.dataset.id = r.id;
+      row.innerHTML = &#39;&lt;div class=&quot;wr1&quot;&gt;&lt;input type=&quot;color&quot; class=&quot;wc&quot; title=&quot;Màu nhóm tường&quot;&gt;&lt;input type=&quot;text&quot; class=&quot;wn&quot; title=&quot;Tên nhóm tường&quot;&gt;&lt;button class=&quot;wx&quot; type=&quot;button&quot; title=&quot;Xóa nhóm tường (chỉ khi chưa có tường nào)&quot;&gt;✕&lt;/button&gt;&lt;/div&gt;&#39;
+        + &#39;&lt;div class=&quot;wr2&quot;&gt;&lt;label&gt;Dày &lt;input type=&quot;number&quot; class=&quot;wt&quot; min=&quot;1&quot; step=&quot;10&quot;&gt; mm&lt;/label&gt;&lt;label&gt;Cao &lt;input type=&quot;number&quot; class=&quot;wh&quot; min=&quot;1&quot; step=&quot;50&quot;&gt; mm&lt;/label&gt;&lt;/div&gt;&lt;div class=&quot;wr3&quot;&gt;&lt;/div&gt;&#39;;
+      row.querySelector(&#39;.wc&#39;).value = r.color; row.querySelector(&#39;.wn&#39;).value = r.name; row.querySelector(&#39;.wt&#39;).value = r.thickMm; row.querySelector(&#39;.wh&#39;).value = r.heightMm;
+      row.querySelector(&#39;.wr3&#39;).textContent = r.count ? f2(r.lengthMm / 1000) + &#39; m × &#39; + f2(r.heightMm / 1000) + &#39; m = &#39; + f2(r.areaM2) + &#39; m² · &#39; + r.count + &#39; đoạn · &#39; + f2(r.volM3) + &#39; m³&#39; : &#39;Chưa có tường nào trong nhóm này&#39;;
+      list.appendChild(row);
+    }
+    if (wt.uncalibratedPages.length) { const w = document.createElement(&#39;div&#39;); w.className = &#39;hint&#39;; w.textContent = &#39;Chưa tính trang &#39; + wt.uncalibratedPages.join(&#39;, &#39;) + &#39; (chưa chỉnh tỉ lệ).&#39;; list.appendChild(w); }
+    const ids = wallSelIds(), as = $(&#39;#wallAssign&#39;); as.hidden = !ids.length;
+    if (ids.length) { $(&#39;#wallAsInfo&#39;).textContent = ids.length + &#39; tường đang chọn →&#39;; const asel = $(&#39;#wallAsSel&#39;), k2 = asel.value; asel.innerHTML = &#39;&#39;; for (const g of S.doc.wallGroups) { const o = document.createElement(&#39;option&#39;); o.value = g.id; o.textContent = g.name; asel.appendChild(o); } if (k2) asel.value = k2; }
+  }
+  function initWalls() {
+    const list = $(&#39;#wallList&#39;), gid = (e) =&gt; +e.target.closest(&#39;.wrow&#39;).dataset.id;
+    $(&#39;#wallAdd&#39;).onclick = () =&gt; { const c = curWall(), n = S.doc.wallGroups.length; mutate(() =&gt; { const g = S.doc.addWallGroup({ name: &#39;Tường &#39; + (c.thickMm) + &#39; (&#39; + (n + 1) + &#39;)&#39;, thickMm: c.thickMm, heightMm: c.heightMm, color: [&#39;#8e5a2b&#39;, &#39;#2f7d6d&#39;, &#39;#7a4fb3&#39;, &#39;#c2603a&#39;, &#39;#3b6fb6&#39;][n % 5] }); setTimeout(() =&gt; { $(&#39;#wallSel&#39;).value = String(g.id); renderWalls(); }, 0); }); };
+    $(&#39;#wallSel&#39;).onchange = () =&gt; renderWalls();
+    list.addEventListener(&#39;click&#39;, (e) =&gt; {
+      const row = e.target.closest(&#39;.wrow&#39;); if (!row) return;
+      if (e.target.classList.contains(&#39;wx&#39;)) { if (S.doc.wallGroups.length &lt;= 1) return toast(&#39;Cần giữ ít nhất một nhóm tường&#39;, &#39;err&#39;); const id = gid(e); if (S.doc.wallItemsOf(id).length) return toast(&#39;Nhóm này còn tường, hãy gán tường sang nhóm khác trước khi xóa&#39;, &#39;err&#39;); mutate(() =&gt; S.doc.removeWallGroup(id)); return; }
+      if (!e.target.closest(&#39;input&#39;)) { $(&#39;#wallSel&#39;).value = row.dataset.id; renderWalls(); }
+    });
+    list.addEventListener(&#39;focusin&#39;, (e) =&gt; { const row = e.target.closest(&#39;.wrow&#39;); if (row &amp;&amp; $(&#39;#wallSel&#39;).value !== row.dataset.id) { $(&#39;#wallSel&#39;).value = row.dataset.id; list.querySelectorAll(&#39;.wrow&#39;).forEach((r) =&gt; r.classList.toggle(&#39;on&#39;, r === row)); } });
+    list.addEventListener(&#39;change&#39;, (e) =&gt; {
+      const t = e.target, id = gid(e), g = S.doc.wallGroup(id); if (!g) return;
+      if (t.classList.contains(&#39;wc&#39;)) mutate(() =&gt; S.doc.setWallGroup(id, { color: t.value }));
+      else if (t.classList.contains(&#39;wn&#39;)) { const v = t.value.trim(); if (!v) { t.value = g.name; return; } mutate(() =&gt; S.doc.setWallGroup(id, { name: v })); }
+      else if (t.classList.contains(&#39;wt&#39;) || t.classList.contains(&#39;wh&#39;)) { const v = parseFloat(String(t.value).replace(&#39;,&#39;, &#39;.&#39;)); if (!(v &gt; 0)) { t.value = t.classList.contains(&#39;wt&#39;) ? g.thickMm : g.heightMm; return; } mutate(() =&gt; S.doc.setWallGroup(id, t.classList.contains(&#39;wt&#39;) ? { thickMm: v } : { heightMm: v })); }
+      list.contains(document.activeElement) &amp;&amp; document.activeElement.blur(); renderWalls();
+    });
+    $(&#39;#wallAsGo&#39;).onclick = () =&gt; { const to = +$(&#39;#wallAsSel&#39;).value, g = S.doc.wallGroup(to), ids = wallSelIds(); if (!g || !ids.length) return; mutate(() =&gt; { for (const id of ids) { const it = S.doc.findItem(id); if (it) { it.wall = to; it.color = g.color; } } }); };
+  }
   function curGroup() { ensureGroup(); const n = $(&#39;#grpSel&#39;).value; return S.doc.groups.find((g) =&gt; g.name === n) || S.doc.groups[0]; }
 
   /* ---------- mở / lưu ---------- */
@@ -3567,6 +3657,9 @@ a.btn{text-decoration:none;color:var(--text)}
     const rows = [[&#39;Loại&#39;, &#39;Tên&#39;, &#39;Chiều dài (mm)&#39;, &#39;Diện tích (m²)&#39;, &#39;Số lượng&#39;]];
     const gs = S.doc.groupSummary();
     for (const [n, t] of Object.entries(gs.groups)) rows.push([&#39;Nhóm đo&#39;, n, num(t.lengthMm, 0), num(t.areaM2, 2), String(t.count)]);
+    const wt = S.doc.wallTable();
+    for (const r of wt.groups) rows.push([&#39;Tường (dày &#39; + r.thickMm + &#39; mm, cao &#39; + r.heightMm + &#39; mm)&#39;, r.name, num(r.lengthMm, 0), num(r.areaM2, 2), String(r.count)]);
+    if (wt.groups.length) rows.push([&#39;Tổng tường&#39;, &#39;&#39;, num(wt.totalLengthMm, 0), num(wt.totalAreaM2, 2), &#39;&#39;]);
     const zt = S.doc.zoneTable();
     for (const r of zt.rows) rows.push([&#39;Zone&#39;, r.name, &#39;&#39;, num(r.areaM2, 2), &#39;&#39;]);
     if (zt.rows.length) rows.push([&#39;Tổng Zone&#39;, &#39;&#39;, &#39;&#39;, num(zt.total, 2), &#39;&#39;]);
@@ -3672,6 +3765,12 @@ a.btn{text-decoration:none;color:var(--text)}
     if (!preview) { const a = sc(gm.p1), b = sc(gm.p2); el(&#39;path&#39;, { d: `M${a[0]} ${a[1]}L${b[0]} ${b[1]}`, &#39;stroke-width&#39;: 12, class: &#39;hit&#39; }, g); gm.ext.forEach((e) =&gt; { const x = sc(e[0]), y = sc(e[1]); el(&#39;path&#39;, { d: `M${x[0]} ${x[1]}L${y[0]} ${y[1]}`, &#39;stroke-width&#39;: 10, class: &#39;hit&#39; }, g); }); }
     if (cal &amp;&amp; it.showLabels !== false) label(g, Lab.formatLengthMm(Cal.toMm(cal, gm.len)), gm.text, gm.angleDeg, 10 * S.zoom, col, true);
   }
+  // tường: nét dày đúng độ dày thật của nhóm (bán trong suốt) + đường tim; ghi chiều dài từng đoạn
+  function drawWall(g, it, cal) {
+    const wg = S.doc.wallGroup(it.wall), col = (wg &amp;&amp; wg.color) || it.color || &#39;#8e5a2b&#39;;
+    if (wg &amp;&amp; cal) el(&#39;path&#39;, { d: pathD(it.path), stroke: col, &#39;stroke-width&#39;: Math.max(3, wg.thickMm / cal.mmPerUnit * S.vp.scale), fill: &#39;none&#39;, opacity: 0.32, &#39;stroke-linejoin&#39;: &#39;miter&#39;, &#39;stroke-linecap&#39;: &#39;butt&#39;, style: &#39;pointer-events:none&#39; }, g);
+    drawPathItem(g, it.path, col, false, cal, it.showLabels, false, 1.6);
+  }
   function drawPathItem(g, P, color, fill, cal, showLabels, area, lw) {
     el(&#39;path&#39;, { d: pathD(P), stroke: color, &#39;stroke-width&#39;: lw || 2, fill: fill ? color : &#39;none&#39;, &#39;fill-opacity&#39;: fill ? 0.15 : 0, &#39;stroke-linejoin&#39;: &#39;round&#39;, &#39;stroke-linecap&#39;: &#39;round&#39; }, g);
     el(&#39;path&#39;, { d: pathD(P), &#39;stroke-width&#39;: 12, class: area ? &#39;hit hitf&#39; : &#39;hit&#39; }, g);
@@ -3772,6 +3871,7 @@ a.btn{text-decoration:none;color:var(--text)}
           if (on) el(&#39;circle&#39;, { cx: s[0], cy: s[1], r: hr + 2, fill: &#39;none&#39;, stroke: &#39;#1f6fff&#39;, &#39;stroke-width&#39;: 1.6, &#39;stroke-dasharray&#39;: &#39;3 2&#39;, class: &#39;selbox&#39;, style: &#39;pointer-events:none&#39; }, g);
         }
         else if (it.kind === &#39;dim&#39;) drawDim(g, it, cal);
+        else if (it.kind === &#39;wall&#39;) drawWall(g, it, cal);
         else drawPathItem(g, it.path, it.color, it.kind === &#39;area&#39;, cal, it.showLabels, it.kind === &#39;area&#39;);
       } else drawMarkup(g, it);
     }
@@ -4032,7 +4132,8 @@ a.btn{text-decoration:none;color:var(--text)}
   function commitPath(tool, P) {
     const g = curGroup();
     mutate(() =&gt; {
-      if (tool === &#39;length&#39;) S.doc.addItem(S.page, { type: &#39;measure&#39;, kind: &#39;length&#39;, group: g.name, color: g.color, path: P });
+      if (tool === &#39;wall&#39;) { const wg = curWall(); S.doc.addItem(S.page, { type: &#39;measure&#39;, kind: &#39;wall&#39;, wall: wg.id, color: wg.color, path: P }); }
+      else if (tool === &#39;length&#39;) S.doc.addItem(S.page, { type: &#39;measure&#39;, kind: &#39;length&#39;, group: g.name, color: g.color, path: P });
       else if (tool === &#39;area&#39;) S.doc.addItem(S.page, { type: &#39;measure&#39;, kind: &#39;area&#39;, group: g.name, color: g.color, path: P });
       else if (tool === &#39;zone&#39;) { const z = S.doc.addZone(S.page, P); S.sel = { kind: &#39;zone&#39;, id: z.id }; }
       else if (tool === &#39;hole&#39;) {
@@ -4076,7 +4177,7 @@ a.btn{text-decoration:none;color:var(--text)}
       [&#39;Đoạn thẳng&#39;, () =&gt; { S.edge = &#39;seg&#39;; if (S.draft) S.draft.mid = null; updateStatus(); drawOverlay(); }],
       [&#39;Cung 3 điểm — bấm điểm giữa rồi điểm cuối&#39;, () =&gt; { S.edge = &#39;arc&#39;; if (S.draft) S.draft.mid = null; updateStatus(); drawOverlay(); }],
       [&#39;Cung tiếp tuyến — bo mượt từ cạnh trước&#39;, () =&gt; { S.edge = &#39;tan&#39;; if (S.draft) S.draft.mid = null; updateStatus(); drawOverlay(); }],
-      [&#39;Khép kín vùng&#39;, () =&gt; finishDraft(S.draft &amp;&amp; S.draft.tool !== &#39;length&#39;)],
+      [&#39;Khép kín vùng&#39;, () =&gt; finishDraft(S.draft &amp;&amp; !isLn(S.draft.tool))],
     ], S.lastClient.x + 12, S.lastClient.y + 12);
   }
   function hideMenu() { const m = $(&#39;#shapeMenu&#39;); if (m) m.remove(); }
@@ -4226,10 +4327,10 @@ a.btn{text-decoration:none;color:var(--text)}
     if (t === &#39;ptable&#39;) { mutate(() =&gt; { S.doc.ptable[S.page] = { page: S.page, x: p[0], y: p[1] }; }); toast(&#39;Đã đặt bảng thống kê điểm ở trang &#39; + S.page + &#39; (chỉ tính trang này)&#39;, &#39;ok&#39;); setTool(&#39;select&#39;); return; }
     if (t === &#39;table&#39;) { mutate(() =&gt; { S.doc.table[S.page] = { page: S.page, x: p[0], y: p[1] }; }); toast(&#39;Đã đặt bảng thống kê Zone ở trang &#39; + S.page + &#39; (chỉ tính trang này)&#39;, &#39;ok&#39;); setTool(&#39;select&#39;); return; }
     if ((t === &#39;zone&#39; || t === &#39;hole&#39;) &amp;&amp; !S.draft &amp;&amp; S.zmode !== &#39;zig&#39;) return zonePress(e, p, t);
-    if (t === &#39;length&#39; || t === &#39;area&#39; || t === &#39;zone&#39; || t === &#39;hole&#39;) {
+    if (isLn(t) || t === &#39;area&#39; || t === &#39;zone&#39; || t === &#39;hole&#39;) {
       if (!S.draft) S.draft = newDraft(t);
       const d = S.draft;
-      if (t !== &#39;length&#39; &amp;&amp; d.first) {
+      if (!isLn(t) &amp;&amp; d.first) {
         const fs = toScr(d.first), cs = toScr(p), nearFirst = Math.hypot(fs[0] - cs[0], fs[1] - cs[1]) &lt; 10;
         if (nearFirst &amp;&amp; d.mid) { d.segs.push(safeArc(d.last, d.mid, d.first)); d.mid = null; return finishDraft(true); }
         if (nearFirst &amp;&amp; S.edge === &#39;tan&#39; &amp;&amp; d.segs.length &gt;= 1) { const ta = Shp.tangentArc(d.last, Shp.endTangent(d.segs[d.segs.length - 1]), d.first); if (ta) d.segs.push(ta); return finishDraft(true); }
@@ -4308,7 +4409,7 @@ a.btn{text-decoration:none;color:var(--text)}
     if (S.mark) return markUp(e);
   }
   function onDbl(e) {
-    if (S.draft &amp;&amp; S.tool === &#39;length&#39;) { // nhấp đúp tạo thêm một điểm trùng: bỏ đoạn rỗng
+    if (S.draft &amp;&amp; isLn(S.tool)) { // nhấp đúp tạo thêm một điểm trùng: bỏ đoạn rỗng
       const d = S.draft; const l = d.segs[d.segs.length - 1]; if (l &amp;&amp; l.type === &#39;seg&#39; &amp;&amp; same(l.a, l.b)) d.segs.pop();
       return finishDraft(false);
     }
@@ -4437,7 +4538,7 @@ a.btn{text-decoration:none;color:var(--text)}
   }
   const penBtn = (title, fn) =&gt; { const b = document.createElement(&#39;button&#39;); b.type = &#39;button&#39;; b.className = &#39;pen&#39;; b.textContent = &#39;✎&#39;; b.title = title; b.onclick = (e) =&gt; { e.stopPropagation(); fn(); }; return b; };
   function updatePanels() {
-    ensureGroup();
+    ensureGroup(); renderWalls();
     const sel = $(&#39;#grpSel&#39;), cur = sel.value; sel.innerHTML = &#39;&#39;;
     for (const g of S.doc.groups) { const o = document.createElement(&#39;option&#39;); o.value = g.name; o.textContent = g.name; sel.appendChild(o); }
     sel.value = S.doc.groups.some((g) =&gt; g.name === cur) ? cur : S.doc.groups[0].name; $(&#39;#grpColor&#39;).value = curGroup().color;
@@ -4529,6 +4630,7 @@ a.btn{text-decoration:none;color:var(--text)}
   const ICONS = {
     select: &#39;&lt;path d=&quot;M5 3v16l4.5-4.5L13 21l2.5-1.2-3.5-6.5h6.5z&quot;/&gt;&#39;,
     calib: &#39;&lt;path d=&quot;M3 17L17 3l4 4L7 21z&quot;/&gt;&lt;path d=&quot;M7 13l2 2M10 10l2 2M13 7l2 2&quot;/&gt;&#39;,
+    wall: &#39;&lt;path d=&quot;M3 20V8l9-4 9 4v12&quot;/&gt;&lt;path d=&quot;M3 12h18M3 16h18M9 8v4M15 12v4M9 16v4&quot;/&gt;&#39;,
     length: &#39;&lt;path d=&quot;M3 18l5-8 5 6 8-11&quot;/&gt;&lt;circle cx=&quot;3&quot; cy=&quot;18&quot; r=&quot;1.5&quot;/&gt;&lt;circle cx=&quot;21&quot; cy=&quot;5&quot; r=&quot;1.5&quot;/&gt;&#39;,
     zone: &#39;&lt;path d=&quot;M4 8l8-4 8 5-2 10-10 1z&quot; fill=&quot;currentColor&quot; fill-opacity=&quot;.22&quot;/&gt;&#39;,
     hole: &#39;&lt;path d=&quot;M3 4h18v16H3z&quot; fill=&quot;currentColor&quot; fill-opacity=&quot;.22&quot;/&gt;&lt;path d=&quot;M9 9h6v6H9z&quot; fill=&quot;#171c26&quot; stroke-dasharray=&quot;2 2&quot;/&gt;&#39;,
@@ -4603,7 +4705,7 @@ a.btn{text-decoration:none;color:var(--text)}
   }
   function init() {
     if (window.pdfjsLib &amp;&amp; !pdfjsLib.GlobalWorkerOptions.workerSrc) pdfjsLib.GlobalWorkerOptions.workerSrc = &#39;vendor/pdf.worker.min.js&#39;;
-    buildTools(); setTool(&#39;select&#39;); initCollapse();
+    buildTools(); setTool(&#39;select&#39;); initCollapse(); initWalls();
     const ov = $(&#39;#ov&#39;);
     ov.addEventListener(&#39;pointerdown&#39;, (e) =&gt; { if (S.pe) { e.stopImmediatePropagation(); e.preventDefault(); if (e.button === 0) peApply(e); } }, true); ov.addEventListener(&#39;pointermove&#39;, (e) =&gt; { if (S.pe) peHover(e); }); ov.addEventListener(&#39;pointerdown&#39;, onDown); ov.addEventListener(&#39;pointermove&#39;, onMove); ov.addEventListener(&#39;pointerup&#39;, onUp); ov.addEventListener(&#39;contextmenu&#39;, onCtx);
     $(&#39;#btnClose&#39;).onclick = () =&gt; closeFile(false); $(&#39;#btnOpen&#39;).onclick = () =&gt; $(&#39;#fileIn&#39;).click(); $(&#39;#fileIn&#39;).onchange = (e) =&gt; { openFile(e.target.files[0]); e.target.value = &#39;&#39;; };
@@ -4652,9 +4754,9 @@ a.btn{text-decoration:none;color:var(--text)}
       if (k === &#39;Control&#39; &amp;&amp; !e.repeat) { if (S.tool === &#39;calib&#39;) { S.calFree = !S.calFree; toast(S.calFree ? &#39;Tỉ lệ: đo tự do mọi góc (Ctrl để về 0°/90°)&#39; : &#39;Tỉ lệ: khoá 0°/90° (Ctrl để đo tự do)&#39;, &#39;&#39;); drawOverlay(); return; } if (S.draft) openEdgeMenu(); return; }
       if (e.ctrlKey &amp;&amp; (k === &#39;z&#39; || k === &#39;Z&#39;)) { e.preventDefault(); return undo(); }
       if (e.ctrlKey &amp;&amp; (k === &#39;s&#39; || k === &#39;S&#39;)) { e.preventDefault(); return savePdf(); }
-      if (k === &#39;Escape&#39; &amp;&amp; S.draft &amp;&amp; S.draft.tool === &#39;length&#39;) { const d = S.draft, l = d.segs[d.segs.length - 1]; if (l &amp;&amp; l.type === &#39;seg&#39; &amp;&amp; same(l.a, l.b)) d.segs.pop(); if (d.segs.length) finishDraft(false); else { S.draft = null; drawOverlay(); } return; }
+      if (k === &#39;Escape&#39; &amp;&amp; S.draft &amp;&amp; isLn(S.draft.tool)) { const d = S.draft, l = d.segs[d.segs.length - 1]; if (l &amp;&amp; l.type === &#39;seg&#39; &amp;&amp; same(l.a, l.b)) d.segs.pop(); if (d.segs.length) finishDraft(false); else { S.draft = null; drawOverlay(); } return; }
       if (k === &#39;Escape&#39;) { S.sel = null; S.msel = []; S.zsel = []; S.box = null; setTool(&#39;select&#39;); refresh(); return; }
-      if (k === &#39;Enter&#39; &amp;&amp; S.draft) return finishDraft(S.draft.tool !== &#39;length&#39;);
+      if (k === &#39;Enter&#39; &amp;&amp; S.draft) return finishDraft(!isLn(S.draft.tool));
       if (k === &#39;Backspace&#39; &amp;&amp; S.draft) { e.preventDefault(); const d = S.draft; if (d.mid) d.mid = null; else if (d.segs.length) { const s = d.segs.pop(); d.last = s.a; } else S.draft = null; return drawOverlay(); }
       if (k === &#39;Delete&#39; &amp;&amp; curSet().length &gt; 1) { const L = curSet(); mutate(() =&gt; { for (const x of L) { if (x.kind === &#39;zone&#39;) S.doc.removeZone(x.id); else S.doc.removeItem(x.id); } S.msel = []; S.zsel = []; S.sel = null; }); return; }
       if ((k === &#39;Delete&#39;) &amp;&amp; S.sel) { const s = S.sel; mutate(() =&gt; { if (s.kind === &#39;ltable&#39;) delete S.doc.ltable[S.page]; else if (s.kind === &#39;ptable&#39;) delete S.doc.ptable[S.page]; else if (s.kind === &#39;table&#39;) delete S.doc.table[S.page]; else if (s.kind === &#39;zone&#39;) S.doc.removeZone(s.id); else S.doc.removeItem(s.id); S.sel = null; }); return; }

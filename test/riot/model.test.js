@@ -162,3 +162,19 @@ test('zone hình tròn không có điểm đánh số', () => {
   const d = new M.RiotDoc(); const z = d.addZone(1, S.circlePath([0, 0], 2));
   assert.equal(d.zonePoints(z).points.length, 0);
 });
+
+test('wallTable: dài × cao theo nhóm tường', () => {
+  const { RiotDoc } = require('../../src/riot/model');
+  const d = new RiotDoc(); d.cals[1] = { mmPerUnit: 1 };
+  const g = d.addWallGroup({ name: 'T220', thickMm: 220, heightMm: 3000 });
+  d.addItem(1, { type: 'measure', kind: 'wall', wall: g.id, path: { segments: [{ type: 'line', a: [0, 0], b: [4000, 0] }] } });
+  const t = d.wallTable();
+  const assert = require('assert');
+  assert.ok(Math.abs(t.groups[0].lengthMm - 4000) < 1e-6);
+  assert.ok(Math.abs(t.groups[0].areaM2 - 12) < 1e-6);
+  d.setWallGroup(g.id, { heightMm: 2000 });
+  assert.ok(Math.abs(d.wallTable().totalAreaM2 - 8) < 1e-6);
+  assert.strictEqual(d.removeWallGroup(g.id), false);
+  const back = RiotDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON())));
+  assert.strictEqual(back.wallGroups.length, 1);
+});

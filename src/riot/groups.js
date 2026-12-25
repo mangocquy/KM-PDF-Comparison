@@ -11,7 +11,7 @@
       if (it.kind === 'length') row.lengthMm += Cal.toMm(cal, Shp.pathLength(it.path));
       else if (it.kind === 'area') row.areaM2 += Cal.toM2(cal, Shp.pathArea(it.path));
       else if (it.kind === 'count') row.count += it.count;
-      else if (it.kind === 'dim') continue; // thước kích thước chỉ là ghi chú, không tính khối lượng
+      else if (it.kind === 'dim' || it.kind === 'wall') continue; // thước kích thước chỉ là ghi chú, không tính khối lượng
       else throw new Error('loại đo không hợp lệ: ' + it.kind);
     }
     return acc;

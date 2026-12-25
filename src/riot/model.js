@@ -6,7 +6,7 @@
   const VERSION = 1;
 
   class RiotDoc {
-    constructor() { this.nextId = 1; this.cals = {}; this._items = {}; this.zones = new Zn.ZoneRegistry(); this.table = {}; this.ptable = {}; this.ltable = {}; this.tblOpt = { area: true, points: true, total: true }; this.lineSeq = 0; this.groups = []; }
+    constructor() { this.nextId = 1; this.cals = {}; this._items = {}; this.zones = new Zn.ZoneRegistry(); this.table = {}; this.ptable = {}; this.ltable = {}; this.tblOpt = { area: true, points: true, total: true }; this.wallGroups = []; this.wallSeq = 0; this.lineSeq = 0; this.groups = []; }
 
     getCal(page) { return this.cals[page] || null; }
     setCal(page, cal) { this.cals[page] = { mmPerUnit: cal.mmPerUnit }; }
@@ -79,6 +79,30 @@
       it.name = nw; return null;
     }
     // bảng thống kê đường line: mỗi đường một dòng (chiều dài mm theo tỉ lệ của trang), tổng cuối bảng
+    /* ---- tường: nhóm tường có độ dày + chiều cao; diện tích tường = tổng chiều dài × chiều cao ---- */
+    addWallGroup(o) {
+      const g = Object.assign({ name: 'Tường ' + (this.wallSeq + 1), color: '#8e5a2b', thickMm: 220, heightMm: 3000 }, o || {}); g.id = ++this.wallSeq;
+      this.wallGroups.push(g); return g;
+    }
+    wallGroup(id) { return this.wallGroups.find((g) => g.id === id) || null; }
+    removeWallGroup(id) { if (this.wallItemsOf(id).length) return false; this.wallGroups = this.wallGroups.filter((g) => g.id !== id); return true; }
+    wallItemsOf(id) { const out = []; for (const p of Object.keys(this._items)) for (const it of this._items[p]) if (it.type === 'measure' && it.kind === 'wall' && it.wall === id) out.push(it); return out; }
+    setWallGroup(id, patch) {
+      const g = this.wallGroup(id); if (!g) return; Object.assign(g, patch);
+      if (patch.color) for (const it of this.wallItemsOf(id)) it.color = patch.color;
+    }
+    wallTable(pg) {
+      const uncal = new Set(), groups = this.wallGroups.map((g) => ({ ...g, lengthMm: 0, areaM2: 0, volM3: 0, count: 0 }));
+      for (const page of this._pg(pg)) for (const it of this._items[page]) {
+        if (it.type !== 'measure' || it.kind !== 'wall') continue;
+        const cal = this.getCal(page), r = groups.find((x) => x.id === it.wall); if (!r) continue;
+        if (!cal) { uncal.add(page); continue; }
+        const mm = Cal.toMm(cal, Shp.pathLength(it.path)); r.lengthMm += mm; r.count++;
+      }
+      for (const r of groups) { r.areaM2 = (r.lengthMm / 1000) * (r.heightMm / 1000); r.volM3 = r.areaM2 * (r.thickMm / 1000); }
+      return { groups, totalLengthMm: groups.reduce((a, r) => a + r.lengthMm, 0), totalAreaM2: groups.reduce((a, r) => a + r.areaM2, 0), totalVolM3: groups.reduce((a, r) => a + r.volM3, 0), uncalibratedPages: Array.from(uncal).sort((a, b) => a - b) };
+    }
+
     lineTable(pg) {
       const rows = [], uncalibratedLines = [];
       for (const page of this._pg(pg)) for (const it of this._items[page]) {
@@ -138,11 +162,11 @@
       return { groups, uncalibratedPages: Array.from(uncal).sort((a, b) => a - b) };
     }
 
-    toJSON() { return { version: VERSION, nextId: this.nextId, cals: this.cals, items: this._items, zones: this.zones.toJSON(), table: this.table, ptable: this.ptable, ltable: this.ltable, tblOpt: this.tblOpt, lineSeq: this.lineSeq, groups: this.groups }; }
+    toJSON() { return { version: VERSION, nextId: this.nextId, cals: this.cals, items: this._items, zones: this.zones.toJSON(), table: this.table, ptable: this.ptable, ltable: this.ltable, tblOpt: this.tblOpt, wallGroups: this.wallGroups, wallSeq: this.wallSeq, lineSeq: this.lineSeq, groups: this.groups }; }
     static fromJSON(data) {
       const d = new RiotDoc();
       if (!data || data.version !== VERSION) return d;
-      d.nextId = data.nextId || 1; d.cals = data.cals || {}; d._items = data.items || {}; d.zones = Zn.ZoneRegistry.fromJSON(data.zones); d.table = normTbl(data.table); d.ptable = normTbl(data.ptable); d.ltable = normTbl(data.ltable); d.tblOpt = Object.assign({ area: true, points: true, total: true }, data.tblOpt || {}); d.lineSeq = data.lineSeq || 0; d.groups = Array.isArray(data.groups) ? data.groups : [];
+      d.nextId = data.nextId || 1; d.cals = data.cals || {}; d._items = data.items || {}; d.zones = Zn.ZoneRegistry.fromJSON(data.zones); d.table = normTbl(data.table); d.ptable = normTbl(data.ptable); d.ltable = normTbl(data.ltable); d.tblOpt = Object.assign({ area: true, points: true, total: true }, data.tblOpt || {}); d.wallGroups = data.wallGroups || []; d.wallSeq = data.wallSeq || 0; d.lineSeq = data.lineSeq || 0; d.groups = Array.isArray(data.groups) ? data.groups : [];
       return d;
     }
   }

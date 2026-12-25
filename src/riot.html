@@ -54,6 +54,11 @@
       <section><h4>Nhóm đo</h4>
         <div class="row"><select id="grpSel"></select><input type="color" id="grpColor" value="#185fa5"><button class="btn sm" id="grpAdd">+ Nhóm</button></div>
         <div id="grpList" class="list"></div></section>
+      <section id="wallSec"><h4>Tường <span id="wallTot" class="pill"></span></h4>
+        <div class="row"><select id="wallSel"></select><button class="btn sm" id="wallAdd" title="Thêm nhóm tường mới">+ Nhóm tường</button></div>
+        <div id="wallList" class="list wl"></div>
+        <div class="row" id="wallAssign" hidden><span class="hint" id="wallAsInfo"></span><select id="wallAsSel"></select><button class="btn sm" id="wallAsGo">Gán nhóm</button></div>
+        <p class="hint">Công cụ Tường (W): vẽ như đường line. Mỗi nhóm tường có độ dày và chiều cao; diện tích tường = tổng chiều dài × chiều cao. Đổi độ dày/chiều cao ở nhóm thì số liệu tự cập nhật.</p></section>
       <section id="ptSel" hidden><h4>Điểm / đường đã chọn <span id="ptSelInfo" class="pill"></span></h4>
         <div class="row"><span class="hint">Màu</span><input type="color" id="ptColor" value="#185fa5"><select id="ptGroup"></select></div>
         <div class="row"><input type="text" id="ptName" placeholder="Đặt tên cho các đối tượng đã chọn, VD: Ổ cắm"><button class="btn sm" id="ptNameGo">Đặt tên</button></div>
