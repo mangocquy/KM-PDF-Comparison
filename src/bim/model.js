@@ -10,7 +10,7 @@
   const LOC = { center: 'Đường tim tường', ext: 'Mặt hoàn thiện: phía ngoài', int: 'Mặt hoàn thiện: phía trong' };
   const WALL_DEF = () => ({ base: 1, baseOff: 0, top: 'unc', topOff: 0, h: null, loc: 'center', room: true, struct: false, comments: '', mark: '', phase: 'new', phaseDem: 'none' });
   class BimDoc {
-    constructor() { this.groups = []; this.walls = []; this.nextId = 1; this.groupSeq = 0; this.name = 'Dự án BIM'; this.levels = [{ id: 1, name: 'Tầng 1', elev: 0 }]; this.grids = []; this.gridSeq = 0; this.dims = []; this.dimSeq = 0; this.viewRanges = {}; this.viewProps = {}; this.openings = []; this.floors = []; this.columns = []; this.sections = []; this.sheets = []; this.types = defaultTypes(); this.stairs = []; this.railings = []; this.rooms = []; this.areas = []; this.seps = []; this.schedules = []; this.notes = []; this.comps = []; this.mlines = []; this.refs = []; this.texts3d = []; this.shafts = []; this.unders = []; this.mgroups = []; this.joins = []; this.curtains = []; this.eseq = { open: 0, floor: 0, col: 0, sec: 0, sheet: 0, stair: 0, rail: 0, room: 0, area: 0, sep: 0, sched: 0, note: 0, comp: 0, mline: 0, ref: 0, t3d: 0, shaft: 0, curt: 0, und: 0, mgrp: 0 }; this.addGroup(); }
+    constructor() { this.groups = []; this.walls = []; this.nextId = 1; this.groupSeq = 0; this.name = 'Dự án BIM'; this.levels = [{ id: 1, name: 'Tầng 1', elev: 0 }]; this.grids = []; this.gridSeq = 0; this.dims = []; this.dimSeq = 0; this.viewRanges = {}; this.viewProps = {}; this.openings = []; this.floors = []; this.columns = []; this.sections = []; this.sheets = []; this.types = defaultTypes(); this.stairs = []; this.railings = []; this.rooms = []; this.areas = []; this.seps = []; this.schedules = []; this.notes = []; this.comps = []; this.mlines = []; this.refs = []; this.texts3d = []; this.shafts = []; this.unders = []; this.mgroups = []; this.joins = []; this.joinOff = []; this.curtains = []; this.eseq = { open: 0, floor: 0, col: 0, sec: 0, sheet: 0, stair: 0, rail: 0, room: 0, area: 0, sep: 0, sched: 0, note: 0, comp: 0, mline: 0, ref: 0, t3d: 0, shaft: 0, curt: 0, und: 0, mgrp: 0 }; this.addGroup(); }
     level(id) { return this.levels.find((l) => l.id === id) || this.levels[0]; }
     /* cao độ chân/đỉnh thực của tường (mm): chân = mức + lệch chân; đỉnh = chiều cao tự do hoặc mức đỉnh + lệch đỉnh */
     wallZ(w) {
@@ -195,7 +195,7 @@
       }
       for (const o of out) o.poly = this.wallPolygon(w, o.ua, o.ub); return out;
     }
-    toJSON() { return { types: this.types, openings: this.openings, floors: this.floors, stairs: this.stairs, railings: this.railings, rooms: this.rooms, areas: this.areas, seps: this.seps, schedules: this.schedules, notes: this.notes, comps: this.comps, mlines: this.mlines, refs: this.refs, texts3d: this.texts3d, shafts: this.shafts, unders: this.unders, mgroups: this.mgroups, joins: this.joins, curtains: this.curtains, columns: this.columns, sections: this.sections, sheets: this.sheets, eseq: this.eseq, viewProps: this.viewProps, viewRanges: this.viewRanges, dims: this.dims, dimSeq: this.dimSeq, grids: this.grids, gridSeq: this.gridSeq, version: VERSION, name: this.name, nextId: this.nextId, groupSeq: this.groupSeq, groups: this.groups, walls: this.walls, levels: this.levels }; }
+    toJSON() { return { types: this.types, openings: this.openings, floors: this.floors, stairs: this.stairs, railings: this.railings, rooms: this.rooms, areas: this.areas, seps: this.seps, schedules: this.schedules, notes: this.notes, comps: this.comps, mlines: this.mlines, refs: this.refs, texts3d: this.texts3d, shafts: this.shafts, unders: this.unders, mgroups: this.mgroups, joins: this.joins, joinOff: this.joinOff, curtains: this.curtains, columns: this.columns, sections: this.sections, sheets: this.sheets, eseq: this.eseq, viewProps: this.viewProps, viewRanges: this.viewRanges, dims: this.dims, dimSeq: this.dimSeq, grids: this.grids, gridSeq: this.gridSeq, version: VERSION, name: this.name, nextId: this.nextId, groupSeq: this.groupSeq, groups: this.groups, walls: this.walls, levels: this.levels }; }
     static fromJSON(data) {
       const d = new BimDoc(); if (!data) return d;
       d.groups = (data.groups && data.groups.length ? data.groups : d.groups).map((g) => Object.assign({}, g)); if (data.levels && data.levels.length) d.levels = data.levels.map((l) => Object.assign({}, l)); d.walls = (data.walls || []).map((w) => Object.assign(WALL_DEF(), w, { a: w.a.slice(), b: w.b.slice() }));
@@ -204,7 +204,7 @@
       d.viewRanges = JSON.parse(JSON.stringify(data.viewRanges || {})); d.viewProps = JSON.parse(JSON.stringify(data.viewProps || {}));
       d.dims = (data.dims || []).map((x) => JSON.parse(JSON.stringify(x))); d.dimSeq = data.dimSeq || d.dims.reduce((m, x) => Math.max(m, x.id), 0);
       if (data.types) { const dt = defaultTypes(); for (const c of Object.keys(dt)) d.types[c] = (data.types[c] && data.types[c].length ? data.types[c] : dt[c]).map((t) => ({ id: t.id, name: t.name, p: Object.assign({}, t.p) })); }
-      d.stairs = JSON.parse(JSON.stringify(data.stairs || [])); d.railings = JSON.parse(JSON.stringify(data.railings || [])); for (const k of ['rooms', 'areas', 'seps', 'schedules', 'notes', 'comps', 'mlines', 'refs', 'texts3d', 'shafts', 'curtains', 'unders', 'mgroups', 'joins']) d[k] = JSON.parse(JSON.stringify(data[k] || [])); for (const u of d.unders) if (u.kind === 'cad') d.fitUnder(u); for (const k of ['openings', 'floors', 'columns', 'sections', 'sheets']) d[k] = JSON.parse(JSON.stringify(data[k] || [])); d.eseq = Object.assign({ open: 0, floor: 0, col: 0, sec: 0, sheet: 0, stair: 0, rail: 0, room: 0, area: 0, sep: 0, sched: 0, note: 0, comp: 0, mline: 0, ref: 0, t3d: 0, shaft: 0, curt: 0 }, data.eseq);
+      d.stairs = JSON.parse(JSON.stringify(data.stairs || [])); d.railings = JSON.parse(JSON.stringify(data.railings || [])); for (const k of ['rooms', 'areas', 'seps', 'schedules', 'notes', 'comps', 'mlines', 'refs', 'texts3d', 'shafts', 'curtains', 'unders', 'mgroups', 'joins', 'joinOff']) d[k] = JSON.parse(JSON.stringify(data[k] || [])); for (const u of d.unders) if (u.kind === 'cad') d.fitUnder(u); for (const k of ['openings', 'floors', 'columns', 'sections', 'sheets']) d[k] = JSON.parse(JSON.stringify(data[k] || [])); d.eseq = Object.assign({ open: 0, floor: 0, col: 0, sec: 0, sheet: 0, stair: 0, rail: 0, room: 0, area: 0, sep: 0, sched: 0, note: 0, comp: 0, mline: 0, ref: 0, t3d: 0, shaft: 0, curt: 0 }, data.eseq);
       for (const w of d.walls) { if (!d.group(w.grp)) w.grp = d.groups[0].id; if (!d.levels.some((l) => l.id === w.base)) w.base = d.levels[0].id; }
       return d;
     }
@@ -449,7 +449,7 @@
     railPoly(r) { const dx = r.b[0] - r.a[0], dy = r.b[1] - r.a[1], L = Math.hypot(dx, dy) || 1, n = [-dy / L * r.t / 2, dx / L * r.t / 2]; return [[r.a[0] + n[0], r.a[1] + n[1]], [r.b[0] + n[0], r.b[1] + n[1]], [r.b[0] - n[0], r.b[1] - n[1]], [r.a[0] - n[0], r.a[1] - n[1]]]; },
     /* lan can quanh mép sàn (theo cao độ mặt sàn) */
     railsAroundFloor(f, props) { const out = [], z = this.floorZ(f); for (let i = 0; i < f.pts.length; i++) { const r = this.addRailing(f.pts[i], f.pts[(i + 1) % f.pts.length], Object.assign({ base: f.base, baseOff: (f.off || 0) }, props || {})); if (r) out.push(r); } return out; },
-    syncFloors() { this.syncRooms(); for (const f of this.floors) if (f.bound && f.bound.length) { const lp = this.loopFromWalls(f.bound); if (lp) f.pts = lp; } },
+    syncFloors() { this.syncWallJoins(); this.syncRooms(); for (const f of this.floors) if (f.bound && f.bound.length) { const lp = this.loopFromWalls(f.bound); if (lp) f.pts = lp; } },
     demolished(e) { return !!e.phaseDem && e.phaseDem !== 'none'; },
     /* xoay quanh tâm / đối xứng qua trục dọc đi qua tâm — cho sàn, cột, cửa, mặt cắt */
     rotateElem(kind, e, deg) {
@@ -786,9 +786,21 @@
       if (ka === kb || !this.canJoinKey(ka) || !this.canJoinKey(kb) || this.joinOf(ka, kb)) return null;
       const A = this.keyVolumes(ka), B = this.keyVolumes(kb); let ok = false;
       for (const p of A) for (const q of B) if (Math.min(p.z1, q.z1) - Math.max(p.z0, q.z0) > -1 && polysOverlap(p.poly, q.poly)) ok = true;
-      if (!ok) return null; const j = { a: ka, b: kb }; this.joins.push(j); return j;
+      if (!ok) return null; const j = { a: ka, b: kb }; this.joins.push(j); this.joinOff = this.joinOff.filter((q) => q !== this._jk(ka, kb)); return j;
     },
-    removeJoin(ka, kb) { const n = this.joins.length; this.joins = this.joins.filter((j) => !((j.a === ka && j.b === kb) || (j.a === kb && j.b === ka))); return n !== this.joins.length; },
+    _jk(ka, kb) { return ka < kb ? ka + '|' + kb : kb + '|' + ka; },
+    removeJoin(ka, kb) { if (ka[0] === 'w' && kb[0] === 'w' && this.joinOf(ka, kb)) { const k = this._jk(ka, kb); if (!this.joinOff.includes(k)) this.joinOff.push(k); } const n = this.joins.length; this.joins = this.joins.filter((j) => !((j.a === ka && j.b === kb) || (j.a === kb && j.b === ka))); return n !== this.joins.length; },
+    /* tự động nối các tường giao nhau / chồng nhau (như Revit): phần giao chỉ tính là một khối */
+    syncWallJoins() {
+      const ws = this.walls, bb = new Map(), box = (w) => { let b = bb.get(w.id); if (!b) { const t = this.group(w.grp).thickMm / 2 + 300; b = [Math.min(w.a[0], w.b[0]) - t, Math.min(w.a[1], w.b[1]) - t, Math.max(w.a[0], w.b[0]) + t, Math.max(w.a[1], w.b[1]) + t]; bb.set(w.id, b); } return b; };
+      const overlap = (ka, kb) => { const A = this.keyVolumes(ka), B = this.keyVolumes(kb); for (const p of A) for (const q of B) if (Math.min(p.z1, q.z1) - Math.max(p.z0, q.z0) > -1 && polysOverlap(p.poly, q.poly)) return true; return false; };
+      const alive = new Set(ws.map((w) => 'w' + w.id)); this.joins = this.joins.filter((j) => (j.a[0] !== 'w' || alive.has(j.a)) && (j.b[0] !== 'w' || alive.has(j.b)));
+      this.joins = this.joins.filter((j) => !j.auto || overlap(j.a, j.b));
+      for (let i = 0; i < ws.length; i++) for (let k = i + 1; k < ws.length; k++) {
+        const A = ws[i], B = ws[k], a = box(A), b = box(B); if (a[2] < b[0] || b[2] < a[0] || a[3] < b[1] || b[3] < a[1]) continue;
+        const ka = 'w' + A.id, kb = 'w' + B.id; if (this.joinOf(ka, kb) || this.joinOff.includes(this._jk(ka, kb))) continue; if (overlap(ka, kb)) this.joins.push({ a: ka, b: kb, auto: true });
+      }
+    },
     removeJoinsOf(key) { const n = this.joins.length; this.joins = this.joins.filter((j) => j.a !== key && j.b !== key); return n - this.joins.length; },
     switchJoin(ka, kb) { const j = this.joinOf(ka, kb); if (!j) return false; const t = j.a; j.a = j.b; j.b = t; return true; },
     /* các phần tử còn tồn tại đang nối với key: [{key, dominant}] (dominant = key được ưu tiên) */

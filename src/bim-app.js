@@ -420,10 +420,13 @@
       if (vis('walls')) for (const w of doc.walls.filter(ph)) { const c = doc.planClass(w, S.planLevel, z); if (c) items.push([c, w]); }
       h += planUnder(z) + roomsFill() + modelPlanSvg(true);
       items.sort((a, b) => rank[a[0]] - rank[b[0]]);
+      const cm = new Map(items.map(([c0, w0]) => [w0.id, c0]));
       for (const [c, w] of items) {
         const P = doc.wallPolygon(w).map(sp2), f = (q) => q[0].toFixed(1) + ' ' + q[1].toFixed(1), cls = 'pw ' + c + (doc.demolished(w) ? ' dem' : '') + (S.sel.includes(w.id) ? ' sel' : '') + (S.hoverW === w.id ? ' hv' : '');
-        let d = 'M' + f(P[0]) + 'L' + f(P[1]) + 'M' + f(P[3]) + 'L' + f(P[2]); // hai mặt tường
-        if (!doc.isJoined(w, 'b')) d += 'M' + f(P[1]) + 'L' + f(P[2]); if (!doc.isJoined(w, 'a')) d += 'M' + f(P[0]) + 'L' + f(P[3]); // đầu tường chỉ vẽ khi không nối với tường khác
+        const raw = doc.wallPolygon(w), sg = [[raw[0], raw[1]], [raw[3], raw[2]]]; if (!doc.isJoined(w, 'b')) sg.push([raw[1], raw[2]]); if (!doc.isJoined(w, 'a')) sg.push([raw[0], raw[3]]); // hai mặt tường + đầu tường (chỉ khi không nối góc)
+        const pv = doc.joinsOf('w' + w.id).filter((o) => o.key[0] === 'w' && cm.get(+o.key.slice(1)) === c).map((o) => ({ poly: doc.wallPolygon(doc.wall(+o.key.slice(1))), z0: -1e9, z1: 1e9 }));
+        const kept = pv.length ? MD.outsideSegs3(sg.map(([u, v]) => [[u[0], u[1], 0], [v[0], v[1], 0]]), pv).map(([u, v]) => [u, v]) : sg; // tường giao/chồng nhau: bỏ nét nằm trong tường kia
+        const d = kept.map(([u, v]) => 'M' + f(sp2(u)) + 'L' + f(sp2(v))).join('');
         h += '<g class="' + cls + '">' + (c === 'cut' ? '<path class="pf"' + (styleOf() === 'shaded' ? ' style="fill:' + doc.group(w.grp).color + ';fill-opacity:.8"' : '') + ' d="M' + P.map(f).join('L') + 'Z"/>' : '') + '<path class="pl" d="' + d + '"/></g>';
       }
       h += modelPlanSvg(false) + roomsText() + planOver(z);

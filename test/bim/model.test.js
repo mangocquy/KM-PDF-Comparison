@@ -345,3 +345,11 @@ test('flatFilterSegs: chịu được sai số số thực (float32) ở cạnh 
   const w = d.walls[0], pcs = d.wallPieces(w), z1 = d.wallZ(w).z1, th = d.group(w.grp).thickMm / 2, e = 3e-4;
   const out = flatFilterSegs([[[2550, -th, z1 + e], [2550, th, z1 - e]]], pcs, [1, 0]); assert.equal(out.length, 0);
 });
+
+test('tự động nối tường giao nhau; Unjoin thì không tự nối lại', () => {
+  const { BimDoc } = require('../../src/bim/model.js'); const d = new BimDoc(); d.addWall([0, 0], [6000, 0], 1); d.addWall([3000, -2000], [3000, 2000], 1); d.addWall([0, 5000], [6000, 5000], 1);
+  d.syncFloors(); assert.ok(d.joinOf('w1', 'w2') && d.joinOf('w1', 'w2').auto); assert.equal(d.joinOf('w1', 'w3'), undefined);
+  d.removeJoin('w1', 'w2'); d.syncFloors(); assert.equal(d.joinOf('w1', 'w2'), undefined);
+  const d2 = BimDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON()))); d2.syncFloors(); assert.equal(d2.joinOf('w1', 'w2'), undefined);
+  d.removeWalls && d.removeWalls([2]); d.syncFloors(); assert.equal(d.joins.length, 0);
+});
