@@ -283,8 +283,8 @@
       lines += `${n2(x0 + cols[0])} ${n2(yTop)} m ${n2(x0 + cols[0])} ${n2(yy)} l S\n`;
       const corners = [[x0, yTop - H], [x0 + W, yTop]], uc = R ? [[0, 0], [W, 0], [0, -H], [W, -H]].map(([lx, ly]) => [pos.x + lx * DIR[0] + ly * DIR[2], pos.y + lx * DIR[1] + ly * DIR[3]]) : null;
       const rect = R ? [Math.min(...uc.map((q) => q[0])), Math.min(...uc.map((q) => q[1])), Math.max(...uc.map((q) => q[0])), Math.max(...uc.map((q) => q[1]))] : [x0, yTop - H, x0 + W, yTop];
-      annotate(ti, { nm, sub: 'Square', rect, ...(R ? { bbox: [0, -H, W, 0], matrix: [DIR[0], DIR[1], DIR[2], DIR[3], pos.x, pos.y] } : {}), contents, imgs, gs: GS(ZONE_ALPHA),
-        content: `1 1 1 rg\n${n2(x0)} ${n2(yy)} ${n2(W)} ${n2(H)} re f\nq /GS gs\n${fills}Q\n${lines}${texts}`, extra: { BS: { W: 0 } } });
+      annotate(ti, { nm, sub: 'Square', rect, contents, imgs, gs: GS(ZONE_ALPHA),
+        content: (R ? `q ${DIR[0]} ${DIR[1]} ${DIR[2]} ${DIR[3]} ${n2(pos.x)} ${n2(pos.y)} cm\n` : '') + `1 1 1 rg\n${n2(x0)} ${n2(yy)} ${n2(W)} ${n2(H)} re f\nq /GS gs\n${fills}Q\n${lines}${texts}` + (R ? '\nQ' : ''), extra: { BS: { W: 0 } } });
     }
     const fmtA = (v) => Lab.formatAreaM2(v).replace(/\s*m²$/, ''), fmtL = (mm) => (mm / 1000).toFixed(2).replace('.', ',');
     // mỗi trang một bảng, chỉ thống kê đối tượng của chính trang đó (bảng ở trang thêm cuối file: tổng toàn file)
