@@ -776,10 +776,36 @@
 
   /* ---------- vẽ ---------- */
   // bắt điểm: đỉnh các hình đã vẽ → đầu mút nét của bản vẽ → điểm gần nhất trên nét. Giữ Alt để tắt.
+  /* Tường: bắt vào các tường đã vẽ (và các đoạn đang vẽ) để hai nét chạm nhau khớp đúng, không thiếu không thừa */
+  function wallSegs() {
+    const out = [], add = (pts) => { for (let i = 0; i + 1 < pts.length; i++) out.push([pts[i], pts[i + 1]]); };
+    for (const it of S.doc.items(S.page)) if (it.type === 'measure' && it.kind === 'wall' && it.path) add(W.points(it.path, 12));
+    if (S.draft && S.draft.tool === 'wall') for (const sg of S.draft.segs) add(sg.type === 'arc' ? W.points({ segments: [sg] }, 12).concat([sg.b]) : [sg.a, sg.b]);
+    return out;
+  }
+  function nearestOnSegs(p, segs, r) {
+    let best = null, bd = r;
+    for (const [a, b] of segs) {
+      const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy; if (L2 < 1e-12) continue;
+      const u = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2)), q = [a[0] + dx * u, a[1] + dy * u], d = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      if (d <= bd) { bd = d; best = q; }
+    }
+    return best;
+  }
+  function rayHitSegs(o, d, p, segs, r) { // giao của tia khoá góc với các đoạn tường, gần con trỏ nhất
+    const tP = (p[0] - o[0]) * d[0] + (p[1] - o[1]) * d[1]; let best = null, bd = r;
+    for (const [a, b] of segs) {
+      const vx = b[0] - a[0], vy = b[1] - a[1], den = d[0] * vy - d[1] * vx; if (Math.abs(den) < 1e-9) continue;
+      const wx = a[0] - o[0], wy = a[1] - o[1], u = (wx * d[1] - wy * d[0]) / den, t = (wx * vy - wy * vx) / den;
+      if (u < -1e-9 || u > 1 + 1e-9 || t < pxToUnits(3)) continue; const dt = Math.abs(t - tP); if (dt <= bd) { bd = dt; best = [o[0] + d[0] * t, o[1] + d[1] * t]; }
+    }
+    return best;
+  }
   function snapPoint(p, near, off) {
     S.hint = null; if (off) return p;
     const r = pxToUnits(10), q = Snap.snap(p, near, r);
     if (q !== p) { S.hint = { p: q, kind: 'end' }; return q; }
+    if (S.tool === 'wall') { const w = nearestOnSegs(p, wallSegs(), r); if (w) { S.hint = { p: w, kind: 'line' }; return w; } }
     const v = S.vidx && Vs.query(S.vidx, p, r);
     if (v) { S.hint = v; return v.p; }
     return p;
@@ -799,7 +825,12 @@
     if (ortho) {
       // khoá góc nhưng vẫn bắt điểm: chỉ nhận đầu mút / giao điểm nằm đúng trên tia khoá, để không bị lệch góc
       S.hint = null; const dx = p[0] - ref[0], dy = p[1] - ref[1], L = Math.hypot(dx, dy);
-      if (!e.altKey && L > 1e-9) { const q = Vs.queryRay(S.vidx, ref, [dx / L, dy / L], p, pxToUnits(10), pxToUnits(6), near); if (q) { S.hint = q; return q.p; } }
+      if (!e.altKey && L > 1e-9) {
+        const dir = [dx / L, dy / L], q = Vs.queryRay(S.vidx, ref, dir, p, pxToUnits(10), pxToUnits(6), near);
+        if (q && q.kind === 'end') { S.hint = q; return q.p; }
+        if (S.tool === 'wall') { const w = rayHitSegs(ref, dir, p, wallSegs(), pxToUnits(10)); if (w) { S.hint = { p: w, kind: 'line' }; return w; } } // chạm vào thân tường khác: dừng đúng tại đường tim của nó
+        if (q) { S.hint = q; return q.p; }
+      }
       return p;
     }
     return snapPoint(p, near, e.altKey);
@@ -988,7 +1019,7 @@
   function openNewBox(it) { if (it.tool === 'text') { S.pendItem = it; drawOverlay(); setTimeout(() => editBoxText(it, true), 60); return; } const f = fitGeom({ ...it, pos: it.pos, w: it.w, h: it.h }, ''); it.w = Math.max(it.w, f.w); it.h = Math.max(it.h, f.h); S.pendItem = it; drawOverlay(); setTimeout(() => editBoxText(it, true), 60); }
 
   // công cụ vẽ đang rảnh (chưa bấm điểm đầu): bấm vào đối tượng có sẵn thì chọn nó (giữ Alt để vẫn vẽ)
-  const pickIdle = () => S.tool !== 'select' && !['zone', 'hole', 'opening', 'calib', 'table', 'ptable', 'ltable', 'wtable', 'otable'].includes(S.tool) && !S.draft && !S.mark && !S.anchor && !S.dim && !(S.calPts && S.calPts.length) && !S.press && !S.pendItem && !S.box && !document.querySelector('textarea.boxedit');
+  const pickIdle = () => S.tool !== 'select' && !['zone', 'hole', 'opening', 'wall', 'calib', 'table', 'ptable', 'ltable', 'wtable', 'otable'].includes(S.tool) && !S.draft && !S.mark && !S.anchor && !S.dim && !(S.calPts && S.calPts.length) && !S.press && !S.pendItem && !S.box && !document.querySelector('textarea.boxedit');
   function onDown(e) {
     if (!S.pdf || e.button !== 0) return;
     if (!e.altKey && pickIdle() && e.target.closest) { // chuyển sang Chọn rồi xử lý như bấm chọn bình thường
