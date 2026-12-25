@@ -1297,6 +1297,18 @@
     $('#gridSel').addEventListener('change', (e) => { S.gridMm = +e.target.value; });
   }
   S.rt = 'arch'; S.prevRt = 'arch'; S.ctx = null;
+  /* ribbon luôn nằm trọn trong chiều rộng màn hình: thu gọn dần từng panel (nút xếp 3 hàng có chữ → chỉ còn biểu tượng) */
+  let fitQ = 0;
+  function fitRibbon() {
+    const rb = $('#ribbon'), pane = rb && rb.querySelector('.rtab.on'); if (!pane || !rb.clientWidth) return;
+    const ps = [...pane.querySelectorAll('.rp')]; for (const q of ps) q.removeAttribute('data-pl');
+    const over = () => pane.scrollWidth > rb.clientWidth + 1; if (!over()) return;
+    const info = ps.map((q) => ({ q, w: q.offsetWidth, n: q.querySelectorAll('.bb').length })).sort((x, y) => y.w - x.w), top = info.reduce((m, i) => (i.n > m.n ? i : m), info[0]); // panel chính (nhiều nút nhất) giữ chữ lâu nhất
+    const many = info.filter((i) => i.n >= 3 && i !== top).concat(top.n >= 3 ? [top] : []), few = info.filter((i) => i.n < 3);
+    for (const [lv, grp] of [[1, many], [1, few], [2, many], [2, few]]) for (const i of grp) { i.q.dataset.pl = lv; if (!over()) return; }
+  }
+  const fitSoon = () => { if (fitQ) return; fitQ = requestAnimationFrame(() => { fitQ = 0; fitRibbon(); }); };
+  (() => { const rb = $('#ribbon'); if (!rb) return; new MutationObserver(fitSoon).observe(rb, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); new ResizeObserver(fitSoon).observe(rb); window.addEventListener('resize', fitSoon); fitSoon(); })();
   function showTab(id) { S.rt = id; for (const x of $$('.rt')) x.classList.toggle('on', x.dataset.rt === id); for (const x of $$('.rtab')) x.classList.toggle('on', x.dataset.rtab === id); }
   $('#rtabs').addEventListener('click', (e) => { const t = e.target.closest('.rt'); if (t) showTab(t.dataset.rt); });
   function syncRibbon() {

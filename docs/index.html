@@ -6636,7 +6636,7 @@ table.pt{width:100%;border-collapse:collapse}
 .pbtn{display:flex;gap:6px;padding:8px}
 .side .hintp{padding:0 10px}
 .tree .t0{padding:6px 10px;font-weight:600;background:#202838;border-bottom:1px solid var(--line);display:flex;justify-content:space-between}
-.ribbon{overflow-x:auto;overflow-y:hidden}
+.ribbon{overflow:hidden}
 .ribbon::-webkit-scrollbar{height:6px}.ribbon::-webkit-scrollbar-thumb{background:#3a465c;border-radius:3px}
 .rtab{width:max-content;min-width:100%}
 .bb{min-width:52px;padding:6px 4px 4px}
@@ -6762,6 +6762,13 @@ table.sch{border-collapse:collapse;width:100%;background:#fff}table.sch th,table
 .vt:hover{background:#26324a;color:#d9dee8}.vt.on{background:#1a2130;color:#fff;box-shadow:inset 0 2px 0 #4c8dff}
 .vtl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vtx{width:16px;height:16px;line-height:15px;text-align:center;border-radius:3px;font-size:14px;opacity:.6}.vtx:hover{background:#3a4a6c;opacity:1}
+
+/* ribbon thu gọn theo từng panel */
+.rp[data-pl] .rb{display:grid;grid-auto-flow:column;grid-template-rows:repeat(3,auto);gap:1px 3px;align-content:start}
+.rp[data-pl] .bb{flex-direction:row;justify-content:flex-start;min-width:0;padding:3px 8px 3px 5px;gap:6px;font-size:11px;text-align:left;white-space:nowrap}
+.rp[data-pl] .bb svg{width:18px;height:18px;flex:none}
+.rp[data-pl=&quot;2&quot;] .bb{font-size:0;gap:0;padding:4px}
+.rp[data-pl=&quot;2&quot;] .bb svg{width:20px;height:20px}
 
 &lt;/style&gt;
 &lt;/head&gt;
@@ -9165,6 +9172,18 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     $(&#39;#gridSel&#39;).addEventListener(&#39;change&#39;, (e) =&gt; { S.gridMm = +e.target.value; });
   }
   S.rt = &#39;arch&#39;; S.prevRt = &#39;arch&#39;; S.ctx = null;
+  /* ribbon luôn nằm trọn trong chiều rộng màn hình: thu gọn dần từng panel (nút xếp 3 hàng có chữ → chỉ còn biểu tượng) */
+  let fitQ = 0;
+  function fitRibbon() {
+    const rb = $(&#39;#ribbon&#39;), pane = rb &amp;&amp; rb.querySelector(&#39;.rtab.on&#39;); if (!pane || !rb.clientWidth) return;
+    const ps = [...pane.querySelectorAll(&#39;.rp&#39;)]; for (const q of ps) q.removeAttribute(&#39;data-pl&#39;);
+    const over = () =&gt; pane.scrollWidth &gt; rb.clientWidth + 1; if (!over()) return;
+    const info = ps.map((q) =&gt; ({ q, w: q.offsetWidth, n: q.querySelectorAll(&#39;.bb&#39;).length })).sort((x, y) =&gt; y.w - x.w), top = info.reduce((m, i) =&gt; (i.n &gt; m.n ? i : m), info[0]); // panel chính (nhiều nút nhất) giữ chữ lâu nhất
+    const many = info.filter((i) =&gt; i.n &gt;= 3 &amp;&amp; i !== top).concat(top.n &gt;= 3 ? [top] : []), few = info.filter((i) =&gt; i.n &lt; 3);
+    for (const [lv, grp] of [[1, many], [1, few], [2, many], [2, few]]) for (const i of grp) { i.q.dataset.pl = lv; if (!over()) return; }
+  }
+  const fitSoon = () =&gt; { if (fitQ) return; fitQ = requestAnimationFrame(() =&gt; { fitQ = 0; fitRibbon(); }); };
+  (() =&gt; { const rb = $(&#39;#ribbon&#39;); if (!rb) return; new MutationObserver(fitSoon).observe(rb, { childList: true, subtree: true, attributes: true, attributeFilter: [&#39;class&#39;] }); new ResizeObserver(fitSoon).observe(rb); window.addEventListener(&#39;resize&#39;, fitSoon); fitSoon(); })();
   function showTab(id) { S.rt = id; for (const x of $$(&#39;.rt&#39;)) x.classList.toggle(&#39;on&#39;, x.dataset.rt === id); for (const x of $$(&#39;.rtab&#39;)) x.classList.toggle(&#39;on&#39;, x.dataset.rtab === id); }
   $(&#39;#rtabs&#39;).addEventListener(&#39;click&#39;, (e) =&gt; { const t = e.target.closest(&#39;.rt&#39;); if (t) showTab(t.dataset.rt); });
   function syncRibbon() {
