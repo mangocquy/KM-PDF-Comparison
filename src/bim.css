@@ -268,3 +268,4 @@ table.sch{border-collapse:collapse;width:100%;background:#fff}table.sch th,table
 /* thanh điều khiển view */
 .vcb{flex:none;height:30px;box-sizing:border-box;display:flex;align-items:center;gap:18px;padding:0 12px;background:#1b2332;border-top:1px solid var(--line);color:#aab6cc;font-size:12px;overflow:hidden;white-space:nowrap}
 .vcb label{display:flex;align-items:center;gap:6px}.vcb select{background:var(--bg);border:1px solid var(--line);border-radius:4px;color:var(--text);padding:2px 4px;font-size:12px}
+.qb.on{background:#26426e;border-color:#3f6fb5;color:#fff}
