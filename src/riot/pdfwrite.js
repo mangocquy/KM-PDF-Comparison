@@ -250,7 +250,10 @@
       if (cal) {
         for (const l of Lab.edgeLabels(z.outer, cal)) await textAnnot(pi, l.text, l.x, l.y, l.angleDeg, { sizePt: 8, color: '#222222', halo: true });
         const [x, y] = Shp.labelAnchor(z.outer);
-        await textAnnot(pi, contents, x, y, 'up', { sizePt: 9, color: '#000000', bold: true, halo: true }, contents);
+        // tên và diện tích tách thành 2 dòng; "lên" theo chiều đang nhìn (trang có /Rotate thì đổi hướng)
+        const up = { 0: [0, 1], 90: [-1, 0], 180: [0, -1], 270: [1, 0] }[pageRot(pi)] || [0, 1], d = 5.6;
+        await textAnnot(pi, z.name, x + up[0] * d, y + up[1] * d, 'up', { sizePt: 9, color: '#000000', bold: true, halo: true }, contents);
+        if (areaTxt) await textAnnot(pi, areaTxt, x - up[0] * d, y - up[1] * d, 'up', { sizePt: 9, color: '#000000', bold: true, halo: true }, contents);
       }
       // điểm đánh số 1, 2, 3… (khớp bảng thống kê "Điểm 1–2"): vòng tròn trắng viền màu zone + số
       for (const pt of doc.zonePoints(z).points) {

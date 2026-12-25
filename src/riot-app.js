@@ -243,8 +243,11 @@
   const pathD = (P) => W.points(P, 48).map((p, i) => { const s = toScr(p); return (i ? 'L' : 'M') + s[0].toFixed(1) + ' ' + s[1].toFixed(1); }).join(' ') + (P.closed ? ' Z' : '');
   const holesD = (outer, holes) => [outer].concat(holes || []).map((P) => pathD(P)).join(' ');
 
-  function label(g, text, p, angleDeg, px, color, bold) {
-    const s = toScr(p), t = el('text', { x: s[0], y: s[1], 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': px, fill: color, 'font-weight': bold ? 700 : 400, transform: `rotate(${-angleDeg} ${s[0]} ${s[1]})` }, g);
+  // dy: dịch theo MÀN HÌNH (px) để 2 dòng luôn tách nhau đúng cả khi trang PDF bị xoay; angleDeg 'up' = chữ nằm ngang theo chiều nhìn
+  function label(g, text, p, angleDeg, px, color, bold, dy) {
+    const R = (S.vp && S.vp.rotation || 0) % 360;
+    if (angleDeg === 'up' || angleDeg === 0) angleDeg = 0; else if (R) { let d = ((angleDeg - R) % 360 + 360) % 360; if (d > 180) d -= 360; if (d > 90) d -= 180; if (d <= -90) d += 180; angleDeg = d; }
+    const s = toScr(p); if (dy) s[1] += dy; const t = el('text', { x: s[0], y: s[1], 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': px, fill: color, 'font-weight': bold ? 700 : 400, transform: `rotate(${-angleDeg} ${s[0]} ${s[1]})` }, g);
     t.textContent = text;
   }
   // thước kích thước: đường gióng, đường kích thước, tích nghiêng 2 đầu và số mm
@@ -335,8 +338,8 @@
       if (cal) {
         const px = 8 * S.zoom, a = Shp.labelAnchor(z.outer);
         for (const l of Lab.edgeLabels(z.outer, cal)) label(g, l.text, [l.x, l.y], l.angleDeg, px, '#222');
-        label(g, z.name, [a[0], a[1] + pxToUnits(8 * S.zoom)], 0, 9 * S.zoom, '#000', true);
-        label(g, fmtM2(Cal.toM2(cal, Shp.regionArea(z.outer, z.holes))), [a[0], a[1] - pxToUnits(6 * S.zoom)], 0, 9 * S.zoom, '#000', true);
+        label(g, z.name, a, 0, 9 * S.zoom, '#000', true, -7.5 * S.zoom);
+        label(g, fmtM2(Cal.toM2(cal, Shp.regionArea(z.outer, z.holes))), a, 0, 9 * S.zoom, '#000', true, 7.5 * S.zoom);
       } else label(g, z.name, Shp.labelAnchor(z.outer), 0, 9 * S.zoom, '#000', true);
       for (const pt of S.doc.zonePoints(z).points) { // điểm đánh số 1, 2, 3… (viền ngoài rồi tới các lỗ) để gọi cạnh "điểm 1–2"
         const q = toScr(pt.p), r = (pt.n > 9 ? 8 : 7) * Math.max(0.8, Math.min(S.zoom, 1.6)), c = el('g', { style: 'pointer-events:none', class: 'zpt' }, g);
