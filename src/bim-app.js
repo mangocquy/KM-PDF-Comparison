@@ -271,8 +271,8 @@
   /* Tỷ lệ view kiểu Revit: chữ và nét ghi chú có kích thước cố định trên giấy (mm), nên khi tỷ lệ đổi (1:50 → 1:200) hay thu phóng thì chữ / nét đổi theo */
   const clampN = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   function annot() {
-    let a = { fs: 12, lwc: 2.6, lwp: 1.1, lwd: 1, lwt: 1.6, bub: 22 };
-    if (S.view !== '3d') { placeCamera(); const ppm = doc.viewProp(vkey()).scale / mmPerPx([0, 0]); a = { fs: clampN(ppm * 3, 7, 72), lwc: S.thin ? clampN(ppm * 0.18, 0.7, 4) : clampN(ppm * 0.5, 1.2, 10), lwp: clampN(ppm * 0.18, 0.7, 4), lwd: clampN(ppm * 0.13, 0.7, 2), lwt: clampN(ppm * 0.3, 1.2, 4), bub: clampN(ppm * 6, 16, 110) }; }
+    let a = { fs: 12, lwc: 1, lwp: 1.1, lwd: 1, lwt: 1.6, bub: 22 };
+    if (S.view !== '3d') { placeCamera(); const ppm = doc.viewProp(vkey()).scale / mmPerPx([0, 0]); a = { fs: clampN(ppm * 3, 7, 72), lwc: S.thin ? 1 : clampN(ppm * 0.5, 1.2, 10), lwp: clampN(ppm * 0.18, 0.7, 4), lwd: clampN(ppm * 0.13, 0.7, 2), lwt: clampN(ppm * 0.3, 1.2, 4), bub: clampN(ppm * 6, 16, 110) }; }
     const r = document.documentElement.style, o = S.ann || {}; for (const k of Object.keys(a)) if (o[k] !== a[k]) r.setProperty('--' + k, a[k].toFixed(2) + (k === 'fs' || k === 'bub' ? 'px' : '')); S.ann = a; return a;
   }
   function dimSvg(d, cls) {
