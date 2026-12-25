@@ -4,7 +4,7 @@
   'use strict';
   const need = (n) => (typeof require === 'function' ? require('./' + n + '.js') : root.KMRiot[n]);
   const Cal = need('calibration'), Shp = need('shapes'), Lab = need('labels'), Zn = need('zones'), Model = need('model'), Dm = need('dimension');
-  const ZONE_ALPHA = 0.35, PREFIX = 'KMRIOT:', DATA_KEY = 'KMRiotData', TABLE_NM = PREFIX + 'ZONE_TABLE', POINT_TABLE_NM = PREFIX + 'POINT_TABLE', LINE_TABLE_NM = PREFIX + 'LINE_TABLE';
+  const ZONE_ALPHA = 0.35, PREFIX = 'KMRIOT:', DATA_KEY = 'KMRiotData', TABLE_NM = PREFIX + 'ZONE_TABLE', POINT_TABLE_NM = PREFIX + 'POINT_TABLE', LINE_TABLE_NM = PREFIX + 'LINE_TABLE', WALL_TABLE_NM = PREFIX + 'WALL_TABLE', OPEN_TABLE_NM = PREFIX + 'OPEN_TABLE';
 
   const n2 = (v) => (Math.round(v * 1000) / 1000).toString();
   const rgb = (hex) => { const h = String(hex || '#ff0000').replace('#', ''); return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255); };
@@ -274,9 +274,9 @@
     }
 
     // bảng thống kê 2 cột: dòng tô đúng màu (độ trong suốt như vùng zone), nền trắng đặc phía dưới để che nét bản vẽ
-    async function statTable(pos, nm, contents, headers, rows, totalText) {
+    async function statTable(pos, nm, contents, headers, rows, totalText, spec) {
       const ti = clampPage(pos.page); if (ti < 0) return;
-      const cols = [110, 100], W = cols[0] + cols[1], rowH = 18, hdrH = 20;
+      const cols = (spec && spec.cols) || [110, 100], W = cols.reduce((a2, b2) => a2 + b2, 0), rowH = 18, hdrH = 20, alg = (spec && spec.align) || ['l', 'r'];
       const hasTot = totalText != null, H = hdrH + rowH * rows.length + (hasTot ? rowH : 0), R = pageRot(ti);
       // trang có /Rotate: dựng bảng ở toạ độ cục bộ (gốc = góc trên-trái theo chiều nhìn) rồi xoay về hệ toạ độ trang bằng Matrix
       const DIR = { 0: [1, 0, 0, 1], 90: [0, 1, -1, 0], 180: [-1, 0, 0, -1], 270: [0, -1, 1, 0] }[R] || [1, 0, 0, 1];
@@ -290,16 +290,16 @@
         texts += `q ${n2(im.wPt)} 0 0 ${n2(im.hPt)} ${n2(tx)} ${n2(ty)} cm /${key} Do Q\n`;
       }
       let yy = yTop;
-      await cell(headers[0], 0, yy, hdrH, true); await cell(headers[1], 1, yy, hdrH, true, true); yy -= hdrH;
+      for (let c = 0; c < headers.length; c++) await cell(headers[c], c, yy, hdrH, true, alg[c] === 'r'); yy -= hdrH;
       for (const r of rows) {
         fills += `${rgbOps(r.color)}\n${n2(x0)} ${n2(yy - rowH)} ${n2(W)} ${n2(rowH)} re f\n`;
         if (r.header) fills += `${n2(x0)} ${n2(yy - rowH)} ${n2(W)} ${n2(rowH)} re f\n`; // tiêu đề nhóm đậm hơn
-        await cell(r.name, 0, yy, rowH, !!r.header); await cell(r.value, 1, yy, rowH, !!r.header, true); yy -= rowH;
+        const cs = r.cells || [r.name, r.value]; for (let c = 0; c < cs.length; c++) await cell(cs[c], c, yy, rowH, !!r.header, alg[c] === 'r'); yy -= rowH;
       }
-      if (hasTot) { await cell('Tổng', 0, yy, rowH, true); await cell(totalText, 1, yy, rowH, true, true); yy -= rowH; }
+      if (hasTot) { const tc = Array.isArray(totalText) ? totalText : ['Tổng', totalText]; for (let c = 0; c < tc.length; c++) if (tc[c] !== '') await cell(tc[c], c, yy, rowH, true, alg[c] === 'r'); yy -= rowH; }
       lines += `0.55 0.55 0.55 RG 0.5 w\n${n2(x0)} ${n2(yy)} ${n2(W)} ${n2(H)} re S\n`;
       for (let i = 1; i <= rows.length + (hasTot ? 1 : 0); i++) { const ly = yTop - hdrH - (i - 1) * rowH; lines += `${n2(x0)} ${n2(ly)} m ${n2(x0 + W)} ${n2(ly)} l S\n`; }
-      lines += `${n2(x0 + cols[0])} ${n2(yTop)} m ${n2(x0 + cols[0])} ${n2(yy)} l S\n`;
+      for (let c = 1, cx = 0; c < cols.length; c++) { cx += cols[c - 1]; lines += `${n2(x0 + cx)} ${n2(yTop)} m ${n2(x0 + cx)} ${n2(yy)} l S\n`; }
       const corners = [[x0, yTop - H], [x0 + W, yTop]], uc = R ? [[0, 0], [W, 0], [0, -H], [W, -H]].map(([lx, ly]) => [pos.x + lx * DIR[0] + ly * DIR[2], pos.y + lx * DIR[1] + ly * DIR[3]]) : null;
       const rect = R ? [Math.min(...uc.map((q) => q[0])), Math.min(...uc.map((q) => q[1])), Math.max(...uc.map((q) => q[0])), Math.max(...uc.map((q) => q[1]))] : [x0, yTop - H, x0 + W, yTop];
       annotate(ti, { nm, sub: 'Square', rect, contents, imgs, gs: GS(ZONE_ALPHA),
@@ -311,6 +311,9 @@
     for (const t of Object.values(doc.table || {})) { const tab = doc.zoneTable(scope(t)), o = doc.tblOpt || { area: true, points: true, total: true }; if (tab.rows.length) await statTable(t, TABLE_NM + ':' + t.page, 'Bảng thống kê Zone', ['Zone', o.area ? 'Diện tích (m²)' : o.points ? 'Chiều dài (m)' : ''], Model.zoneFlat(tab, fmtA, (m) => m.toFixed(2).replace('.', ',') + ' m', o), o.area && o.total ? fmtA(tab.total) : null); }
     for (const t of Object.values(doc.ptable || {})) { const pt = doc.pointTable(scope(t)); if (pt.rows.length) await statTable(t, POINT_TABLE_NM + ':' + t.page, 'Bảng thống kê điểm', ['Nhóm điểm', 'Số lượng'], pt.flat.map((r) => ({ header: r.header, name: r.name, color: r.color, value: String(r.count) })), String(pt.total)); }
     for (const t of Object.values(doc.ltable || {})) { const lt = doc.lineTable(scope(t)); if (lt.rows.length) await statTable(t, LINE_TABLE_NM + ':' + t.page, 'Bảng thống kê đường line', ['Đường line', 'Chiều dài (m)'], lt.flat.map((r) => ({ header: r.header, name: r.name, color: r.color, value: fmtL(r.mm) })), fmtL(lt.totalMm)); }
+
+    for (const t of Object.values(doc.wtable || {})) { const wt = doc.wallTable(scope(t)), sp = Model.wallSpec(wt, (v) => v.toFixed(2).replace('.', ',')); if (sp.rows.length) await statTable(t, WALL_TABLE_NM + ':' + t.page, 'Bảng thống kê tường', sp.headers, sp.rows, sp.total, sp); }
+    for (const t of Object.values(doc.otable || {})) { const sp = Model.openSpec(doc.openTypes(scope(t))); if (sp.rows.length) await statTable(t, OPEN_TABLE_NM + ':' + t.page, 'Bảng thống kê cửa', sp.headers, sp.rows, sp.total, sp); }
 
     for (const [pi, refs] of newRefs) {
       const node = pages[pi].node, cur = node.Annots(); const list = [];

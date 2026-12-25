@@ -6,7 +6,7 @@
   const VERSION = 1;
 
   class RiotDoc {
-    constructor() { this.nextId = 1; this.cals = {}; this._items = {}; this.zones = new Zn.ZoneRegistry(); this.table = {}; this.ptable = {}; this.ltable = {}; this.tblOpt = { area: true, points: true, total: true }; this.wallGroups = []; this.wallSeq = 0; this.openGroups = []; this.openSeq = 0; this.wallOpacity = 60; this.lineSeq = 0; this.groups = []; }
+    constructor() { this.nextId = 1; this.cals = {}; this._items = {}; this.zones = new Zn.ZoneRegistry(); this.table = {}; this.ptable = {}; this.ltable = {}; this.wtable = {}; this.otable = {}; this.tblOpt = { area: true, points: true, total: true }; this.wallGroups = []; this.wallSeq = 0; this.openGroups = []; this.openSeq = 0; this.wallOpacity = 60; this.lineSeq = 0; this.groups = []; }
 
     getCal(page) { return this.cals[page] || null; }
     setCal(page, cal) { this.cals[page] = { mmPerUnit: cal.mmPerUnit }; }
@@ -126,9 +126,9 @@
     setOpenGroup(id, patch) { const g = this.openGroup(id); if (!g) return; Object.assign(g, patch); this.refreshOpenings(); for (const it of this.allOpenings()) if (it.ogrp === id) this.rebuildOpening(it); }
     removeOpenGroup(id) { const g = this.openGroup(id); if (!g) return false; if (this.allOpenings().some((it) => it.ogrp === id)) return false; if (this.openGroupsOf(g.otype).length <= 1) return false; this.openGroups = this.openGroups.filter((x) => x.id !== id); return true; }
     /* thống kê theo nhóm cửa: STT | nhóm (mã CĐ1, CS1…) | kích thước | số lượng */
-    openTypes() {
+    openTypes(pg) {
       this.refreshOpenings(); const out = [];
-      for (const o of ['door', 'window']) this.openGroupsOf(o).forEach((g, i) => out.push({ key: o + '|' + g.id, id: g.id, otype: o, wMm: g.wMm, hMm: g.hMm, no: i + 1, code: (o === 'window' ? 'CS' : 'CĐ') + (i + 1), name: g.name, count: this.allOpenings().filter((it) => it.ogrp === g.id).length, areaEach: (g.wMm / 1000) * (g.hMm / 1000), areaTotal: 0 }));
+      for (const o of ['door', 'window']) this.openGroupsOf(o).forEach((g, i) => out.push({ key: o + '|' + g.id, id: g.id, otype: o, wMm: g.wMm, hMm: g.hMm, no: i + 1, code: (o === 'window' ? 'CS' : 'CĐ') + (i + 1), name: g.name, count: this.allOpenings().filter((it) => it.ogrp === g.id && (pg == null || it.page === +pg)).length, areaEach: (g.wMm / 1000) * (g.hMm / 1000), areaTotal: 0 }));
       for (const t of out) t.areaTotal = t.areaEach * t.count; return out;
     }
     openType(it) { return this.openTypes().find((t) => t.id === it.ogrp) || null; }
@@ -216,11 +216,11 @@
       return { groups, uncalibratedPages: Array.from(uncal).sort((a, b) => a - b) };
     }
 
-    toJSON() { return { version: VERSION, nextId: this.nextId, cals: this.cals, items: this._items, zones: this.zones.toJSON(), table: this.table, ptable: this.ptable, ltable: this.ltable, tblOpt: this.tblOpt, wallGroups: this.wallGroups, wallSeq: this.wallSeq, openGroups: this.openGroups, openSeq: this.openSeq, wallOpacity: this.wallOpacity, lineSeq: this.lineSeq, groups: this.groups }; }
+    toJSON() { return { version: VERSION, nextId: this.nextId, cals: this.cals, items: this._items, zones: this.zones.toJSON(), table: this.table, ptable: this.ptable, ltable: this.ltable, wtable: this.wtable, otable: this.otable, tblOpt: this.tblOpt, wallGroups: this.wallGroups, wallSeq: this.wallSeq, openGroups: this.openGroups, openSeq: this.openSeq, wallOpacity: this.wallOpacity, lineSeq: this.lineSeq, groups: this.groups }; }
     static fromJSON(data) {
       const d = new RiotDoc();
       if (!data || data.version !== VERSION) return d;
-      d.nextId = data.nextId || 1; d.cals = data.cals || {}; d._items = data.items || {}; d.zones = Zn.ZoneRegistry.fromJSON(data.zones); d.table = normTbl(data.table); d.ptable = normTbl(data.ptable); d.ltable = normTbl(data.ltable); d.tblOpt = Object.assign({ area: true, points: true, total: true }, data.tblOpt || {}); d.wallGroups = data.wallGroups || []; d.wallSeq = data.wallSeq || 0; d.wallOpacity = Number.isFinite(data.wallOpacity) ? data.wallOpacity : 60; d.openGroups = data.openGroups || []; d.openSeq = data.openSeq || 0; d.normOpenings(); d.lineSeq = data.lineSeq || 0; d.groups = Array.isArray(data.groups) ? data.groups : [];
+      d.nextId = data.nextId || 1; d.cals = data.cals || {}; d._items = data.items || {}; d.zones = Zn.ZoneRegistry.fromJSON(data.zones); d.table = normTbl(data.table); d.ptable = normTbl(data.ptable); d.ltable = normTbl(data.ltable); d.wtable = normTbl(data.wtable); d.otable = normTbl(data.otable); d.tblOpt = Object.assign({ area: true, points: true, total: true }, data.tblOpt || {}); d.wallGroups = data.wallGroups || []; d.wallSeq = data.wallSeq || 0; d.wallOpacity = Number.isFinite(data.wallOpacity) ? data.wallOpacity : 60; d.openGroups = data.openGroups || []; d.openSeq = data.openSeq || 0; d.normOpenings(); d.lineSeq = data.lineSeq || 0; d.groups = Array.isArray(data.groups) ? data.groups : [];
       return d;
     }
   }
@@ -228,6 +228,16 @@
   function normTbl(v) { if (!v) return {}; if (typeof v.x === 'number' && typeof v.y === 'number') { const o = {}; o[v.newPage ? 'new' : v.page] = v; return o; } return v; }
   /** dòng bảng Zone: dòng zone rồi các dòng cạnh "Điểm 1–2" (độ dài m) */
   function zoneFlat(zt, fmtA, fmtL, opt) { const o = Object.assign({ area: true, points: true, total: true }, opt || {}), out = []; for (const r of zt.rows) { out.push({ name: r.name, color: r.color, value: o.area ? fmtA(r.areaM2) : '', header: true }); if (o.points) for (const e of r.edges || []) out.push({ name: '  Điểm ' + e.label, color: r.color, value: fmtL(e.m), sub: true }); } return out; }
-  const api = { RiotDoc, VERSION, zoneFlat };
+  /** bảng thống kê tường: Nhóm tường | Dày | Dài | Cao | Diện tích thực (đã trừ cửa); fmt2(v) định dạng số 2 lẻ */
+  function wallSpec(wt, f2) {
+    const rows = wt.groups.filter((r) => r.count).map((r) => ({ color: r.color, cells: [r.name, String(r.thickMm), f2(r.lengthMm / 1000), f2(r.heightMm / 1000), f2(r.netAreaM2)] }));
+    return { cols: [88, 48, 46, 42, 66], align: ['l', 'r', 'r', 'r', 'r'], headers: ['Nhóm tường', 'Dày (mm)', 'Dài (m)', 'Cao (m)', 'DT thực (m²)'], rows, total: ['Tổng', '', f2(wt.totalLengthMm / 1000), '', f2(wt.totalNetAreaM2)] };
+  }
+  /** bảng thống kê cửa: STT | Loại cửa (mã) | Kích thước | Số lượng — chỉ các nhóm có cửa */
+  function openSpec(types) {
+    const used = types.filter((t) => t.count), rows = used.map((t, i) => ({ color: t.otype === 'window' ? '#3b82c4' : '#d9822b', cells: [String(i + 1), t.name + ' (' + t.code + ')', t.wMm + ' x ' + t.hMm, String(t.count)] }));
+    return { cols: [28, 112, 70, 40], align: ['l', 'l', 'r', 'r'], headers: ['STT', 'Loại cửa', 'Kích thước', 'SL'], rows, total: ['Tổng', '', '', String(used.reduce((a, t) => a + t.count, 0))] };
+  }
+  const api = { RiotDoc, VERSION, zoneFlat, wallSpec, openSpec };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else (root.KMRiot = root.KMRiot || {}).model = api;
 })(typeof self !== 'undefined' ? self : globalThis);

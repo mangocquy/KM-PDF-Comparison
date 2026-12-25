@@ -222,6 +222,22 @@ test('bảng thống kê đường line: ghi vào PDF đúng vị trí, thay th�
   assert.deepEqual((await W.readRiot(PDFLib, out2)).ltable, { 1: { page: 1, x: 200, y: 650 } });
 });
 
+test('bảng thống kê tường và cửa: ghi vào PDF, đọc lại giữ vị trí, trang không có thì không ghi', async () => {
+  const d = new M.RiotDoc(); d.setCal(1, { mmPerUnit: 10 });
+  const wg = d.addWallGroup({ name: 'Tường 220', thickMm: 220, heightMm: 3000 }), og = d.ensureOpenGroup('door');
+  const w = d.addItem(1, { type: 'measure', kind: 'wall', wall: wg.id, color: wg.color, path: S.path([S.seg([0, 0], [400, 0])], false) });
+  d.addItem(1, { type: 'measure', kind: 'opening', otype: 'door', ogrp: og.id, wall: wg.id, host: w.id, pos: [100, 0], ang: 0, sd: 100, wMm: og.wMm, hMm: og.hMm, mpu: 10, color: '#d9822b', path: S.path([], true) });
+  d.wtable[1] = { page: 1, x: 100, y: 600 }; d.otable[1] = { page: 1, x: 100, y: 500 };
+  const out1 = await run(d), an = mine(await annots(out1, 0));
+  const tw = an.filter((a) => a.nm === 'KMRIOT:WALL_TABLE:1'), to = an.filter((a) => a.nm === 'KMRIOT:OPEN_TABLE:1');
+  assert.equal(tw.length, 1); assert.equal(tw[0].contents, 'Bảng thống kê tường'); assert.equal(to.length, 1); assert.equal(to[0].contents, 'Bảng thống kê cửa');
+  const r = to[0].get('Rect').asArray().map((o) => o.asNumber()); near(r[0], 100); near(r[3], 500);
+  const out2 = await run(await W.readRiot(PDFLib, out1), out1); assert.equal(mine(await annots(out2, 0)).filter((a) => /_TABLE:1$/.test(a.nm) && /WALL|OPEN/.test(a.nm)).length, 2);
+  const back = await W.readRiot(PDFLib, out2); assert.deepEqual(back.wtable, { 1: { page: 1, x: 100, y: 600 } }); assert.deepEqual(back.otable, { 1: { page: 1, x: 100, y: 500 } });
+  const e = new M.RiotDoc(); e.wtable[1] = { page: 1, x: 1, y: 1 }; e.otable[1] = { page: 1, x: 1, y: 1 };
+  assert.equal(mine(await annots(await run(e), 0)).filter((a) => /WALL_TABLE|OPEN_TABLE/.test(a.nm)).length, 0);
+});
+
 test('xuất như đang xem: lớp trắng trong suốt phủ nội dung gốc theo độ đậm PDF nền, vẫn giữ annotation', async () => {
   const d = new M.RiotDoc(); d.setCal(1, { mmPerUnit: 10 }); d.addItem(1, { type: 'measure', kind: 'length', group: 'G', color: '#185FA5', path: line([100, 100], [400, 100]) });
   const base = await run(d), out = await W.writeRiot(PDFLib, await makePdf(), d, { renderText, author: 'Quy', bgOpacity: 0.25 });

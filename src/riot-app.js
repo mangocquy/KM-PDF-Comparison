@@ -47,7 +47,7 @@
     if (!S.undo.length) return;
     S.doc = Model.RiotDoc.fromJSON(JSON.parse(S.undo.pop()));
     S.msel = S.msel.filter((id) => S.doc.findItem(id)); S.zsel = S.zsel.filter((id) => S.doc.zones.zones.some((z) => z.id === id));
-    if (S.sel && !(S.sel.kind === 'ltable' ? S.doc.ltable[S.page] : S.sel.kind === 'ptable' ? S.doc.ptable[S.page] : S.sel.kind === 'table' ? S.doc.table[S.page] : S.sel.kind === 'zone' ? S.doc.zones.zones.some((z) => z.id === S.sel.id) : S.doc.findItem(S.sel.id))) S.sel = null;
+    if (S.sel && !(S.sel.kind === 'wtable' ? S.doc.wtable[S.page] : S.sel.kind === 'otable' ? S.doc.otable[S.page] : S.sel.kind === 'ltable' ? S.doc.ltable[S.page] : S.sel.kind === 'ptable' ? S.doc.ptable[S.page] : S.sel.kind === 'table' ? S.doc.table[S.page] : S.sel.kind === 'zone' ? S.doc.zones.zones.some((z) => z.id === S.sel.id) : S.doc.findItem(S.sel.id))) S.sel = null;
     refresh();
   }
 
@@ -77,6 +77,7 @@
         vt.forEach((t, i) => { const tr = document.createElement('tr'); for (const v of [String(i + 1), t.name + ' (' + t.code + ')', t.wMm + ' × ' + t.hMm, String(t.count)]) { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); } tb.tBodies[0].appendChild(tr); }); box.appendChild(tb); }
       else box.innerHTML = '<div class="hint">' + (showD || showW ? 'Chưa có cửa nào.' : 'Hãy tick Cửa đi hoặc Cửa sổ để xem thống kê.') + '</div>'; }
     $('#opTot').textContent = d || w ? (d + w) + ' cửa' : '';
+    $('#opTblInfo').textContent = Object.keys(S.doc.otable).length ? 'Bảng cửa đặt ở trang ' + Object.keys(S.doc.otable).join(', ') + ', mỗi bảng chỉ tính trang của nó (ghi vào PDF khi Lưu).' : 'Chưa đặt bảng thống kê cửa.';
     { const sd = $('#opShowDoor').checked, sw = $('#opShowWin').checked, part = [sd ? d + ' cửa đi' : '', sw ? w + ' cửa sổ' : ''].filter(Boolean); $('#opInfo').textContent = part.length && (d || w) ? 'Tổng: ' + part.join(' · ') : ''; }
     const ids = opSelIds(), ed = $('#opEdit'); ed.hidden = !ids.length;
     if (ids.length && !typing) {
@@ -116,6 +117,7 @@
     const act = document.activeElement; if (act && list.contains(act) && act.tagName === 'INPUT') { $('#wallTot').textContent = wt.totalLengthMm || wt.totalAreaM2 ? f2(wt.totalNetAreaM2) + ' m²' : ''; return; }
     sel.innerHTML = ''; for (const g of S.doc.wallGroups) { const o = document.createElement('option'); o.value = g.id; o.textContent = g.name; sel.appendChild(o); }
     sel.value = S.doc.wallGroups.some((g) => String(g.id) === keep) ? keep : String(S.doc.wallGroups[0].id);
+    $('#wallTblInfo').textContent = Object.keys(S.doc.wtable).length ? 'Bảng tường đặt ở trang ' + Object.keys(S.doc.wtable).join(', ') + ', mỗi bảng chỉ tính trang của nó (ghi vào PDF khi Lưu).' : 'Chưa đặt bảng thống kê tường.';
     $('#wallTot').textContent = wt.totalLengthMm ? f2(wt.totalLengthMm / 1000) + ' m · ' + f2(wt.totalNetAreaM2) + ' m²' : '';
     list.innerHTML = '';
     for (const r of wt.groups) {
@@ -499,21 +501,25 @@
     }
   }
   // bảng thống kê trên màn hình, giống bảng ghi vào PDF: 2 cột, dòng tô cùng màu, nền trắng đặc che nét bản vẽ
-  function drawStatTable(root, kind, pos, headers, rows, totalText) {
-    const z = S.zoom, cols = [110, 100], Wd = 210 * z, rh = 18 * z, hh = 20 * z, x0 = toScr([pos.x, pos.y]), g = el('g', { 'data-kind': kind }, root), hasTot = totalText != null;
+  function drawStatTable(root, kind, pos, headers, rows, totalText, spec) {
+    const z = S.zoom, cols = (spec && spec.cols) || [110, 100], alg = (spec && spec.align) || ['l', 'r'], Wd = cols.reduce((a, b) => a + b, 0) * z, rh = 18 * z, hh = 20 * z, x0 = toScr([pos.x, pos.y]), g = el('g', { 'data-kind': kind }, root), hasTot = totalText != null;
     let y = x0[1];
-    const tx = (str, col, yy, h, bold, right) => { const cx = x0[0] + cols.slice(0, col).reduce((a, b) => a + b, 0) * z; const t = el('text', { x: right ? cx + cols[col] * z - 5 * z : cx + 5 * z, y: yy + h / 2, 'dominant-baseline': 'central', 'text-anchor': right ? 'end' : 'start', 'font-size': 9 * z, 'font-weight': bold ? 700 : 400, fill: '#000', style: 'stroke:none;paint-order:normal;pointer-events:none' }, g); t.textContent = str; };
+    const tx = (str, col, yy, h, bold, right) => { const cx = x0[0] + cols.slice(0, col).reduce((a, b) => a + b, 0) * z; const t = el('text', { x: right ? cx + cols[col] * z - 5 * z : cx + 5 * z, y: yy + h / 2, 'dominant-baseline': 'central', 'text-anchor': right ? 'end' : 'start', 'font-size': 9 * z, 'font-weight': bold ? 700 : 400, fill: '#000', style: 'pointer-events:none;stroke:none' }, g); t.textContent = str; };
     el('rect', { x: x0[0], y, width: Wd, height: hh + rh * (rows.length + (hasTot ? 1 : 0)), fill: '#fff', stroke: '#8c8c8c', 'stroke-width': 0.6, class: 'hitf' }, g);
-    tx(headers[0], 0, y, hh, true); tx(headers[1], 1, y, hh, true, true); y += hh;
-    for (const r of rows) { el('rect', { x: x0[0], y, width: Wd, height: rh, fill: r.color, 'fill-opacity': r.header ? 0.6 : 0.35, stroke: '#8c8c8c', 'stroke-width': 0.6, style: 'pointer-events:none' }, g); tx(r.name, 0, y, rh, !!r.header); tx(r.value, 1, y, rh, !!r.header, true); y += rh; }
-    if (hasTot) { el('rect', { x: x0[0], y, width: Wd, height: rh, fill: 'none', stroke: '#8c8c8c', 'stroke-width': 0.6, style: 'pointer-events:none' }, g); tx('Tổng', 0, y, rh, true); tx(totalText, 1, y, rh, true, true); }
-    el('line', { x1: x0[0] + cols[0] * z, y1: x0[1], x2: x0[0] + cols[0] * z, y2: y + (hasTot ? rh : 0), stroke: '#8c8c8c', 'stroke-width': 0.6, style: 'pointer-events:none' }, g);
+    headers.forEach((h, c) => tx(h, c, y, hh, true, alg[c] === 'r')); y += hh;
+    for (const r of rows) { el('rect', { x: x0[0], y, width: Wd, height: rh, fill: r.color, 'fill-opacity': r.header ? 0.6 : 0.35, stroke: '#8c8c8c', 'stroke-width': 0.6, style: 'pointer-events:none' }, g); const cs = r.cells || [r.name, r.value]; cs.forEach((c, k) => tx(c, k, y, rh, !!r.header, alg[k] === 'r')); y += rh; }
+    if (hasTot) { el('rect', { x: x0[0], y, width: Wd, height: rh, fill: 'none', stroke: '#8c8c8c', 'stroke-width': 0.6, style: 'pointer-events:none' }, g); const tc = Array.isArray(totalText) ? totalText : ['Tổng', totalText]; tc.forEach((c, k) => { if (c !== '') tx(c, k, y, rh, true, alg[k] === 'r'); }); }
+    for (let c = 1, cx = 0; c < cols.length; c++) { cx += cols[c - 1]; el('line', { x1: x0[0] + cx * z, y1: x0[1], x2: x0[0] + cx * z, y2: y + (hasTot ? rh : 0), stroke: '#8c8c8c', 'stroke-width': 0.6, style: 'pointer-events:none' }, g); }
   }
   function drawTable(root) {
     const tab = S.doc.table[S.page];
     if (tab) { const zt = S.doc.zoneTable(tab.all ? null : S.page); if (zt.rows.length) { const o = S.doc.tblOpt; drawStatTable(root, 'table', tab, ['Zone', o.area ? 'Diện tích (m²)' : o.points ? 'Chiều dài (m)' : ''], Model.zoneFlat(zt, (v) => fmtM2(v).replace(' m²', ''), (m) => fmtM(m * 1000), o), o.area && o.total ? fmtM2(zt.total).replace(' m²', '') : null); } }
     const lt = S.doc.ltable[S.page];
     if (lt) { const t = S.doc.lineTable(lt.all ? null : S.page); drawStatTable(root, 'ltable', lt, ['Đường line', 'Chiều dài (m)'], t.rows.length ? t.flat.map((r) => ({ header: r.header, name: r.name, color: r.color, value: fmtM(r.mm).replace(' m', '') })) : [{ name: '(chưa có đường line nào)', color: '#9aa0a6', value: '0,00' }], fmtM(t.totalMm).replace(' m', '')); }
+    const wtb = S.doc.wtable[S.page];
+    if (wtb) { const sp = Model.wallSpec(S.doc.wallTable(wtb.all ? null : S.page), (v) => v.toFixed(2).replace('.', ',')); drawStatTable(root, 'wtable', wtb, sp.headers, sp.rows.length ? sp.rows : [{ cells: ['(chưa có tường nào)', '', '', '', ''], color: '#9aa0a6' }], sp.total, sp); }
+    const otb = S.doc.otable[S.page];
+    if (otb) { const sp = Model.openSpec(S.doc.openTypes(otb.all ? null : S.page)); drawStatTable(root, 'otable', otb, sp.headers, sp.rows.length ? sp.rows : [{ cells: ['', '(chưa có cửa nào)', '', ''], color: '#9aa0a6' }], sp.total, sp); }
     const pt = S.doc.ptable[S.page];
     if (pt) { const t = S.doc.pointTable(pt.all ? null : S.page); drawStatTable(root, 'ptable', pt, ['Nhóm điểm', 'Số lượng'], t.rows.length ? t.flat.map((r) => ({ header: r.header, name: r.name, color: r.color, value: String(r.count) })) : [{ name: '(chưa có điểm nào)', color: '#9aa0a6', value: '0' }], String(t.total)); }
   }
@@ -628,7 +634,7 @@
     else { it[key] = p; it.rect = [it.a[0], it.a[1], it.b[0], it.b[1]]; }
   }
   /* ---------- chọn nhiều đối tượng kiểu AutoCAD ---------- */
-  const isTbl = (k) => k === 'table' || k === 'ptable' || k === 'ltable';
+  const isTbl = (k) => k === 'table' || k === 'ptable' || k === 'ltable' || k === 'wtable' || k === 'otable';
   function curSet() {
     if (S.sel && (S.msel.length || S.zsel.length) && !(S.sel.kind === 'item' ? S.msel.includes(S.sel.id) : S.sel.kind === 'zone' && S.zsel.includes(S.sel.id))) { S.msel = []; S.zsel = []; } // S.sel bị đặt từ nơi khác
     const L = S.msel.map((id) => ({ kind: 'item', id })).concat(S.zsel.map((id) => ({ kind: 'zone', id })));
@@ -672,6 +678,8 @@
     const L = curSet();
     if (L.length > 1 || (L.length === 1 && !(S.sel && isTbl(S.sel.kind)))) { for (const k of L) moveObj(k, dx, dy); return; }
     const sl = S.sel; if (!sl) return;
+    if (sl.kind === 'wtable') { const t = S.doc.wtable[S.page]; if (t) { t.x += dx; t.y += dy; } return; }
+    if (sl.kind === 'otable') { const t = S.doc.otable[S.page]; if (t) { t.x += dx; t.y += dy; } return; }
     if (sl.kind === 'ltable') { const t = S.doc.ltable[S.page]; if (t) { t.x += dx; t.y += dy; } return; }
     if (sl.kind === 'ptable') { const t = S.doc.ptable[S.page]; if (t) { t.x += dx; t.y += dy; } return; }
     if (sl.kind === 'table') { const t = S.doc.table[S.page]; if (t) { t.x += dx; t.y += dy; } return; }
@@ -980,7 +988,7 @@
   function openNewBox(it) { if (it.tool === 'text') { S.pendItem = it; drawOverlay(); setTimeout(() => editBoxText(it, true), 60); return; } const f = fitGeom({ ...it, pos: it.pos, w: it.w, h: it.h }, ''); it.w = Math.max(it.w, f.w); it.h = Math.max(it.h, f.h); S.pendItem = it; drawOverlay(); setTimeout(() => editBoxText(it, true), 60); }
 
   // công cụ vẽ đang rảnh (chưa bấm điểm đầu): bấm vào đối tượng có sẵn thì chọn nó (giữ Alt để vẫn vẽ)
-  const pickIdle = () => S.tool !== 'select' && !['zone', 'hole', 'opening', 'calib', 'table', 'ptable', 'ltable'].includes(S.tool) && !S.draft && !S.mark && !S.anchor && !S.dim && !(S.calPts && S.calPts.length) && !S.press && !S.pendItem && !S.box && !document.querySelector('textarea.boxedit');
+  const pickIdle = () => S.tool !== 'select' && !['zone', 'hole', 'opening', 'calib', 'table', 'ptable', 'ltable', 'wtable', 'otable'].includes(S.tool) && !S.draft && !S.mark && !S.anchor && !S.dim && !(S.calPts && S.calPts.length) && !S.press && !S.pendItem && !S.box && !document.querySelector('textarea.boxedit');
   function onDown(e) {
     if (!S.pdf || e.button !== 0) return;
     if (!e.altKey && pickIdle() && e.target.closest) { // chuyển sang Chọn rồi xử lý như bấm chọn bình thường
@@ -1022,6 +1030,8 @@
     }
     if (t === 'opening') { placeOpening(S.opType || 'door', p); return; }
     if (t === 'count') { const g = curGroup(); mutate(() => S.doc.addItem(S.page, { type: 'measure', kind: 'count', group: g.name, color: g.color, pos: p, count: 1 })); return; }
+    if (t === 'wtable') { mutate(() => { S.doc.wtable[S.page] = { page: S.page, x: p[0], y: p[1] }; }); toast('Đã đặt bảng thống kê tường ở trang ' + S.page + ' (chỉ tính trang này)', 'ok'); setTool('select'); return; }
+    if (t === 'otable') { mutate(() => { S.doc.otable[S.page] = { page: S.page, x: p[0], y: p[1] }; }); toast('Đã đặt bảng thống kê cửa ở trang ' + S.page + ' (chỉ tính trang này)', 'ok'); setTool('select'); return; }
     if (t === 'ltable') { mutate(() => { S.doc.ltable[S.page] = { page: S.page, x: p[0], y: p[1] }; }); toast('Đã đặt bảng thống kê đường line ở trang ' + S.page + ' (chỉ tính trang này)', 'ok'); setTool('select'); return; }
     if (t === 'ptable') { mutate(() => { S.doc.ptable[S.page] = { page: S.page, x: p[0], y: p[1] }; }); toast('Đã đặt bảng thống kê điểm ở trang ' + S.page + ' (chỉ tính trang này)', 'ok'); setTool('select'); return; }
     if (t === 'table') { mutate(() => { S.doc.table[S.page] = { page: S.page, x: p[0], y: p[1] }; }); toast('Đã đặt bảng thống kê Zone ở trang ' + S.page + ' (chỉ tính trang này)', 'ok'); setTool('select'); return; }
@@ -1370,7 +1380,7 @@
     ptable: '<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M3 10h18M12 10v9"/><circle cx="7.5" cy="14.5" r="1.4" fill="currentColor"/><circle cx="16.5" cy="14.5" r="1.4" fill="currentColor"/>',
     table: '<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M3 10h18M3 14.5h18M12 10v9"/>',
   };
-  const TOOL_LABEL = { zone: 'Diện tích', hole: 'Lỗ mở sàn', length: 'Đường line', ltable: 'Bảng đường line', dim: 'Kích thước', count: 'Điểm', ptable: 'Bảng điểm', table: 'Bảng Zone', rect: 'Chữ nhật', ellipse: 'Elip', cloud: 'Mây', arrow: 'Mũi tên', highlight: 'Tô sáng', ink: 'Vẽ tay', text: 'Chữ', textbox: 'Textbox', callout: 'Callout', table: 'Bảng' };
+  const TOOL_LABEL = { zone: 'Diện tích', hole: 'Lỗ mở sàn', length: 'Đường line', ltable: 'Bảng đường line', wtable: 'Bảng tường', otable: 'Bảng cửa', dim: 'Kích thước', count: 'Điểm', ptable: 'Bảng điểm', table: 'Bảng Zone', rect: 'Chữ nhật', ellipse: 'Elip', cloud: 'Mây', arrow: 'Mũi tên', highlight: 'Tô sáng', ink: 'Vẽ tay', text: 'Chữ', textbox: 'Textbox', callout: 'Callout', table: 'Bảng' };
   // nút nhóm kiểu Photoshop: bấm = chữ nhật mặc định; giữ ~2 giây = menu Zigzag / Tròn / Chữ nhật
   function groupButton(b, tool) {
     b.classList.add('grp'); let timer = null, held = false;
@@ -1462,6 +1472,8 @@
     $('#ptGroup').onchange = (e) => { const ids = pointSel(), n = e.target.value; if (ids.length && n) mutate(() => S.doc.setItemsGroup(ids, n)); };
     $('#ptNameGo').onclick = () => { const ids = pointSel(), n = $('#ptName').value.trim(); if (!ids.length) return toast('Hãy chọn các điểm hoặc đường trước', 'err'); if (!n) return toast('Nhập tên cần đặt', 'err'); mutate(() => { S.doc.setItemsName(ids, n); }); $('#ptName').value = ''; };
     $('#ptNewGo').onclick = () => { const ids = pointSel(), n = $('#ptNewName').value.trim(); if (!ids.length) return toast('Hãy chọn các điểm hoặc đường trước (quét khung hoặc Shift+bấm)', 'err'); if (!n) return toast('Nhập tên nhóm', 'err'); mutate(() => S.doc.setItemsGroup(ids, n, $('#ptColor').value)); $('#ptNewName').value = ''; };
+    $('#wallTblPlace').onclick = () => setTool('wtable'); $('#wallTblOff').onclick = () => mutate(() => { delete S.doc.wtable[S.page]; });
+    $('#opTblPlace').onclick = () => setTool('otable'); $('#opTblOff').onclick = () => mutate(() => { delete S.doc.otable[S.page]; });
     $('#lnTblPlace').onclick = () => setTool('ltable'); $('#lnTblOff').onclick = () => mutate(() => { delete S.doc.ltable[S.page]; });
     $('#ptTblPlace').onclick = () => setTool('ptable'); $('#ptTblOff').onclick = () => mutate(() => { delete S.doc.ptable[S.page]; });
     [['tblArea', 'area'], ['tblPts', 'points'], ['tblTot', 'total']].forEach(([id, k]) => { const c = $('#' + id); c.checked = !!S.doc.tblOpt[k]; c.onchange = () => mutate(() => { S.doc.tblOpt[k] = c.checked; }); });
@@ -1483,7 +1495,7 @@
       if (k === 'Enter' && S.draft) return finishDraft(!isLn(S.draft.tool));
       if (k === 'Backspace' && S.draft) { e.preventDefault(); const d = S.draft; if (d.mid) d.mid = null; else if (d.segs.length) { const s = d.segs.pop(); d.last = s.a; } else S.draft = null; return drawOverlay(); }
       if (k === 'Delete' && curSet().length > 1) { const L = curSet(); mutate(() => { for (const x of L) { if (x.kind === 'zone') S.doc.removeZone(x.id); else S.doc.removeItem(x.id); } S.msel = []; S.zsel = []; S.sel = null; }); return; }
-      if ((k === 'Delete') && S.sel) { const s = S.sel; mutate(() => { if (s.kind === 'ltable') delete S.doc.ltable[S.page]; else if (s.kind === 'ptable') delete S.doc.ptable[S.page]; else if (s.kind === 'table') delete S.doc.table[S.page]; else if (s.kind === 'zone') S.doc.removeZone(s.id); else S.doc.removeItem(s.id); S.sel = null; }); return; }
+      if ((k === 'Delete') && S.sel) { const s = S.sel; mutate(() => { if (s.kind === 'wtable') delete S.doc.wtable[S.page]; else if (s.kind === 'otable') delete S.doc.otable[S.page]; else if (s.kind === 'ltable') delete S.doc.ltable[S.page]; else if (s.kind === 'ptable') delete S.doc.ptable[S.page]; else if (s.kind === 'table') delete S.doc.table[S.page]; else if (s.kind === 'zone') S.doc.removeZone(s.id); else S.doc.removeItem(s.id); S.sel = null; }); return; }
       if (k === 'PageDown') return gotoPage(S.page + 1); if (k === 'PageUp') return gotoPage(S.page - 1);
       const t = TOOLS.find((x) => x && x[1] && x[1].toLowerCase() === k.toLowerCase() && !e.ctrlKey);
       if (t) return setTool(t[0]);
