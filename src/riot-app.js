@@ -9,13 +9,17 @@
   const TOOLS = [
     ['select', 'V', 'Chọn', 'Chọn / sửa điểm. Kéo điểm để chỉnh; nhấp đúp lên cạnh để thêm điểm; Alt+nhấp điểm để xóa; chuột phải lên vùng/đường để mở menu: Thêm điểm / Xóa điểm / Chuyển cung; Delete để xóa.'],
     ['calib', 'K', 'Tỉ lệ', 'Chỉnh tỉ lệ: bấm 2 điểm của một kích thước đã biết (con trỏ tự hút vào đầu mút/nét của bản vẽ; giữ Alt để tắt hút), rồi nhập số thật.'],
+    null,
     ['length', 'L', 'Đường line', 'Vẽ đường line (đơn hoặc nối tiếp): bấm từng điểm, mỗi đường tự đặt tên Line 1, 2… và vào bảng thống kê chiều dài; bấm Esc để kết thúc đường đang vẽ (Esc lần nữa để thoát lệnh); phím A bật/tắt cung (bấm điểm giữa cung rồi điểm cuối); Enter hoặc nhấp đúp để kết thúc; Shift giữ thẳng góc; Backspace lùi một điểm.'],
+    ['count', 'N', 'Điểm', 'Điểm đếm: bấm để đặt (cỡ không đổi khi zoom). Dùng lệnh Chọn: quét khung hoặc Shift+bấm để chọn nhiều điểm, rồi đổi màu hoặc đặt vào nhóm có tên để thống kê số lượng.'],
+    null,
     ['wall', 'W', 'Tường', 'Vẽ tường: bấm từng điểm như đường line (Esc kết thúc). Chọn nhóm tường ở cột phải; mỗi nhóm có độ dày và chiều cao, diện tích tường = chiều dài × chiều cao.'],
     ['opening', 'O', 'Lỗ mở tường', 'Lỗ mở tường (cửa đi / cửa sổ): chọn Cửa đi hoặc Cửa sổ ở cột phải, rồi bấm vào nét tường để gắn (tự trừ diện tích tường). Chọn cửa rồi kéo để trượt dọc tường.'],
+    null,
     ['zone', 'Z', 'Zone', 'Vẽ Zone: mặc định kéo chuột để được hình chữ nhật. Giữ chuột trái khoảng 2 giây để chọn Zigzag hoặc Tròn. Khi đang bo zigzag, giữ Ctrl để chọn cạnh thẳng / cung. Enter hoặc bấm lại điểm đầu để khép kín.'],
     ['hole', 'H', 'Lỗ', 'Khoét lỗ: vẽ phần cần trừ ngay trong Zone (tự nhận Zone chứa nó) (cách vẽ giống Zone: kéo chữ nhật, giữ 2 giây để chọn Zigzag/Tròn, giữ Ctrl để đổi cạnh).'],
+    null,
     ['dim', 'D', 'Kích thước', 'Thước kích thước: bấm điểm đầu, điểm cuối (giữ Shift để khoá góc 0/45/90/135/180°), rồi bấm vị trí đặt đường kích thước. Có số mm và tích 2 đầu.'],
-    ['count', 'N', 'Điểm', 'Điểm đếm: bấm để đặt (cỡ không đổi khi zoom). Dùng lệnh Chọn: quét khung hoặc Shift+bấm để chọn nhiều điểm, rồi đổi màu hoặc đặt vào nhóm có tên để thống kê số lượng.'],
     null,
     ['rect', '', '▭', 'Khung chữ nhật: bấm góc đầu rồi bấm góc đối diện.'], ['ellipse', '', '◯', 'Elip: bấm góc đầu rồi bấm góc đối diện.'], ['cloud', '', '☁', 'Khung mây: bấm góc đầu rồi góc đối diện (giữ Ctrl để đảo chiều mây).'],
     ['arrow', '', '↗', 'Mũi tên: bấm điểm đuôi rồi bấm điểm đầu mũi tên.'], ['ink', '', '✎', 'Vẽ tay: giữ chuột và vẽ.'], ['text', '', 'T', 'Chữ: bấm vào vị trí rồi gõ chữ ngay tại đó (nhấp đúp vào chữ để sửa).'], ['textbox', '', '▤', 'Textbox: bấm góc đầu, bấm góc đối diện của khung rồi gõ chữ ngay trong khung (Ctrl+Enter, Esc hoặc bấm ra ngoài để xong).'], ['callout', '', '💬', 'Callout: bấm 3 điểm — đầu mũi tên, điểm gãy, nơi đặt khung chữ — rồi gõ chữ ngay trong khung.'],
@@ -1351,7 +1355,7 @@
     ptable: '<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M3 10h18M12 10v9"/><circle cx="7.5" cy="14.5" r="1.4" fill="currentColor"/><circle cx="16.5" cy="14.5" r="1.4" fill="currentColor"/>',
     table: '<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M3 10h18M3 14.5h18M12 10v9"/>',
   };
-  const TOOL_LABEL = { zone: 'Diện tích', hole: 'Lỗ mở', length: 'Đường line', ltable: 'Bảng đường line', dim: 'Kích thước', count: 'Điểm', ptable: 'Bảng điểm', table: 'Bảng Zone', rect: 'Chữ nhật', ellipse: 'Elip', cloud: 'Mây', arrow: 'Mũi tên', highlight: 'Tô sáng', ink: 'Vẽ tay', text: 'Chữ', textbox: 'Textbox', callout: 'Callout', table: 'Bảng' };
+  const TOOL_LABEL = { zone: 'Diện tích', hole: 'Lỗ mở sàn', length: 'Đường line', ltable: 'Bảng đường line', dim: 'Kích thước', count: 'Điểm', ptable: 'Bảng điểm', table: 'Bảng Zone', rect: 'Chữ nhật', ellipse: 'Elip', cloud: 'Mây', arrow: 'Mũi tên', highlight: 'Tô sáng', ink: 'Vẽ tay', text: 'Chữ', textbox: 'Textbox', callout: 'Callout', table: 'Bảng' };
   // nút nhóm kiểu Photoshop: bấm = chữ nhật mặc định; giữ ~2 giây = menu Zigzag / Tròn / Chữ nhật
   function groupButton(b, tool) {
     b.classList.add('grp'); let timer = null, held = false;
@@ -1376,7 +1380,9 @@
       return b;
     };
     const box = $('#tools'), rib = ['rect', 'ellipse', 'cloud', 'arrow', 'ink', 'text', 'textbox', 'callout'];
-    for (const t of TOOLS) { if (!t) continue; if (!rib.includes(t[0])) box.appendChild(mkBtn(t)); }
+    // nhóm công cụ bổ trợ nhau, ngăn cách bằng vạch: Chọn+Tỉ lệ | Line+Điểm | Tường+Lỗ mở tường | Diện tích+Lỗ mở sàn | Kích thước
+    for (const t of TOOLS) { if (!t) { if (box.lastChild && !box.lastChild.classList.contains('sep')) { const sp = document.createElement('div'); sp.className = 'sep'; box.appendChild(sp); } continue; } if (!rib.includes(t[0])) box.appendChild(mkBtn(t)); }
+    if (box.lastChild && box.lastChild.classList.contains('sep')) box.lastChild.remove();
     const rb = $('#ribbon');
     for (const [label, ids] of RIBBON) {
       const g = document.createElement('div'); g.className = 'rg'; const row = document.createElement('div'); row.className = 'rb';

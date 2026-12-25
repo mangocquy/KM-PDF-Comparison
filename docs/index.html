@@ -3548,13 +3548,17 @@ a.btn{text-decoration:none;color:var(--text)}
   const TOOLS = [
     [&#39;select&#39;, &#39;V&#39;, &#39;Chọn&#39;, &#39;Chọn / sửa điểm. Kéo điểm để chỉnh; nhấp đúp lên cạnh để thêm điểm; Alt+nhấp điểm để xóa; chuột phải lên vùng/đường để mở menu: Thêm điểm / Xóa điểm / Chuyển cung; Delete để xóa.&#39;],
     [&#39;calib&#39;, &#39;K&#39;, &#39;Tỉ lệ&#39;, &#39;Chỉnh tỉ lệ: bấm 2 điểm của một kích thước đã biết (con trỏ tự hút vào đầu mút/nét của bản vẽ; giữ Alt để tắt hút), rồi nhập số thật.&#39;],
+    null,
     [&#39;length&#39;, &#39;L&#39;, &#39;Đường line&#39;, &#39;Vẽ đường line (đơn hoặc nối tiếp): bấm từng điểm, mỗi đường tự đặt tên Line 1, 2… và vào bảng thống kê chiều dài; bấm Esc để kết thúc đường đang vẽ (Esc lần nữa để thoát lệnh); phím A bật/tắt cung (bấm điểm giữa cung rồi điểm cuối); Enter hoặc nhấp đúp để kết thúc; Shift giữ thẳng góc; Backspace lùi một điểm.&#39;],
+    [&#39;count&#39;, &#39;N&#39;, &#39;Điểm&#39;, &#39;Điểm đếm: bấm để đặt (cỡ không đổi khi zoom). Dùng lệnh Chọn: quét khung hoặc Shift+bấm để chọn nhiều điểm, rồi đổi màu hoặc đặt vào nhóm có tên để thống kê số lượng.&#39;],
+    null,
     [&#39;wall&#39;, &#39;W&#39;, &#39;Tường&#39;, &#39;Vẽ tường: bấm từng điểm như đường line (Esc kết thúc). Chọn nhóm tường ở cột phải; mỗi nhóm có độ dày và chiều cao, diện tích tường = chiều dài × chiều cao.&#39;],
     [&#39;opening&#39;, &#39;O&#39;, &#39;Lỗ mở tường&#39;, &#39;Lỗ mở tường (cửa đi / cửa sổ): chọn Cửa đi hoặc Cửa sổ ở cột phải, rồi bấm vào nét tường để gắn (tự trừ diện tích tường). Chọn cửa rồi kéo để trượt dọc tường.&#39;],
+    null,
     [&#39;zone&#39;, &#39;Z&#39;, &#39;Zone&#39;, &#39;Vẽ Zone: mặc định kéo chuột để được hình chữ nhật. Giữ chuột trái khoảng 2 giây để chọn Zigzag hoặc Tròn. Khi đang bo zigzag, giữ Ctrl để chọn cạnh thẳng / cung. Enter hoặc bấm lại điểm đầu để khép kín.&#39;],
     [&#39;hole&#39;, &#39;H&#39;, &#39;Lỗ&#39;, &#39;Khoét lỗ: vẽ phần cần trừ ngay trong Zone (tự nhận Zone chứa nó) (cách vẽ giống Zone: kéo chữ nhật, giữ 2 giây để chọn Zigzag/Tròn, giữ Ctrl để đổi cạnh).&#39;],
+    null,
     [&#39;dim&#39;, &#39;D&#39;, &#39;Kích thước&#39;, &#39;Thước kích thước: bấm điểm đầu, điểm cuối (giữ Shift để khoá góc 0/45/90/135/180°), rồi bấm vị trí đặt đường kích thước. Có số mm và tích 2 đầu.&#39;],
-    [&#39;count&#39;, &#39;N&#39;, &#39;Điểm&#39;, &#39;Điểm đếm: bấm để đặt (cỡ không đổi khi zoom). Dùng lệnh Chọn: quét khung hoặc Shift+bấm để chọn nhiều điểm, rồi đổi màu hoặc đặt vào nhóm có tên để thống kê số lượng.&#39;],
     null,
     [&#39;rect&#39;, &#39;&#39;, &#39;▭&#39;, &#39;Khung chữ nhật: bấm góc đầu rồi bấm góc đối diện.&#39;], [&#39;ellipse&#39;, &#39;&#39;, &#39;◯&#39;, &#39;Elip: bấm góc đầu rồi bấm góc đối diện.&#39;], [&#39;cloud&#39;, &#39;&#39;, &#39;☁&#39;, &#39;Khung mây: bấm góc đầu rồi góc đối diện (giữ Ctrl để đảo chiều mây).&#39;],
     [&#39;arrow&#39;, &#39;&#39;, &#39;↗&#39;, &#39;Mũi tên: bấm điểm đuôi rồi bấm điểm đầu mũi tên.&#39;], [&#39;ink&#39;, &#39;&#39;, &#39;✎&#39;, &#39;Vẽ tay: giữ chuột và vẽ.&#39;], [&#39;text&#39;, &#39;&#39;, &#39;T&#39;, &#39;Chữ: bấm vào vị trí rồi gõ chữ ngay tại đó (nhấp đúp vào chữ để sửa).&#39;], [&#39;textbox&#39;, &#39;&#39;, &#39;▤&#39;, &#39;Textbox: bấm góc đầu, bấm góc đối diện của khung rồi gõ chữ ngay trong khung (Ctrl+Enter, Esc hoặc bấm ra ngoài để xong).&#39;], [&#39;callout&#39;, &#39;&#39;, &#39;💬&#39;, &#39;Callout: bấm 3 điểm — đầu mũi tên, điểm gãy, nơi đặt khung chữ — rồi gõ chữ ngay trong khung.&#39;],
@@ -4890,7 +4894,7 @@ a.btn{text-decoration:none;color:var(--text)}
     ptable: &#39;&lt;rect x=&quot;3&quot; y=&quot;5&quot; width=&quot;18&quot; height=&quot;14&quot; rx=&quot;1&quot;/&gt;&lt;path d=&quot;M3 10h18M12 10v9&quot;/&gt;&lt;circle cx=&quot;7.5&quot; cy=&quot;14.5&quot; r=&quot;1.4&quot; fill=&quot;currentColor&quot;/&gt;&lt;circle cx=&quot;16.5&quot; cy=&quot;14.5&quot; r=&quot;1.4&quot; fill=&quot;currentColor&quot;/&gt;&#39;,
     table: &#39;&lt;rect x=&quot;3&quot; y=&quot;5&quot; width=&quot;18&quot; height=&quot;14&quot; rx=&quot;1&quot;/&gt;&lt;path d=&quot;M3 10h18M3 14.5h18M12 10v9&quot;/&gt;&#39;,
   };
-  const TOOL_LABEL = { zone: &#39;Diện tích&#39;, hole: &#39;Lỗ mở&#39;, length: &#39;Đường line&#39;, ltable: &#39;Bảng đường line&#39;, dim: &#39;Kích thước&#39;, count: &#39;Điểm&#39;, ptable: &#39;Bảng điểm&#39;, table: &#39;Bảng Zone&#39;, rect: &#39;Chữ nhật&#39;, ellipse: &#39;Elip&#39;, cloud: &#39;Mây&#39;, arrow: &#39;Mũi tên&#39;, highlight: &#39;Tô sáng&#39;, ink: &#39;Vẽ tay&#39;, text: &#39;Chữ&#39;, textbox: &#39;Textbox&#39;, callout: &#39;Callout&#39;, table: &#39;Bảng&#39; };
+  const TOOL_LABEL = { zone: &#39;Diện tích&#39;, hole: &#39;Lỗ mở sàn&#39;, length: &#39;Đường line&#39;, ltable: &#39;Bảng đường line&#39;, dim: &#39;Kích thước&#39;, count: &#39;Điểm&#39;, ptable: &#39;Bảng điểm&#39;, table: &#39;Bảng Zone&#39;, rect: &#39;Chữ nhật&#39;, ellipse: &#39;Elip&#39;, cloud: &#39;Mây&#39;, arrow: &#39;Mũi tên&#39;, highlight: &#39;Tô sáng&#39;, ink: &#39;Vẽ tay&#39;, text: &#39;Chữ&#39;, textbox: &#39;Textbox&#39;, callout: &#39;Callout&#39;, table: &#39;Bảng&#39; };
   // nút nhóm kiểu Photoshop: bấm = chữ nhật mặc định; giữ ~2 giây = menu Zigzag / Tròn / Chữ nhật
   function groupButton(b, tool) {
     b.classList.add(&#39;grp&#39;); let timer = null, held = false;
@@ -4915,7 +4919,9 @@ a.btn{text-decoration:none;color:var(--text)}
       return b;
     };
     const box = $(&#39;#tools&#39;), rib = [&#39;rect&#39;, &#39;ellipse&#39;, &#39;cloud&#39;, &#39;arrow&#39;, &#39;ink&#39;, &#39;text&#39;, &#39;textbox&#39;, &#39;callout&#39;];
-    for (const t of TOOLS) { if (!t) continue; if (!rib.includes(t[0])) box.appendChild(mkBtn(t)); }
+    // nhóm công cụ bổ trợ nhau, ngăn cách bằng vạch: Chọn+Tỉ lệ | Line+Điểm | Tường+Lỗ mở tường | Diện tích+Lỗ mở sàn | Kích thước
+    for (const t of TOOLS) { if (!t) { if (box.lastChild &amp;&amp; !box.lastChild.classList.contains(&#39;sep&#39;)) { const sp = document.createElement(&#39;div&#39;); sp.className = &#39;sep&#39;; box.appendChild(sp); } continue; } if (!rib.includes(t[0])) box.appendChild(mkBtn(t)); }
+    if (box.lastChild &amp;&amp; box.lastChild.classList.contains(&#39;sep&#39;)) box.lastChild.remove();
     const rb = $(&#39;#ribbon&#39;);
     for (const [label, ids] of RIBBON) {
       const g = document.createElement(&#39;div&#39;); g.className = &#39;rg&#39;; const row = document.createElement(&#39;div&#39;); row.className = &#39;rb&#39;;
