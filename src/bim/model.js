@@ -10,7 +10,7 @@
   const LOC = { center: 'Đường tim tường', ext: 'Mặt hoàn thiện: phía ngoài', int: 'Mặt hoàn thiện: phía trong' };
   const WALL_DEF = () => ({ base: 1, baseOff: 0, top: 'unc', topOff: 0, h: null, loc: 'center', room: true, struct: false, comments: '', mark: '', phase: 'new', phaseDem: 'none' });
   class BimDoc {
-    constructor() { this.groups = []; this.walls = []; this.nextId = 1; this.groupSeq = 0; this.name = 'Dự án BIM'; this.levels = [{ id: 1, name: 'Tầng 1', elev: 0 }]; this.grids = []; this.gridSeq = 0; this.dims = []; this.dimSeq = 0; this.viewRanges = {}; this.viewProps = {}; this.openings = []; this.floors = []; this.columns = []; this.sections = []; this.sheets = []; this.types = defaultTypes(); this.stairs = []; this.railings = []; this.eseq = { open: 0, floor: 0, col: 0, sec: 0, sheet: 0 }; this.addGroup(); }
+    constructor() { this.groups = []; this.walls = []; this.nextId = 1; this.groupSeq = 0; this.name = 'Dự án BIM'; this.levels = [{ id: 1, name: 'Tầng 1', elev: 0 }]; this.grids = []; this.gridSeq = 0; this.dims = []; this.dimSeq = 0; this.viewRanges = {}; this.viewProps = {}; this.openings = []; this.floors = []; this.columns = []; this.sections = []; this.sheets = []; this.types = defaultTypes(); this.stairs = []; this.railings = []; this.rooms = []; this.areas = []; this.seps = []; this.schedules = []; this.eseq = { open: 0, floor: 0, col: 0, sec: 0, sheet: 0, stair: 0, rail: 0, room: 0, area: 0, sep: 0, sched: 0 }; this.addGroup(); }
     level(id) { return this.levels.find((l) => l.id === id) || this.levels[0]; }
     /* cao độ chân/đỉnh thực của tường (mm): chân = mức + lệch chân; đỉnh = chiều cao tự do hoặc mức đỉnh + lệch đỉnh */
     wallZ(w) {
@@ -175,7 +175,7 @@
       }
       for (const o of out) o.poly = this.wallPolygon(w, o.ua, o.ub); return out;
     }
-    toJSON() { return { types: this.types, openings: this.openings, floors: this.floors, stairs: this.stairs, railings: this.railings, columns: this.columns, sections: this.sections, sheets: this.sheets, eseq: this.eseq, viewProps: this.viewProps, viewRanges: this.viewRanges, dims: this.dims, dimSeq: this.dimSeq, grids: this.grids, gridSeq: this.gridSeq, version: VERSION, name: this.name, nextId: this.nextId, groupSeq: this.groupSeq, groups: this.groups, walls: this.walls, levels: this.levels }; }
+    toJSON() { return { types: this.types, openings: this.openings, floors: this.floors, stairs: this.stairs, railings: this.railings, rooms: this.rooms, areas: this.areas, seps: this.seps, schedules: this.schedules, columns: this.columns, sections: this.sections, sheets: this.sheets, eseq: this.eseq, viewProps: this.viewProps, viewRanges: this.viewRanges, dims: this.dims, dimSeq: this.dimSeq, grids: this.grids, gridSeq: this.gridSeq, version: VERSION, name: this.name, nextId: this.nextId, groupSeq: this.groupSeq, groups: this.groups, walls: this.walls, levels: this.levels }; }
     static fromJSON(data) {
       const d = new BimDoc(); if (!data) return d;
       d.groups = (data.groups && data.groups.length ? data.groups : d.groups).map((g) => Object.assign({}, g)); if (data.levels && data.levels.length) d.levels = data.levels.map((l) => Object.assign({}, l)); d.walls = (data.walls || []).map((w) => Object.assign(WALL_DEF(), w, { a: w.a.slice(), b: w.b.slice() }));
@@ -184,7 +184,7 @@
       d.viewRanges = JSON.parse(JSON.stringify(data.viewRanges || {})); d.viewProps = JSON.parse(JSON.stringify(data.viewProps || {}));
       d.dims = (data.dims || []).map((x) => JSON.parse(JSON.stringify(x))); d.dimSeq = data.dimSeq || d.dims.reduce((m, x) => Math.max(m, x.id), 0);
       if (data.types) { const dt = defaultTypes(); for (const c of Object.keys(dt)) d.types[c] = (data.types[c] && data.types[c].length ? data.types[c] : dt[c]).map((t) => ({ id: t.id, name: t.name, p: Object.assign({}, t.p) })); }
-      d.stairs = JSON.parse(JSON.stringify(data.stairs || [])); d.railings = JSON.parse(JSON.stringify(data.railings || [])); for (const k of ['openings', 'floors', 'columns', 'sections', 'sheets']) d[k] = JSON.parse(JSON.stringify(data[k] || [])); d.eseq = Object.assign({ open: 0, floor: 0, col: 0, sec: 0, sheet: 0, stair: 0, rail: 0 }, data.eseq);
+      d.stairs = JSON.parse(JSON.stringify(data.stairs || [])); d.railings = JSON.parse(JSON.stringify(data.railings || [])); for (const k of ['rooms', 'areas', 'seps', 'schedules']) d[k] = JSON.parse(JSON.stringify(data[k] || [])); for (const k of ['openings', 'floors', 'columns', 'sections', 'sheets']) d[k] = JSON.parse(JSON.stringify(data[k] || [])); d.eseq = Object.assign({ open: 0, floor: 0, col: 0, sec: 0, sheet: 0, stair: 0, rail: 0, room: 0, area: 0, sep: 0, sched: 0 }, data.eseq);
       for (const w of d.walls) { if (!d.group(w.grp)) w.grp = d.groups[0].id; if (!d.levels.some((l) => l.id === w.base)) w.base = d.levels[0].id; }
       return d;
     }
@@ -428,7 +428,7 @@
     railPoly(r) { const dx = r.b[0] - r.a[0], dy = r.b[1] - r.a[1], L = Math.hypot(dx, dy) || 1, n = [-dy / L * r.t / 2, dx / L * r.t / 2]; return [[r.a[0] + n[0], r.a[1] + n[1]], [r.b[0] + n[0], r.b[1] + n[1]], [r.b[0] - n[0], r.b[1] - n[1]], [r.a[0] - n[0], r.a[1] - n[1]]]; },
     /* lan can quanh mép sàn (theo cao độ mặt sàn) */
     railsAroundFloor(f, props) { const out = [], z = this.floorZ(f); for (let i = 0; i < f.pts.length; i++) { const r = this.addRailing(f.pts[i], f.pts[(i + 1) % f.pts.length], Object.assign({ base: f.base, baseOff: (f.off || 0) }, props || {})); if (r) out.push(r); } return out; },
-    syncFloors() { for (const f of this.floors) if (f.bound && f.bound.length) { const lp = this.loopFromWalls(f.bound); if (lp) f.pts = lp; } },
+    syncFloors() { this.syncRooms(); for (const f of this.floors) if (f.bound && f.bound.length) { const lp = this.loopFromWalls(f.bound); if (lp) f.pts = lp; } },
     demolished(e) { return !!e.phaseDem && e.phaseDem !== 'none'; },
     /* xoay quanh tâm / đối xứng qua trục dọc đi qua tâm — cho sàn, cột, cửa, mặt cắt */
     rotateElem(kind, e, deg) {
@@ -471,6 +471,82 @@
     removeViewport(sid, vid) { const s = this.sheet(sid); if (!s) return false; const i = s.views.findIndex((q) => q.id === vid); if (i < 0) return false; s.views.splice(i, 1); return true; },
     viewUsedOnSheet(view) { return this.sheets.some((s) => s.views.some((v) => v.view === view)); }
   });
-  const api = { TYPE_KEYS, TYPE_LABEL, MAT, SHEET_SIZES, OPEN_DEF, shoelace, BimDoc, LOC, arcPoints, VERSION, PALETTE, nearestOnSeg, rayHitSeg, dist };
+  /* ===== Phòng / Diện tích / Đường phân chia phòng / Bảng thống kê ===== */
+  const ROOM_COL = ['#f6d6c4', '#d4e6c7', '#cfe0f2', '#f2e3b8', '#e1d0ee', '#c9ebe6', '#f3cfdc', '#dfe2c0'];
+  const pip = (p, pts) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const a = pts[i], b = pts[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+  Object.assign(BimDoc.prototype, {
+    room(id) { return this.rooms.find((r) => r.id === id); },
+    area(id) { return this.areas.find((r) => r.id === id); },
+    sep(id) { return this.seps.find((r) => r.id === id); },
+    addSep(a, b, base) { if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 50) return null; const s = { id: (this.eseq.sep = (this.eseq.sep || 0) + 1), a: [a[0], a[1]], b: [b[0], b[1]], base: base || this.levels[0].id }; this.seps.push(s); return s; },
+    removeSep(id) { const n = this.seps.length; this.seps = this.seps.filter((s) => s.id !== id); return n !== this.seps.length; },
+    /* các mặt (vòng kín) của đồ thị tường + đường phân chia trên một tầng; mỗi mặt: {pts, area, hes:[{a,b,w}]} */
+    planFaces(levelId) {
+      const segs = []; for (const w of this.walls) if (w.base === levelId) segs.push({ a: w.a, b: w.b, w }); for (const s of this.seps) if (s.base === levelId) segs.push({ a: s.a, b: s.b, w: null });
+      const ps = segs.map(() => [0, 1]);
+      for (let i = 0; i < segs.length; i++) for (let j = i + 1; j < segs.length; j++) {
+        const A = segs[i], B = segs[j], r = [A.a[0] === undefined ? 0 : A.b[0] - A.a[0], A.b[1] - A.a[1]], s = [B.b[0] - B.a[0], B.b[1] - B.a[1]], rxs = r[0] * s[1] - r[1] * s[0]; if (Math.abs(rxs) < 1e-9) continue;
+        const qp = [B.a[0] - A.a[0], B.a[1] - A.a[1]], t = (qp[0] * s[1] - qp[1] * s[0]) / rxs, u = (qp[0] * r[1] - qp[1] * r[0]) / rxs, tl = 3 / Math.hypot(r[0], r[1]), ul = 3 / Math.hypot(s[0], s[1]);
+        if (t >= -tl && t <= 1 + tl && u >= -ul && u <= 1 + ul) { ps[i].push(Math.max(0, Math.min(1, t))); ps[j].push(Math.max(0, Math.min(1, u))); }
+      }
+      const nodes = [], nid = (p) => { for (let i = 0; i < nodes.length; i++) if (Math.hypot(nodes[i][0] - p[0], nodes[i][1] - p[1]) < 3) return i; nodes.push([p[0], p[1]]); return nodes.length - 1; };
+      const he = [], seen = new Set();
+      segs.forEach((sg, i) => {
+        const L = Math.hypot(sg.b[0] - sg.a[0], sg.b[1] - sg.a[1]), tt = ps[i].slice().sort((x, y) => x - y), pts = tt.map((t) => [sg.a[0] + (sg.b[0] - sg.a[0]) * t, sg.a[1] + (sg.b[1] - sg.a[1]) * t]);
+        for (let k = 0; k + 1 < pts.length; k++) { if (Math.hypot(pts[k + 1][0] - pts[k][0], pts[k + 1][1] - pts[k][1]) < 3) continue; const u = nid(pts[k]), v = nid(pts[k + 1]); if (u === v) continue; const key = Math.min(u, v) + '_' + Math.max(u, v); if (seen.has(key)) continue; seen.add(key); he.push({ u, v, w: sg.w, fwd: true }, { u: v, v: u, w: sg.w, fwd: false }); }
+      });
+      const out = nodes.map(() => []); he.forEach((h, i) => out[h.u].push(i)); const ang = (i) => Math.atan2(nodes[he[i].v][1] - nodes[he[i].u][1], nodes[he[i].v][0] - nodes[he[i].u][0]); out.forEach((l) => l.sort((x, y) => ang(x) - ang(y)));
+      const vis = new Array(he.length).fill(false), faces = [];
+      for (let s = 0; s < he.length; s++) {
+        if (vis[s]) continue; const cyc = []; let h = s, guard = 0;
+        while (!vis[h] && guard++ < 10000) { vis[h] = true; cyc.push(h); const l = out[he[h].v], i = l.indexOf(h ^ 1); h = l[(i - 1 + l.length) % l.length]; }
+        if (h !== s) continue;
+        const st = []; for (const x of cyc) { if (st.length && st[st.length - 1] === (x ^ 1)) st.pop(); else st.push(x); } while (st.length > 1 && st[0] === (st[st.length - 1] ^ 1)) { st.shift(); st.pop(); }
+        if (st.length < 3) continue; const pts = st.map((x) => nodes[he[x].u]), ar = shoelace(pts);
+        if (ar > 1000) faces.push({ pts, area: ar, hes: st.map((x) => ({ a: nodes[he[x].u], b: nodes[he[x].v], w: he[x].w, fwd: he[x].fwd, wa: he[x].w ? he[x].w.a : null })) });
+      }
+      return faces;
+    },
+    /* biên phòng: thụt vào mép tường (inset=true) hoặc theo tim tường */
+    faceAt(levelId, p, inset) {
+      let best = null; for (const f of this.planFaces(levelId)) if (pip(p, f.pts) && (!best || f.area < best.area)) best = f; if (!best) return null; if (!inset) return best.pts.map((q) => [q[0], q[1]]);
+      const H = best.hes, n = H.length, lines = H.map((h) => { const dx = h.b[0] - h.a[0], dy = h.b[1] - h.a[1], L = Math.hypot(dx, dy) || 1, u = [dx / L, dy / L], nn = [-u[1], u[0]]; let d = 0; if (h.w) { const e = this.edges(h.w), same = (h.w.b[0] - h.w.a[0]) * dx + (h.w.b[1] - h.w.a[1]) * dy > 0; d = same ? e.eL : -e.eR; } return { p: [h.a[0] + nn[0] * d, h.a[1] + nn[1] * d], u, n: nn, d, a: h.a }; });
+      const res = []; for (let k = 0; k < n; k++) { const A = lines[(k - 1 + n) % n], B = lines[k], cr = A.u[0] * B.u[1] - A.u[1] * B.u[0]; if (Math.abs(cr) < 1e-6) { res.push([B.p[0], B.p[1]]); continue; } const t = ((B.p[0] - A.p[0]) * B.u[1] - (B.p[1] - A.p[1]) * B.u[0]) / cr; res.push([A.p[0] + A.u[0] * t, A.p[1] + A.u[1] * t]); }
+      return Math.abs(shoelace(res)) > 100 ? res : best.pts.map((q) => [q[0], q[1]]);
+    },
+    addRoom(pts, props) { if (!pts || pts.length < 3) return null; const id = (this.eseq.room = (this.eseq.room || 0) + 1), r = Object.assign({ id, base: this.levels[0].id, pts: pts.map((p) => [p[0], p[1]]), seed: null, name: 'Phòng', num: String(id), mark: '', tag: true, color: ROOM_COL[(id - 1) % ROOM_COL.length], h: 2700, fn: '', dept: '', finish: '' }, props || {}); r.id = id; this.rooms.push(r); return r; },
+    addRoomAt(p, levelId, props) { const pts = this.faceAt(levelId, p, true); if (!pts) return null; return this.addRoom(pts, Object.assign({ base: levelId, seed: [p[0], p[1]] }, props || {})); },
+    setRoom(id, p) { const r = this.room(id); if (!r) return false; for (const k of ['name', 'num', 'mark', 'fn', 'dept', 'finish']) if (p[k] !== undefined) r[k] = String(p[k]); if (p.h !== undefined) { if (!(+p.h > 0)) return false; r.h = +p.h; } if (p.tag !== undefined) r.tag = !!p.tag; if (p.color) r.color = p.color; if (p.base !== undefined) r.base = this.level(+p.base).id; return applyExtra(r, p, ['comments', 'phase', 'phaseDem']); },
+    removeRoom(id) { const n = this.rooms.length; this.rooms = this.rooms.filter((r) => r.id !== id); return n !== this.rooms.length; },
+    addArea(pts, props) { if (!pts || pts.length < 3) return null; const id = (this.eseq.area = (this.eseq.area || 0) + 1), r = Object.assign({ id, base: this.levels[0].id, pts: pts.map((p) => [p[0], p[1]]), seed: null, name: '', scheme: 'Diện tích thô', mark: '', tag: true }, props || {}); r.id = id; this.areas.push(r); return r; },
+    addAreaAt(p, levelId, props) { const pts = this.faceAt(levelId, p, false); if (!pts) return null; return this.addArea(pts, Object.assign({ base: levelId, seed: [p[0], p[1]] }, props || {})); },
+    setArea(id, p) { const r = this.area(id); if (!r) return false; for (const k of ['name', 'scheme', 'mark']) if (p[k] !== undefined) r[k] = String(p[k]); if (p.tag !== undefined) r.tag = !!p.tag; if (p.base !== undefined) r.base = this.level(+p.base).id; return applyExtra(r, p, ['comments', 'phase', 'phaseDem']); },
+    removeArea(id) { const n = this.areas.length; this.areas = this.areas.filter((r) => r.id !== id); return n !== this.areas.length; },
+    polyArea(pts) { return Math.abs(shoelace(pts)); },
+    polyPerim(pts) { let s = 0; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; s += Math.hypot(b[0] - a[0], b[1] - a[1]); } return s; },
+    /* phòng/diện tích tự cập nhật theo tường (có điểm gốc seed) */
+    syncRooms() { for (const r of this.rooms) if (r.seed) { const p = this.faceAt(r.base, r.seed, true); if (p) r.pts = p; } for (const r of this.areas) if (r.seed) { const p = this.faceAt(r.base, r.seed, false); if (p) r.pts = p; } },
+    centroid(pts) { let a = 0, cx = 0, cy = 0; for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length], c = p[0] * q[1] - q[0] * p[1]; a += c; cx += (p[0] + q[0]) * c; cy += (p[1] + q[1]) * c; } if (Math.abs(a) < 1e-6) return this._centroid(pts); return [cx / (3 * a), cy / (3 * a)]; },
+    /* điểm đặt nhãn: tâm hình học nếu nằm trong, nếu không lấy điểm trong gần tâm nhất */
+    labelPoint(pts) { const c = this.centroid(pts); if (pip(c, pts)) return c; const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]); let best = null; for (let i = 0; i < 12; i++) for (let j = 0; j < 12; j++) { const q = [Math.min(...xs) + (Math.max(...xs) - Math.min(...xs)) * (i + 0.5) / 12, Math.min(...ys) + (Math.max(...ys) - Math.min(...ys)) * (j + 0.5) / 12]; if (pip(q, pts)) { const d = Math.hypot(q[0] - c[0], q[1] - c[1]); if (!best || d < best.d) best = { q, d }; } } return best ? best.q : c; },
+    /* ---- Bảng thống kê ---- */
+    schedule(id) { return this.schedules.find((s) => s.id === id); },
+    addSchedule(cat, name) { const id = (this.eseq.sched = (this.eseq.sched || 0) + 1); const s = { id, cat, name: name || SCHED_NAME[cat] || cat }; this.schedules.push(s); return s; },
+    removeSchedule(id) { const n = this.schedules.length; this.schedules = this.schedules.filter((s) => s.id !== id); return n !== this.schedules.length; },
+    scheduleData(cat) {
+      const lv = (id) => (this.level(id) || {}).name || '', m2 = (v) => Math.round(v / 1e4) / 100, m = (v) => Math.round(v / 10) / 100, m3 = (v) => Math.round(v / 1e7) / 100, rows = []; let cols = [], tot = null;
+      const sum = (i) => Math.round(rows.reduce((s, r) => s + (+r[i] || 0), 0) * 100) / 100;
+      if (cat === 'rooms') { cols = ['Số', 'Tên phòng', 'Tầng', 'Diện tích (m²)', 'Chu vi (m)', 'Cao (mm)', 'Công năng', 'Mark']; for (const r of this.rooms) rows.push([r.num, r.name, lv(r.base), m2(this.polyArea(r.pts)), m(this.polyPerim(r.pts)), r.h, r.fn, r.mark]); tot = ['', 'Tổng', '', sum(3), '', '', '', '']; }
+      else if (cat === 'areas') { cols = ['Tên', 'Sơ đồ diện tích', 'Tầng', 'Diện tích (m²)', 'Chu vi (m)', 'Mark']; for (const r of this.areas) rows.push([r.name || ('Diện tích ' + r.id), r.scheme, lv(r.base), m2(this.polyArea(r.pts)), m(this.polyPerim(r.pts)), r.mark]); tot = ['Tổng', '', '', sum(3), '', '']; }
+      else if (cat === 'doors' || cat === 'windows') { cols = ['Mark', 'Loại (Type)', 'Rộng (mm)', 'Cao (mm)', 'Cao ngưỡng (mm)', 'Tường', 'Tầng']; for (const o of this.openings.filter((x) => x.kind === (cat === 'doors' ? 'door' : 'window'))) { const w = this.wall(o.wall), t = this.typeOf(o.kind, o.type); rows.push([o.mark || String(o.id), t ? t.name : '', o.w, o.h, o.sill, w ? 'Tường ' + w.id : '', w ? lv(w.base) : '']); } tot = ['Tổng số: ' + rows.length, '', '', '', '', '', '']; }
+      else if (cat === 'walls') { cols = ['Tường', 'Loại', 'Tầng', 'Dài (m)', 'Cao (mm)', 'Diện tích (m²)', 'Thể tích (m³)']; for (const w of this.walls) { const g = this.group(w.grp), L = this.length(w), H = this.wallH(w); rows.push(['Tường ' + w.id, g.name, lv(w.base), m(L), H, m2(L * H), m3(L * H * g.thickMm)]); } tot = ['Tổng', '', '', sum(3), '', sum(5), sum(6)]; }
+      else if (cat === 'floors') { cols = ['Sàn / Trần / Mái', 'Loại', 'Tầng', 'Dày (mm)', 'Diện tích (m²)', 'Thể tích (m³)']; for (const f of this.floors) rows.push([(f.sub === 'ceiling' ? 'Trần ' : f.sub === 'roof' ? 'Mái ' : 'Sàn ') + f.id, f.mat || '', lv(f.base), f.thick, m2(this.floorArea(f)), m3(this.floorArea(f) * f.thick)]); tot = ['Tổng', '', '', '', sum(4), sum(5)]; }
+      else if (cat === 'columns') { cols = ['Cột', 'Hình dạng', 'Rộng (mm)', 'Sâu (mm)', 'Cao (mm)', 'Tầng']; for (const c of this.columns) { const z = this.columnZ(c); rows.push(['Cột ' + c.id, c.shape === 'round' ? 'Tròn' : 'Chữ nhật', c.w, c.shape === 'round' ? c.w : c.d, Math.round(z.z1 - z.z0), lv(c.base)]); } tot = ['Tổng số: ' + rows.length, '', '', '', '', '']; }
+      else if (cat === 'stairs') { cols = ['Cầu thang', 'Kiểu', 'Tầng', 'Số bậc', 'Cao bậc (mm)', 'Rộng (mm)', 'Cao (mm)']; for (const s of this.stairs) { const g = this.stairGeom(s); rows.push(['Cầu thang ' + s.id, { straight: 'Thẳng', L: 'Chữ L', U: 'Chữ U', ramp: 'Dốc' }[s.form || 'straight'], lv(s.base), g.n, Math.round(g.riser * 10) / 10, s.w, Math.round(g.R)]); } tot = ['Tổng số: ' + rows.length, '', '', '', '', '', '']; }
+      return { cols, rows, tot };
+    },
+  });
+  const SCHED_NAME = { rooms: 'Bảng thống kê phòng', areas: 'Bảng thống kê diện tích', doors: 'Bảng thống kê cửa đi', windows: 'Bảng thống kê cửa sổ', walls: 'Bảng thống kê tường', floors: 'Bảng thống kê sàn/trần/mái', columns: 'Bảng thống kê cột', stairs: 'Bảng thống kê cầu thang' };
+  const api = { SCHED_NAME, TYPE_KEYS, TYPE_LABEL, MAT, SHEET_SIZES, OPEN_DEF, shoelace, BimDoc, LOC, arcPoints, VERSION, PALETTE, nearestOnSeg, rayHitSeg, dist };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else (root.KMBim = root.KMBim || {}).model = api;
 })(typeof self !== 'undefined' ? self : globalThis);

@@ -214,3 +214,16 @@ test('Thang chữ L/U, dốc, mái dốc, lan can quanh sàn', () => {
   d.setFloor(f.id, { form: 'shed' }); assert.ok(d.roofRise(f)(2000, 3000) > d.roofRise(f)(2000, 0));
   assert.equal(d.railsAroundFloor(f).length, 4);
 });
+
+test('Phòng tự nhận biên từ vòng tường, thụt mép tường, theo tường khi sửa; diện tích; thống kê', () => {
+  const d = new M.BimDoc(); const P = [[0, 0], [5000, 0], [5000, 4000], [0, 4000]]; P.forEach((p, i) => d.addWall(p, P[(i + 1) % 4], 1));
+  const r = d.addRoomAt([2500, 2000], 1); assert.ok(r);
+  const t = d.groups[0].thickMm; assert.ok(Math.abs(d.polyArea(r.pts) - (5000 - t) * (4000 - t)) < 10, String(d.polyArea(r.pts)));
+  const a = d.addAreaAt([2500, 2000], 1); assert.ok(Math.abs(d.polyArea(a.pts) - 5000 * 4000) < 10);
+  d.addWall([2500, 0], [2500, 4000], 1); d.syncRooms(); assert.ok(d.polyArea(r.pts) < (5000 - t) * (4000 - t) * 0.6);
+  assert.equal(d.addRoomAt([9000, 9000], 1), null);
+  const sp = d.addSep([0, 2000], [5000, 2000], 1); assert.ok(sp);
+  const s = d.scheduleData('rooms'); assert.equal(s.rows.length, 1); assert.ok(s.tot[3] > 0);
+  const d2 = M.BimDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON()))); assert.equal(d2.rooms.length, 1); assert.equal(d2.seps.length, 1);
+  for (const c of ['areas', 'doors', 'windows', 'walls', 'floors', 'columns', 'stairs']) d.scheduleData(c);
+});

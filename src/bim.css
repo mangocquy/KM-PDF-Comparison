@@ -181,3 +181,11 @@ table.pt{width:100%;border-collapse:collapse}
 #planSvg g.sec.ghostok .sl{stroke:#5fd18a}
 
 #planSvg g.dem .pl{stroke-dasharray:7 4}#planSvg g.dem .pf{fill-opacity:.35}
+
+#planSvg .rmf{fill-opacity:.55;stroke:none}#planSvg g.rm.sel .rmf,#planSvg g.rm.hv .rmf{fill-opacity:.85}
+#planSvg .arf{fill:#b48cf2;fill-opacity:.12;stroke:#9b6fe0;stroke-width:1.2;stroke-dasharray:6 3}#planSvg g.ar.sel .arf,#planSvg g.ar.hv .arf{fill-opacity:.3}
+#planSvg .sepl path{fill:none;stroke:#d94fb5;stroke-width:1.6;stroke-dasharray:8 4}#planSvg .sepl.sel path,#planSvg .sepl.hv path{stroke-width:3}
+#planSvg .rmt text{font:11px Arial,sans-serif;fill:#e8ecf4;pointer-events:none;paint-order:stroke;stroke:rgba(10,14,22,.7);stroke-width:2.5px}#planSvg .rmt text.b{font-weight:700;font-size:12px}
+
+#vec .schw{padding:18px 24px;color:#1b2030;font:13px Arial,sans-serif}#vec .schh{display:flex;gap:8px;align-items:center;margin-bottom:12px}#vec .schh b{font-size:16px}#vec .schh .sp{flex:1}
+table.sch{border-collapse:collapse;width:100%;background:#fff}table.sch th,table.sch td{border:1px solid #9aa3b5;padding:5px 9px;text-align:left}table.sch th{background:#e8ecf4;font-weight:700}table.sch td.n{text-align:right}table.sch td.emp{text-align:center;color:#778}table.sch tfoot td{background:#f2f4f9}
