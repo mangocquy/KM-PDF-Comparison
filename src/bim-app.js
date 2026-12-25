@@ -1238,17 +1238,74 @@
   const props = $('#props');
   /* ---------- ribbon kiểu Revit ---------- */
   const so = (label, ico) => ({ label, ico, soon: true });
+  /* các nút của ribbon dùng lại trong menu thả xuống */
+  const I = {
+    wall: { label: 'Tường', ico: 'wall', cmd: 'wall', tool: 'wall', title: 'Vẽ tường (WA hoặc W)' },
+    door: { label: 'Cửa đi', ico: 'door', cmd: 'doortool', tool: 'door', title: 'Đặt cửa đi lên tường (DR). Space: đổi bên bản lề' },
+    window: { label: 'Cửa sổ', ico: 'window', cmd: 'windowtool', tool: 'window', title: 'Đặt cửa sổ lên tường (WN)' },
+    comp: { label: 'Cấu kiện', ico: 'component', cmd: 'comptool', tool: 'comp', title: 'Đặt cấu kiện: giường, sofa, bàn ghế, tủ, thiết bị vệ sinh... (CM)' },
+    column: { label: 'Cột', ico: 'column', cmd: 'columntool', tool: 'column', title: 'Đặt cột (CL)' },
+    roof: { label: 'Mái', ico: 'roof', cmd: 'roofTool', title: 'Mái phẳng (vẽ như sàn, mặc định cao 3000)' },
+    ceil: { label: 'Trần', ico: 'ceiling', cmd: 'ceilTool', title: 'Trần (vẽ như sàn, mặc định cao 2700)' },
+    floor: { label: 'Sàn', ico: 'floor', cmd: 'floortool', tool: 'floor', title: 'Vẽ sàn (FL)' },
+    floorW: { label: 'Sàn từ tường', ico: 'wall', cmd: 'floorFromWalls', title: 'Tạo sàn theo vòng tường đang chọn' },
+    curtain: { label: 'Hệ vách kính', ico: 'curtain', cmd: 'curtaintool', tool: 'curtain', title: 'Vách kính có lưới & nẹp' },
+    cgrid: { label: 'Lưới vách', ico: 'curtgrid', cmd: 'cgridtool', tool: 'cgrid', title: 'Thêm nẹp đứng vào hệ vách kính' },
+    cmull: { label: 'Nẹp đứng', ico: 'mullion', cmd: 'cmulltool', tool: 'cmull', title: 'Bỏ/khôi phục nẹp đứng' },
+    rail: { label: 'Lan can', ico: 'railing', cmd: 'railtool', tool: 'railing', title: 'Vẽ lan can (RL): bấm các điểm liên tiếp, Esc để kết thúc' },
+    railF: { label: 'Lan can theo sàn', ico: 'railing', cmd: 'railFloor', title: 'Chọn một sàn: tạo lan can quanh mép sàn' },
+    ramp: { label: 'Dốc', ico: 'ramp', cmd: 'rampTool', title: 'Dốc (ramp): bấm chân dốc rồi đỉnh dốc' },
+    stair: { label: 'Cầu thang thẳng', ico: 'stair', cmd: 'stairtool', tool: 'stair', title: 'Cầu thang thẳng (ST): bấm chân thang rồi cuối vế' },
+    stairL: { label: 'Thang chữ L', ico: 'stair', cmd: 'stairL', title: 'Cầu thang chữ L có chiếu nghỉ' },
+    stairU: { label: 'Thang chữ U', ico: 'stair', cmd: 'stairU', title: 'Cầu thang chữ U có chiếu nghỉ' },
+    room: { label: 'Phòng', ico: 'room', cmd: 'roomtool', tool: 'room', title: 'Tạo phòng: bấm vào vùng kín giữa các tường (RM)' },
+    roomSep: { label: 'Phân chia phòng', ico: 'roomsep', cmd: 'septool', tool: 'sep', title: 'Đường chia không gian khi phòng không có tường' },
+    roomTag: { label: 'Nhãn phòng', ico: 'tag', cmd: 'tagrooms', title: 'Hiện nhãn cho mọi phòng/diện tích của tầng đang xem' },
+    area: { label: 'Diện tích', ico: 'area', cmd: 'areatool', tool: 'area', title: 'Tạo diện tích theo tim tường: bấm vào vùng kín (AR)' },
+    areaB: { label: 'Biên diện tích', ico: 'areabnd', cmd: 'areabnd', title: 'Vẽ biên diện tích tự do (đa giác)' },
+    shaft: { label: 'Giếng', ico: 'shaft', cmd: 'shafttool', tool: 'shaft', title: 'Giếng: cắt lỗ qua sàn (giếng thang/kỹ thuật)' },
+    byFace: { label: 'Theo mặt', ico: 'byface', cmd: 'facetool', tool: 'face', title: 'Lỗ cắt riêng một sàn/trần/mái' },
+    wallOp: { label: 'Lỗ trên tường', ico: 'wallop', cmd: 'wallopen', title: 'Lỗ mở trên tường (không có cửa)' },
+    vert: { label: 'Lỗ đứng', ico: 'vertical', cmd: 'verttool', title: 'Lỗ đứng một tầng' },
+    dormer: { label: 'Lỗ mái dốc', ico: 'dormer', cmd: 'dormertool', tool: 'dormer', title: 'Lỗ cắt trên mái dốc' },
+    ref: { label: 'Mặt phẳng tham chiếu', ico: 'refplane', cmd: 'reftool', tool: 'ref', title: 'Vẽ đường/mặt phẳng tham chiếu (RP)' },
+    wpShow: { label: 'Hiện mặt phẳng', ico: 'wpshow', cmd: 'wpshow', title: 'Bật/tắt hiển thị mặt phẳng tham chiếu' },
+    dimA: { label: 'Thẳng hàng', ico: 'dim', dkind: 'aligned', title: 'Kích thước thẳng hàng: bấm 2 cạnh (mặt tường, lưới trục) rồi bấm vị trí đặt (DI)' },
+    dimL: { label: 'Tuyến tính', ico: 'dim', dkind: 'linear', title: 'Kích thước ngang / dọc giữa 2 cạnh, bấm vị trí đặt' },
+    dimAng: { label: 'Góc', ico: 'dim', cmd: 'nang', tool: 'nang', title: 'Đo góc: đỉnh, rồi 2 điểm trên 2 cạnh' },
+    dimR: { label: 'Bán kính', ico: 'dim', cmd: 'nrad', tool: 'nrad', title: 'Ghi bán kính: tâm rồi điểm trên đường tròn' },
+    dimD: { label: 'Đường kính', ico: 'dim', cmd: 'ndia', tool: 'ndia', title: 'Ghi đường kính: tâm rồi điểm trên đường tròn' },
+    dimArc: { label: 'Chiều dài cung', ico: 'dim', cmd: 'narc', tool: 'narc', title: 'Chiều dài cung: tâm, điểm đầu, điểm cuối' },
+    elevP: { label: 'Cao độ điểm', ico: 'level', cmd: 'nelev', tool: 'nelev', title: 'Ghi cao độ tại điểm' },
+    coordP: { label: 'Tọa độ điểm', ico: 'level', cmd: 'ncoord', tool: 'ncoord', title: 'Ghi tọa độ tại điểm' },
+    slopeP: { label: 'Độ dốc điểm', ico: 'level', cmd: 'nslope', tool: 'nslope', title: 'Ghi độ dốc (mái dốc, thang, dốc)' },
+    mirV: { label: 'Đối xứng dọc', ico: 'mirror', cmd: 'wmirv', title: 'Đối xứng qua trục dọc đi qua tâm vùng chọn' },
+    mirH: { label: 'Đối xứng ngang', ico: 'mirror', cmd: 'wmirh', title: 'Đối xứng qua trục ngang đi qua tâm vùng chọn (tường)' },
+    join: { label: 'Nối', ico: 'join', cmd: 'joingeo', tool: 'joingeo', title: 'Join Geometry: nối hai phần tử chồng/chạm nhau (tường, cột, sàn) để gộp nét và vật liệu' },
+    unjoin: { label: 'Hủy nối', ico: 'unjoin', cmd: 'unjoingeo', tool: 'unjoingeo', title: 'Unjoin Geometry: hủy nối' },
+    jsw: { label: 'Đổi thứ tự', ico: 'switch', cmd: 'jswitch', tool: 'jswitch', title: 'Switch Join Order: đổi phần tử được ưu tiên phần thể tích chung' },
+    vFront: { label: 'Mặt đứng trước', ico: 'elev', cmd: 'vfront', view: 'front' }, vRight: { label: 'Mặt đứng phải', ico: 'elev', cmd: 'vright', view: 'right' }, vBack: { label: 'Mặt đứng sau', ico: 'elev', cmd: 'vback', view: 'back' }, vLeft: { label: 'Mặt đứng trái', ico: 'elev', cmd: 'vleft', view: 'left' },
+    cpy: { label: 'Sao chép', ico: 'copy', cmd: 'copyTool', tool: 'copy', title: 'Sao chép (CO). Hoặc giữ Ctrl khi kéo' }, clip: { label: 'Chép vào bộ nhớ', ico: 'copy', cmd: 'clipcopy', title: 'Ctrl+C' }, paste: { label: 'Dán', ico: 'paste', cmd: 'paste', title: 'Ctrl+V' }
+  };
+  const SH = (label, ico, k, title) => ({ label, ico, shape: k, title });
+  const MENUS = {
+    wall: [SH('Tường theo đường', 'line', 'line', 'Vẽ tường theo đường thẳng, bấm từng điểm'), SH('Tường chữ nhật', 'rect', 'rect', 'Bấm hai góc đối diện'), SH('Tường đa giác', 'polygon', 'polygon', 'Bấm tâm rồi một đỉnh; số cạnh chỉnh ở thanh tùy chọn'), SH('Tường hình tròn', 'circle', 'circle', 'Bấm tâm rồi bán kính'), SH('Tường cung', 'arc', 'arc', 'Bấm điểm đầu, điểm cuối, rồi một điểm trên cung')],
+    floor: [I.floor, I.floorW], curtain: [I.curtain, I.cgrid, I.cmull], rail: [I.rail, I.railF], stair: [I.stair, I.stairL, I.stairU],
+    room: [I.room, I.roomSep, I.roomTag], area: [I.area, I.areaB], open: [I.shaft, I.byFace, I.wallOp, I.vert, I.dormer], ref: [I.ref, I.wpShow],
+    dim: [I.dimA, I.dimL, I.dimAng, I.dimR, I.dimD, I.dimArc], pt: [I.elevP, I.coordP, I.slopeP], mir: [I.mirV, I.mirH], join: [I.join, I.unjoin, I.jsw], elev: [I.vFront, I.vRight, I.vBack, I.vLeft], cpy: [I.cpy, I.clip, I.paste]
+  };
+  const G = (b, menu) => Object.assign({}, b, { menu });
   const RIB = [
     { id: 'arch', label: 'Kiến trúc', panels: [
       { label: 'Chọn', btns: [{ label: 'Chỉnh sửa', ico: 'select', cmd: 'select', tool: 'select', big: true, title: 'Chỉnh sửa / chọn đối tượng (V)' }], foot: 'Chọn ▾' },
       { label: 'Bộ nhớ', btns: [{ label: 'Dán', ico: 'paste', cmd: 'paste', title: 'Dán (Ctrl+V)' }] },
-      { label: 'Xây dựng', btns: [{ label: 'Tường', ico: 'wall', cmd: 'wall', tool: 'wall', title: 'Vẽ tường (WA hoặc W)' }, { label: 'Cửa đi', ico: 'door', cmd: 'doortool', tool: 'door', title: 'Đặt cửa đi lên tường (DR). Space: đổi bên bản lề' }, { label: 'Cửa sổ', ico: 'window', cmd: 'windowtool', tool: 'window', title: 'Đặt cửa sổ lên tường (WN)' }, { label: 'Cấu kiện', ico: 'component', cmd: 'comptool', tool: 'comp', title: 'Đặt cấu kiện: giường, sofa, bàn ghế, tủ, thiết bị vệ sinh... (CM)' }, { label: 'Cột', ico: 'column', cmd: 'columntool', tool: 'column', title: 'Đặt cột (CL)' }, { label: 'Mái', ico: 'roof', cmd: 'roofTool', title: 'Mái phẳng (vẽ như sàn, mặc định cao 3000)' }, { label: 'Trần', ico: 'ceiling', cmd: 'ceilTool', title: 'Trần (vẽ như sàn, mặc định cao 2700)' }, { label: 'Sàn', ico: 'floor', cmd: 'floortool', tool: 'floor', title: 'Vẽ sàn (FL)' }, { label: 'Hệ vách kính', ico: 'curtain', cmd: 'curtaintool', tool: 'curtain', title: 'Vách kính có lưới & nẹp' }, { label: 'Lưới vách', ico: 'curtgrid', cmd: 'cgridtool', tool: 'cgrid', title: 'Thêm nẹp đứng vào hệ vách kính' }, { label: 'Nẹp đứng', ico: 'mullion', cmd: 'cmulltool', tool: 'cmull', title: 'Bỏ/khôi phục nẹp đứng' }] },
-      { label: 'Giao thông', btns: [{ label: 'Lan can', ico: 'railing', cmd: 'railtool', tool: 'railing', title: 'Vẽ lan can (RL): bấm các điểm liên tiếp, Esc để kết thúc' }, { label: 'Dốc', ico: 'ramp', cmd: 'rampTool', title: 'Dốc (ramp): bấm chân dốc rồi đỉnh dốc' }, { label: 'Cầu thang', ico: 'stair', cmd: 'stairtool', tool: 'stair', title: 'Cầu thang thẳng (ST): bấm chân thang rồi cuối vế' }, { label: 'Thang chữ L', ico: 'stair', cmd: 'stairL', title: 'Cầu thang chữ L có chiếu nghỉ' }, { label: 'Thang chữ U', ico: 'stair', cmd: 'stairU', title: 'Cầu thang chữ U có chiếu nghỉ' }] },
+      { label: 'Xây dựng', btns: [G(I.wall, 'wall'), I.door, I.window, I.comp, I.column, I.roof, I.ceil, G(I.floor, 'floor'), G(I.curtain, 'curtain')] },
+      { label: 'Giao thông', btns: [G(I.rail, 'rail'), I.ramp, G(Object.assign({}, I.stair, { label: 'Cầu thang' }), 'stair')] },
       { label: 'Mô hình', btns: [{ label: 'Chữ 3D', ico: 'text3d', cmd: 't3dtool', tool: 't3d', title: 'Chữ nổi 3D' }, { label: 'Đường mô hình', ico: 'mline', cmd: 'mlinetool', tool: 'mline', title: 'Đường mô hình 3D' }, { label: 'Nhóm mô hình', ico: 'group', cmd: 'grouptool', tool: 'mgroup', title: 'Gộp các đối tượng thành nhóm (bấm từng đối tượng, Enter)' }] },
-      { label: 'Phòng & Diện tích', btns: [{ label: 'Phòng', ico: 'room', cmd: 'roomtool', tool: 'room', title: 'Tạo phòng: bấm vào vùng kín giữa các tường (RM)' }, { label: 'Phân chia phòng', ico: 'roomsep', cmd: 'septool', tool: 'sep', title: 'Đường chia không gian khi phòng không có tường' }, { label: 'Nhãn phòng', ico: 'tag', cmd: 'tagrooms', title: 'Hiện nhãn cho mọi phòng/diện tích của tầng đang xem' }, { label: 'Diện tích', ico: 'area', cmd: 'areatool', tool: 'area', title: 'Tạo diện tích theo tim tường: bấm vào vùng kín (AR)' }, { label: 'Biên diện tích', ico: 'areabnd', cmd: 'areabnd', title: 'Vẽ biên diện tích tự do (đa giác)' }] },
-      { label: 'Lỗ mở', btns: [{ label: 'Theo mặt', ico: 'byface', cmd: 'facetool', tool: 'face', title: 'Lỗ cắt riêng một sàn/trần/mái' }, { label: 'Giếng', ico: 'shaft', cmd: 'shafttool', tool: 'shaft', title: 'Giếng: cắt lỗ qua sàn (giếng thang/kỹ thuật)' }, { label: 'Tường', ico: 'wallop', cmd: 'wallopen', title: 'Lỗ mở trên tường (không có cửa)' }, { label: 'Đứng', ico: 'vertical', cmd: 'verttool', title: 'Lỗ đứng một tầng' }, { label: 'Mái dốc', ico: 'dormer', cmd: 'dormertool', tool: 'dormer', title: 'Lỗ cắt trên mái dốc' }] },
+      { label: 'Phòng & Diện tích', btns: [G(I.room, 'room'), G(I.area, 'area')] },
+      { label: 'Lỗ mở', btns: [G(Object.assign({}, I.shaft, { label: 'Lỗ mở' }), 'open')] },
       { label: 'Datum', btns: [{ label: 'Cao độ', ico: 'level', cmd: 'leveltool', tool: 'level', title: 'Vẽ cao độ tầng trong Mặt đứng (LL)' }, { label: 'Lưới trục', ico: 'axis', cmd: 'gridtool', tool: 'grid', title: 'Vẽ lưới trục (GR)' }] },
-      { label: 'Mặt phẳng làm việc', btns: [so('Đặt', 'wp'), { label: 'Hiện', ico: 'wpshow', cmd: 'wpshow', title: 'Bật/tắt hiển thị mặt phẳng tham chiếu' }, { label: 'Mặt phẳng tham chiếu', ico: 'refplane', cmd: 'reftool', tool: 'ref', title: 'Vẽ đường/mặt phẳng tham chiếu (RP)' }, so('Viewer', 'viewer')] }
+      { label: 'Mặt phẳng làm việc', btns: [G(Object.assign({}, I.ref, { label: 'Mặt phẳng' }), 'ref')] }
     ] },
     { id: 'struct', label: 'Kết cấu', panels: [
       { label: 'Chọn', btns: [{ label: 'Chỉnh sửa', ico: 'select', cmd: 'select', tool: 'select', big: true }] },
@@ -1256,16 +1313,16 @@
     ] },
     { id: 'insert', label: 'Chèn', panels: [{ label: 'Nhập', btns: [{ label: 'Liên kết PDF', ico: 'pdf', cmd: 'inspdf', title: 'Chèn trang 1 của PDF làm nền mặt bằng' }, { label: 'Liên kết CAD', ico: 'mline', cmd: 'inscad', title: 'Chèn nền CAD từ file DXF' }, { label: 'Hình ảnh', ico: 'image', cmd: 'insimg', title: 'Chèn ảnh nền (PNG/JPG) vào mặt bằng' }] }] },
     { id: 'annot', label: 'Chú thích', panels: [{ label: 'Chọn', btns: [{ label: 'Chỉnh sửa', ico: 'select', cmd: 'select', tool: 'select', big: true }] },
-      { label: 'Kích thước', btns: [{ label: 'Thẳng hàng', ico: 'dim', dkind: 'aligned', title: 'Kích thước thẳng hàng: bấm 2 cạnh (mặt tường, lưới trục) rồi bấm vị trí đặt (DI)' }, { label: 'Tuyến tính', ico: 'dim', dkind: 'linear', title: 'Kích thước ngang / dọc giữa 2 cạnh, bấm vị trí đặt' }, { label: 'Góc', ico: 'dim', cmd: 'nang', tool: 'nang', title: 'Đo góc: đỉnh, rồi 2 điểm trên 2 cạnh' }, { label: 'Bán kính', ico: 'dim', cmd: 'nrad', tool: 'nrad', title: 'Ghi bán kính: tâm rồi điểm trên đường tròn' }, { label: 'Đường kính', ico: 'dim', cmd: 'ndia', tool: 'ndia', title: 'Ghi đường kính: tâm rồi điểm trên đường tròn' }, { label: 'Chiều dài cung', ico: 'dim', cmd: 'narc', tool: 'narc', title: 'Chiều dài cung: tâm, điểm đầu, điểm cuối' }, { label: 'Cao độ điểm', ico: 'level', cmd: 'nelev', tool: 'nelev', title: 'Ghi cao độ tại điểm' }, { label: 'Tọa độ điểm', ico: 'level', cmd: 'ncoord', tool: 'ncoord', title: 'Ghi tọa độ tại điểm' }, { label: 'Độ dốc điểm', ico: 'level', cmd: 'nslope', tool: 'nslope', title: 'Ghi độ dốc (mái dốc, thang, dốc)' }] }, { label: 'Chi tiết', btns: [{ label: 'Chữ', ico: 'textn', cmd: 'ntext', tool: 'ntext', title: 'Đặt chữ ghi chú (TX)' }, { label: 'Nhãn', ico: 'tag', cmd: 'ntag', tool: 'ntag', title: 'Gắn nhãn cho đối tượng (TG)' }] }] },
+      { label: 'Kích thước', btns: [G(I.dimA, 'dim'), G(Object.assign({}, I.elevP, { label: 'Ghi điểm' }), 'pt')] }, { label: 'Chi tiết', btns: [{ label: 'Chữ', ico: 'textn', cmd: 'ntext', tool: 'ntext', title: 'Đặt chữ ghi chú (TX)' }, { label: 'Nhãn', ico: 'tag', cmd: 'ntag', tool: 'ntag', title: 'Gắn nhãn cho đối tượng (TG)' }] }] },
     { id: 'mod', label: 'Sửa đổi', panels: [
       { label: 'Chọn', btns: [{ label: 'Chỉnh sửa', ico: 'select', cmd: 'select', tool: 'select', big: true }] },
-      { label: 'Biến đổi', btns: [{ label: 'Di chuyển', ico: 'move', cmd: 'moveTool', tool: 'move', title: 'Di chuyển (MV)' }, { label: 'Sao chép', ico: 'copy', cmd: 'copyTool', tool: 'copy', title: 'Sao chép (CO)' }, { label: 'Xoay', ico: 'rotate', cmd: 'wrot', title: 'Xoay đối tượng đang chọn theo góc ở ô bên cạnh (RO)' }, { html: '<div class="gsz"><label>Góc <input id="rotAng" type="number" value="90" step="15" style="width:52px">°</label></div>' }, { label: 'Đối xứng dọc', ico: 'mirror', cmd: 'wmirv', title: 'Đối xứng qua trục dọc đi qua tâm vùng chọn' }, { label: 'Đối xứng ngang', ico: 'mirror', cmd: 'wmirh', title: 'Đối xứng qua trục ngang đi qua tâm vùng chọn (tường)' }] },
-      { label: 'Nối hình học', btns: [{ label: 'Nối', ico: 'join', cmd: 'joingeo', tool: 'joingeo', title: 'Join Geometry: nối hai phần tử chồng/chạm nhau (tường, cột, sàn) để gộp nét và vật liệu' }, { label: 'Hủy nối', ico: 'unjoin', cmd: 'unjoingeo', tool: 'unjoingeo', title: 'Unjoin Geometry: hủy nối' }, { label: 'Đổi thứ tự', ico: 'switch', cmd: 'jswitch', tool: 'jswitch', title: 'Switch Join Order: đổi phần tử được ưu tiên phần thể tích chung' }] },
+      { label: 'Biến đổi', btns: [{ label: 'Di chuyển', ico: 'move', cmd: 'moveTool', tool: 'move', title: 'Di chuyển (MV)' }, I.cpy, { label: 'Xoay', ico: 'rotate', cmd: 'wrot', title: 'Xoay đối tượng đang chọn theo góc ở ô bên cạnh (RO)' }, { html: '<div class="gsz"><label>Góc <input id="rotAng" type="number" value="90" step="15" style="width:52px">°</label></div>' }, G(Object.assign({}, I.mirV, { label: 'Đối xứng' }), 'mir')] },
+      { label: 'Nối hình học', btns: [G(I.join, 'join')] },
       { label: 'Sửa tường', btns: [{ label: 'Căn chỉnh', ico: 'align', cmd: 'aligntool', tool: 'align', title: 'Căn chỉnh (AL): dời tường cho trùng tim tường tham chiếu' }, { label: 'Offset', ico: 'mline', cmd: 'offsettool', tool: 'offset', title: 'Offset (OF): tạo bản sao tường cách một khoảng' }, { label: 'Tách', ico: 'split', cmd: 'splittool', tool: 'split', title: 'Tách tường tại điểm (SL)' }, { label: 'Cắt / nối', ico: 'trim', cmd: 'trimtool', tool: 'trim', title: 'Cắt/nối góc (TR): kéo hai tường tới điểm giao' }, { label: 'Mảng', ico: 'copy', cmd: 'arraytool', tool: 'array', title: 'Mảng tuyến tính hoặc xoay (AR)' }] },
       { label: 'Xóa', btns: [{ label: 'Xóa', ico: 'trash', cmd: 'delete', title: 'Xóa (Delete)' }] }
     ] },
     { id: 'view', label: 'Xem', panels: [
-      { label: 'Hướng nhìn', btns: [{ label: '3D', ico: 'cube', cmd: 'v3d', view: '3d' }, { label: 'Mặt bằng', ico: 'plan', cmd: 'vplan', view: 'plan' }, { label: 'Trước', ico: 'elev', cmd: 'vfront', view: 'front' }, { label: 'Phải', ico: 'elev', cmd: 'vright', view: 'right' }, { label: 'Sau', ico: 'elev', cmd: 'vback', view: 'back' }, { label: 'Trái', ico: 'elev', cmd: 'vleft', view: 'left' }] },
+      { label: 'Hướng nhìn', btns: [{ label: '3D', ico: 'cube', cmd: 'v3d', view: '3d' }, { label: 'Mặt bằng', ico: 'plan', cmd: 'vplan', view: 'plan' }, G(Object.assign({}, I.vFront, { label: 'Mặt đứng' }), 'elev')] },
       { label: 'Hiển thị', btns: [{ label: 'Vừa khung', ico: 'fit', cmd: 'fit', title: 'Thu phóng vừa toàn bộ (F)' }, { label: 'Lưới', ico: 'grid', cmd: 'grid', tg: 'showGrid' }, { label: 'Viền cạnh', ico: 'edges', cmd: 'edges', tg: 'showEdges' }, { label: 'Khung dây', ico: 'wire', cmd: 'wire', tg: 'wire' }, { label: 'Ẩn/hiện', ico: 'edges', cmd: 'vv', title: 'Ẩn / hiện hạng mục trong view (VV)' }, { label: 'Phạm vi nhìn', ico: 'plan', cmd: 'viewrange', title: 'Phạm vi nhìn (View Range) của mặt bằng' }, { label: 'Phối cảnh', ico: 'cube', cmd: 'persp', tg: 'persp3d', title: 'Bật: 3D phối cảnh. Tắt: 3D trực giao (mặc định)' }] },
       { label: 'Tạo', btns: [{ label: 'Tờ bản vẽ', ico: 'plan', cmd: 'newsheet', title: 'Tạo tờ bản vẽ mới (khung tên, đặt các view lên tờ)' }, { label: 'Mặt cắt', ico: 'elev', cmd: 'sectiontool', tool: 'section', title: 'Vẽ đường mặt cắt trong Mặt bằng (2 lần bấm). Bấm đúp đường cắt để mở view.' }] },
       { label: 'Bắt điểm', btns: [{ label: 'Bắt lưới', ico: 'snapgrid', cmd: 'snapGrid', tg: 'snapGrid' }, { label: 'Bắt tường', ico: 'snapwall', cmd: 'snapWall', tg: 'snapWall', title: 'Bắt vào đầu mút và thân tường đã vẽ' }, { label: 'Ngang/dọc', ico: 'ortho', cmd: 'ortho', tg: 'ortho', title: 'Khoá ngang/dọc khi vẽ (giữ Shift để vẽ tự do)' }, { html: '<div class="gsz"><label>Lưới <select id="gridSel"><option value="100">100 mm</option><option value="250">250 mm</option><option value="500" selected>500 mm</option><option value="1000">1000 mm</option></select></label></div>' }] }
@@ -1287,13 +1344,23 @@
     dsel: { label: 'Chỉnh sửa | Kích thước', panels: [CTX_SEL, { label: 'Sửa', btns: [{ label: 'Xóa', ico: 'trash', cmd: 'delete', title: 'Xóa kích thước (Delete)' }] }] },
     gplace: { label: 'Chỉnh sửa | Đặt lưới trục', panels: [CTX_SEL, { label: 'Vẽ', btns: [{ label: 'Đường', ico: 'line', gshape: 'line', title: 'Bấm điểm đầu rồi điểm cuối' }, { label: 'Cung', ico: 'arc', gshape: 'arc', title: 'Bấm điểm đầu, điểm cuối, rồi một điểm trên cung' }, { label: 'Chọn đường', ico: 'pick', gshape: 'pick', title: 'Bấm vào một tường để tạo lưới trục theo đường tim của nó' }, so('Nhiều đoạn', 'mline')] }] },
     gsel: { label: 'Chỉnh sửa | Lưới trục', panels: [CTX_SEL, { label: 'Sửa', btns: [{ label: 'Xóa', ico: 'trash', cmd: 'delete', title: 'Xóa lưới trục (Delete)' }, { label: 'Di chuyển', ico: 'move', cmd: 'moveTool', tool: 'move', title: 'Di chuyển (MV)' }, { label: 'Sao chép', ico: 'copy', cmd: 'copyTool', tool: 'copy', title: 'Sao chép (CO)' }, { label: 'Chép vào bộ nhớ', ico: 'copy', cmd: 'clipcopy', title: 'Ctrl+C' }, { label: 'Dán', ico: 'paste', cmd: 'paste', title: 'Ctrl+V' }] }] },
-    sel: { label: 'Chỉnh sửa | Tường', panels: [CTX_SEL, { label: 'Sửa', btns: [{ label: 'Xóa', ico: 'trash', cmd: 'delete', title: 'Xóa tường đã chọn (Delete)' }, { label: 'Di chuyển', ico: 'move', cmd: 'moveTool', tool: 'move', title: 'Di chuyển (MV): bấm điểm gốc rồi điểm đến. Hoặc kéo trực tiếp vật thể' }, { label: 'Sao chép', ico: 'copy', cmd: 'copyTool', tool: 'copy', title: 'Sao chép (CO). Hoặc giữ Ctrl khi kéo' }, { label: 'Chép vào bộ nhớ', ico: 'copy', cmd: 'clipcopy', title: 'Ctrl+C' }, { label: 'Dán', ico: 'paste', cmd: 'paste', title: 'Ctrl+V' }, { label: 'Xoay', ico: 'rotate', cmd: 'wrot', title: 'Xoay tường đang chọn theo góc trong thẻ Sửa đổi (mặc định 90°)' }, { label: 'Đối xứng', ico: 'mirror', cmd: 'wmirv', title: 'Đối xứng dọc' }, { label: 'Cắt / nối', ico: 'trim', cmd: 'trimtool', tool: 'trim', title: 'Cắt/nối góc' }, { label: 'Căn chỉnh', ico: 'align', cmd: 'aligntool', tool: 'align' }, { label: 'Mảng', ico: 'copy', cmd: 'arraytool', tool: 'array' }] }] }
+    sel: { label: 'Chỉnh sửa | Tường', panels: [CTX_SEL, { label: 'Sửa', btns: [{ label: 'Xóa', ico: 'trash', cmd: 'delete', title: 'Xóa tường đã chọn (Delete)' }, { label: 'Di chuyển', ico: 'move', cmd: 'moveTool', tool: 'move', title: 'Di chuyển (MV): bấm điểm gốc rồi điểm đến. Hoặc kéo trực tiếp vật thể' }, G(I.cpy, 'cpy'), { label: 'Xoay', ico: 'rotate', cmd: 'wrot', title: 'Xoay tường đang chọn theo góc trong thẻ Sửa đổi (mặc định 90°)' }, { label: 'Đối xứng', ico: 'mirror', cmd: 'wmirv', title: 'Đối xứng dọc' }, { label: 'Cắt / nối', ico: 'trim', cmd: 'trimtool', tool: 'trim', title: 'Cắt/nối góc' }, { label: 'Căn chỉnh', ico: 'align', cmd: 'aligntool', tool: 'align' }, { label: 'Mảng', ico: 'copy', cmd: 'arraytool', tool: 'array' }] }] }
   };
   function btnHtml(b) {
     if (b.html) return b.html;
     const at = [b.cmd ? 'data-cmd="' + b.cmd + '"' : '', b.tool ? 'data-tool="' + b.tool + '"' : '', b.tg ? 'data-tg="' + b.tg + '"' : '', b.view ? 'data-view="' + b.view + '"' : '', b.shape ? 'data-shape="' + b.shape + '"' : '', b.gshape ? 'data-gshape="' + b.gshape + '"' : '', b.dkind ? 'data-dkind="' + b.dkind + '"' : '', b.fshape ? 'data-fshape="' + b.fshape + '"' : '', 'data-ico="' + b.ico + '"', b.soon ? 'disabled' : ''].filter(Boolean).join(' ');
-    return '<button class="bb' + (b.big ? ' big' : '') + (b.soon ? ' soon' : '') + (b.tg ? ' tg' : '') + '" ' + at + ' title="' + esc(b.soon ? b.label + ' — sắp có' : (b.title || b.label)) + '">' + esc(b.label) + '</button>';
+    return '<button class="bb' + (b.big ? ' big' : '') + (b.soon ? ' soon' : '') + (b.tg ? ' tg' : '') + '" ' + at + ' title="' + esc(b.soon ? b.label + ' — sắp có' : (b.title || b.label)) + '"' + (b.menu ? ' data-menu="' + b.menu + '"' : '') + '>' + esc(b.label) + (b.menu ? '<i class="ar" title="Xem thêm lựa chọn">▾</i>' : '') + '</button>';
   }
+  let rmenu = null; const closeRMenu = () => { if (rmenu) { rmenu.remove(); rmenu = null; } };
+  document.addEventListener('click', (e) => {
+    const ar = e.target.closest('#ribbon .bb .ar'); if (ar) { e.stopPropagation(); e.preventDefault(); const bt = ar.closest('.bb'), key = bt.dataset.menu, was = rmenu && rmenu.dataset.k === key; closeRMenu(); if (was || !MENUS[key]) return;
+      const m = document.createElement('div'); m.className = 'rmenu'; m.dataset.k = key; m.innerHTML = MENUS[key].map(btnHtml).join(''); document.body.appendChild(m); injectIcons(m); syncTools();
+      const r = bt.getBoundingClientRect(); m.style.left = Math.max(2, Math.min(r.left, innerWidth - m.offsetWidth - 4)) + 'px'; m.style.top = (r.bottom + 2) + 'px'; rmenu = m; return; }
+    if (rmenu && !e.target.closest('.rmenu')) closeRMenu();
+  }, true);
+  document.addEventListener('click', (e) => { if (rmenu && e.target.closest('.rmenu .bb')) setTimeout(closeRMenu, 0); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && rmenu) { closeRMenu(); e.stopPropagation(); } }, true);
+  window.addEventListener('blur', closeRMenu); window.addEventListener('resize', closeRMenu);
   const panelHtml = (p) => '<div class="rp"><div class="rb">' + p.btns.map(btnHtml).join('') + '</div><div class="rl">' + esc(p.label) + (p.foot ? '' : '') + '</div></div>';
   function buildRibbon() {
     $('#rtabs').innerHTML = RIB.map((t) => '<button class="rt" data-rt="' + t.id + '">' + esc(t.label) + '</button>').join('') + '<button class="rt ctx" data-rt="ctx" hidden></button>';

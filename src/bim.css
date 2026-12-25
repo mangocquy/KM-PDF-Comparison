@@ -229,6 +229,18 @@ table.sch{border-collapse:collapse;width:100%;background:#fff}table.sch th,table
 #optbar .obl{color:#bfe8cf;font-weight:600;font-size:12px;padding-right:14px;border-right:1px solid var(--line);white-space:nowrap}
 #optbar{flex-wrap:nowrap;overflow:hidden;height:38px;min-height:38px;max-height:38px;box-sizing:border-box;white-space:nowrap}
 #optbar .obl.idle{color:#6f7f9a;font-weight:500;border-right:0}
-.ribbon{height:98px;min-height:98px;max-height:98px;box-sizing:border-box}
+.ribbon{height:112px;min-height:112px;max-height:112px;box-sizing:border-box}
 .rtabs{height:36px;box-sizing:border-box;overflow:hidden}
 #optbar[hidden]{display:flex}
+
+/* ribbon: icon lớn, nút nhóm có mũi tên thả xuống */
+.bb{min-width:60px;font-size:12px;gap:3px}
+.bb svg{width:36px;height:36px}
+.bb .ar{display:block;font-style:normal;font-size:10px;line-height:8px;color:var(--muted);margin-top:-1px}
+.bb:hover .ar{color:#fff}
+.rp[data-pl] .bb .ar{display:inline;margin:0 0 0 2px}
+.rmenu{position:fixed;z-index:700;min-width:230px;background:#1d2636;border:1px solid #33425e;border-radius:6px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.5);display:flex;flex-direction:column}
+.rmenu .bb{flex-direction:row;justify-content:flex-start;align-items:center;width:100%;min-width:0;padding:5px 12px 5px 8px;gap:10px;font-size:12.5px;text-align:left;white-space:nowrap}
+.rmenu .bb svg{width:24px;height:24px;flex:none}
+.ribbon .bb{max-width:70px}.ribbon .bb:has(.ar){min-width:60px}
+.rp[data-pl] .bb{max-width:none}
