@@ -353,3 +353,9 @@ test('tự động nối tường giao nhau; Unjoin thì không tự nối lại
   const d2 = BimDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON()))); d2.syncFloors(); assert.equal(d2.joinOf('w1', 'w2'), undefined);
   d.removeWalls && d.removeWalls([2]); d.syncFloors(); assert.equal(d.joins.length, 0);
 });
+
+test('tường giao nhau cùng cao: nét đỉnh nằm trong tường kia bị bỏ', () => {
+  const { BimDoc, outsideSegs3 } = require('../../src/bim/model.js'); const d = new BimDoc(); d.addWall([-3000, 0], [3000, 0], 1); d.addWall([0, -3000], [0, 3000], 1); d.syncFloors();
+  const z1 = d.wallZ(d.walls[0]).z1, th = d.group(d.walls[0].grp).thickMm / 2, vols = d.joinedVolumes('w1');
+  const out = outsideSegs3([[[-500, th, z1], [500, th, z1]]], vols); assert.equal(out.length, 2);
+});

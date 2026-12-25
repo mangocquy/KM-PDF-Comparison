@@ -764,7 +764,7 @@
       ts.sort((x, y) => x - y); const at = (t) => [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + dz * t]; let cur = null;
       for (let i = 0; i + 1 < ts.length; i++) {
         const t0 = ts[i], t1 = ts[i + 1]; if (t1 - t0 < 1e-7) continue; const m = at((t0 + t1) / 2);
-        const inside = vols.some((v) => m[2] > v.z0 + 0.5 && m[2] < v.z1 - 0.5 && ptInPoly(m, v.poly) && distPoly(m, v.poly) > 0.5);
+        const inside = vols.some((v) => (v.incl ? m[2] >= v.z0 - 0.5 && m[2] <= v.z1 + 0.5 : m[2] > v.z0 + 0.5 && m[2] < v.z1 - 0.5) && ptInPoly(m, v.poly) && distPoly(m, v.poly) > 0.5);
         if (inside) { cur = null; continue; } if (cur && Math.abs(cur.t1 - t0) < 1e-9) { cur.t1 = t1; cur.seg[1] = at(t1); } else { cur = { t1, seg: [at(t0), at(t1)] }; out.push(cur.seg); }
       }
     }
@@ -806,7 +806,7 @@
     /* các phần tử còn tồn tại đang nối với key: [{key, dominant}] (dominant = key được ưu tiên) */
     joinsOf(key) { const out = []; for (const j of this.joins) { const other = j.a === key ? j.b : j.b === key ? j.a : null; if (other && this.canJoinKey(other)) out.push({ key: other, dominant: j.a === key }); } return out; },
     /* các khối của các phần tử nối với key (để bỏ nét nằm trong chỗ nối) */
-    joinedVolumes(key) { const v = []; for (const o of this.joinsOf(key)) for (const q of this.keyVolumes(o.key)) v.push(q); return v; },
+    joinedVolumes(key) { const v = [], inc = key[0] !== 'f'; for (const o of this.joinsOf(key)) for (const q of this.keyVolumes(o.key)) v.push(inc && o.key[0] !== 'f' ? Object.assign({ incl: true }, q) : q); return v; },
   });
   /* bỏ các cạnh nằm giữa hai mảnh tường cùng phẳng (đường cắt quanh cửa): chỉ giữ đường bao thật */
   function flatFilterSegs(segs, vols, u) {
