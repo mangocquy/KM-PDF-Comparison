@@ -1079,7 +1079,7 @@
   const penBtn = (title, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'pen'; b.textContent = '✎'; b.title = title; b.onclick = (e) => { e.stopPropagation(); fn(); }; return b; };
   // mỗi chức năng một phần cài đặt riêng: chỉ hiện phần của công cụ đang dùng hoặc của đối tượng đang chọn
   function applyFeatureVis() {
-    const f = new Set(), T = { calib: ['cal'], length: ['line', 'grp'], wall: ['wall'], zone: ['zone'], hole: ['zone'], count: ['pt', 'grp'] };
+    const f = new Set(), T = { length: ['line', 'grp'], wall: ['wall'], zone: ['zone'], hole: ['zone'], count: ['pt', 'grp'] };
     (T[S.tool] || []).forEach((x) => f.add(x));
     for (const k of curSet()) {
       if (k.kind === 'zone') { f.add('zone'); continue; }
@@ -1166,7 +1166,7 @@
     [['tblArea', 'area'], ['tblPts', 'points'], ['tblTot', 'total']].forEach(([id, k]) => { const c = $('#' + id); if (c.checked !== !!S.doc.tblOpt[k]) c.checked = !!S.doc.tblOpt[k]; });
     const tks = Object.keys(S.doc.table); $('#tblInfo').textContent = !tks.length ? 'Chưa đặt bảng thống kê. Bảng sẽ được ghi vào PDF khi Lưu.' : 'Bảng Zone đặt ở trang ' + tks.filter((k) => k !== 'new').join(', ') + (S.doc.table.new ? ' + trang mới cuối file (tổng toàn file)' : '') + '. Mỗi bảng chỉ thống kê trang của nó; cập nhật tự thay thế, không bị nhân đôi.';
     if (zt.uncalibratedZones.length) $('#tblInfo').textContent += ' Chưa tính: ' + zt.uncalibratedZones.join(', ') + ' (trang chưa có tỉ lệ).';
-    const cal = pageCal(); $('#calInfo').textContent = cal ? '1:' + Math.round(cal.mmPerUnit / (25.4 / 72)) : 'chưa chỉnh'; $('#calInfo').className = 'pill' + (cal ? ' ok' : '');
+    const cal = pageCal(); $('#calInfo').textContent = cal ? '1:' + Math.round(cal.mmPerUnit / (25.4 / 72)) : 'Chưa set tỉ lệ'; $('#calInfo').className = 'pill' + (cal ? ' ok' : ' warn');
     $('#pgNum').value = S.page; $('#pgTotal').textContent = '/ ' + S.num;
   }
   // biểu tượng nút Zone/Lỗ đổi theo kiểu đang chọn (như nút nhóm của Photoshop)
@@ -1245,7 +1245,7 @@
     const save = () => { try { localStorage.setItem('km-riot-col', JSON.stringify(st)); } catch (e) { /* bỏ qua */ } };
     const secs = Array.from(document.querySelectorAll('#side > section')), all = [];
     secs.forEach((sec, i) => {
-      const h = sec.querySelector(':scope > h4'); if (!h) return;
+      const h = sec.querySelector(':scope > h4'); if (!h || sec.hasAttribute('data-nocol')) return;
       const key = (h.firstChild && h.firstChild.textContent || 'm' + i).trim() || 'm' + i, b = document.createElement('button');
       b.type = 'button'; b.className = 'colBtn'; h.insertBefore(b, h.firstChild); h.classList.add('colH');
       const set = (c) => { sec.classList.toggle('collapsed', c); b.textContent = c ? '+' : '−'; b.title = c ? 'Mở rộng mục này' : 'Thu gọn mục này'; b.setAttribute('aria-expanded', String(!c)); };

@@ -2369,6 +2369,8 @@ a.btn{text-decoration:none;color:var(--text)}
 
 .side section.fh{display:none}
 #sideEmpty{padding:10px 4px}
+.pill.warn{color:#ffb454;border-color:#8a5a1c}
+#calSec h4{display:flex;align-items:center;justify-content:space-between}
 
 &lt;/style&gt;
 &lt;/head&gt;
@@ -2414,7 +2416,7 @@ a.btn{text-decoration:none;color:var(--text)}
     &lt;/main&gt;
     &lt;/div&gt;
     &lt;aside class=&quot;side&quot; id=&quot;side&quot;&gt;
-      &lt;section data-for=&quot;cal&quot;&gt;&lt;h4&gt;Tỉ lệ trang &lt;span id=&quot;calInfo&quot; class=&quot;pill&quot;&gt;chưa chỉnh&lt;/span&gt;&lt;/h4&gt;
+      &lt;section id=&quot;calSec&quot; data-nocol&gt;&lt;h4&gt;Tỉ lệ trang &lt;span id=&quot;calInfo&quot; class=&quot;pill warn&quot;&gt;Chưa set tỉ lệ&lt;/span&gt;&lt;/h4&gt;
         &lt;p class=&quot;hint&quot;&gt;Dùng công cụ &lt;b&gt;Chỉnh tỉ lệ&lt;/b&gt; (K): bấm 2 điểm trên một kích thước đã ghi trong bản vẽ rồi nhập số thật.&lt;/p&gt;&lt;/section&gt;
       &lt;section data-for=&quot;grp&quot;&gt;&lt;h4&gt;Nhóm đo&lt;/h4&gt;
         &lt;div class=&quot;row&quot;&gt;&lt;select id=&quot;grpSel&quot;&gt;&lt;/select&gt;&lt;input type=&quot;color&quot; id=&quot;grpColor&quot; value=&quot;#185fa5&quot;&gt;&lt;button class=&quot;btn sm&quot; id=&quot;grpAdd&quot;&gt;+ Nhóm&lt;/button&gt;&lt;/div&gt;
@@ -4543,7 +4545,7 @@ a.btn{text-decoration:none;color:var(--text)}
   const penBtn = (title, fn) =&gt; { const b = document.createElement(&#39;button&#39;); b.type = &#39;button&#39;; b.className = &#39;pen&#39;; b.textContent = &#39;✎&#39;; b.title = title; b.onclick = (e) =&gt; { e.stopPropagation(); fn(); }; return b; };
   // mỗi chức năng một phần cài đặt riêng: chỉ hiện phần của công cụ đang dùng hoặc của đối tượng đang chọn
   function applyFeatureVis() {
-    const f = new Set(), T = { calib: [&#39;cal&#39;], length: [&#39;line&#39;, &#39;grp&#39;], wall: [&#39;wall&#39;], zone: [&#39;zone&#39;], hole: [&#39;zone&#39;], count: [&#39;pt&#39;, &#39;grp&#39;] };
+    const f = new Set(), T = { length: [&#39;line&#39;, &#39;grp&#39;], wall: [&#39;wall&#39;], zone: [&#39;zone&#39;], hole: [&#39;zone&#39;], count: [&#39;pt&#39;, &#39;grp&#39;] };
     (T[S.tool] || []).forEach((x) =&gt; f.add(x));
     for (const k of curSet()) {
       if (k.kind === &#39;zone&#39;) { f.add(&#39;zone&#39;); continue; }
@@ -4630,7 +4632,7 @@ a.btn{text-decoration:none;color:var(--text)}
     [[&#39;tblArea&#39;, &#39;area&#39;], [&#39;tblPts&#39;, &#39;points&#39;], [&#39;tblTot&#39;, &#39;total&#39;]].forEach(([id, k]) =&gt; { const c = $(&#39;#&#39; + id); if (c.checked !== !!S.doc.tblOpt[k]) c.checked = !!S.doc.tblOpt[k]; });
     const tks = Object.keys(S.doc.table); $(&#39;#tblInfo&#39;).textContent = !tks.length ? &#39;Chưa đặt bảng thống kê. Bảng sẽ được ghi vào PDF khi Lưu.&#39; : &#39;Bảng Zone đặt ở trang &#39; + tks.filter((k) =&gt; k !== &#39;new&#39;).join(&#39;, &#39;) + (S.doc.table.new ? &#39; + trang mới cuối file (tổng toàn file)&#39; : &#39;&#39;) + &#39;. Mỗi bảng chỉ thống kê trang của nó; cập nhật tự thay thế, không bị nhân đôi.&#39;;
     if (zt.uncalibratedZones.length) $(&#39;#tblInfo&#39;).textContent += &#39; Chưa tính: &#39; + zt.uncalibratedZones.join(&#39;, &#39;) + &#39; (trang chưa có tỉ lệ).&#39;;
-    const cal = pageCal(); $(&#39;#calInfo&#39;).textContent = cal ? &#39;1:&#39; + Math.round(cal.mmPerUnit / (25.4 / 72)) : &#39;chưa chỉnh&#39;; $(&#39;#calInfo&#39;).className = &#39;pill&#39; + (cal ? &#39; ok&#39; : &#39;&#39;);
+    const cal = pageCal(); $(&#39;#calInfo&#39;).textContent = cal ? &#39;1:&#39; + Math.round(cal.mmPerUnit / (25.4 / 72)) : &#39;Chưa set tỉ lệ&#39;; $(&#39;#calInfo&#39;).className = &#39;pill&#39; + (cal ? &#39; ok&#39; : &#39; warn&#39;);
     $(&#39;#pgNum&#39;).value = S.page; $(&#39;#pgTotal&#39;).textContent = &#39;/ &#39; + S.num;
   }
   // biểu tượng nút Zone/Lỗ đổi theo kiểu đang chọn (như nút nhóm của Photoshop)
@@ -4709,7 +4711,7 @@ a.btn{text-decoration:none;color:var(--text)}
     const save = () =&gt; { try { localStorage.setItem(&#39;km-riot-col&#39;, JSON.stringify(st)); } catch (e) { /* bỏ qua */ } };
     const secs = Array.from(document.querySelectorAll(&#39;#side &gt; section&#39;)), all = [];
     secs.forEach((sec, i) =&gt; {
-      const h = sec.querySelector(&#39;:scope &gt; h4&#39;); if (!h) return;
+      const h = sec.querySelector(&#39;:scope &gt; h4&#39;); if (!h || sec.hasAttribute(&#39;data-nocol&#39;)) return;
       const key = (h.firstChild &amp;&amp; h.firstChild.textContent || &#39;m&#39; + i).trim() || &#39;m&#39; + i, b = document.createElement(&#39;button&#39;);
       b.type = &#39;button&#39;; b.className = &#39;colBtn&#39;; h.insertBefore(b, h.firstChild); h.classList.add(&#39;colH&#39;);
       const set = (c) =&gt; { sec.classList.toggle(&#39;collapsed&#39;, c); b.textContent = c ? &#39;+&#39; : &#39;−&#39;; b.title = c ? &#39;Mở rộng mục này&#39; : &#39;Thu gọn mục này&#39;; b.setAttribute(&#39;aria-expanded&#39;, String(!c)); };
