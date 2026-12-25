@@ -722,6 +722,7 @@
     if (k === 'showGrid' || k === 'showEdges') { S[k] = t.checked; rebuild(); syncTools(); redraw(); return; }
     if (k === 'model') { S.wire = t.value === 'wire'; rebuild(); syncTools(); redraw(); return; }
     if (k === 'gridMm') { const v = parseFloat(t.value); if (v >= 1) S.gridMm = v; else t.value = S.gridMm; return; }
+    if (k === 'level') { S.planLevel = +t.value; rebuild(); renderAll(); redraw(); return; }
     if (k === 'name') { const nm = t.value.trim(); if (!nm || doc.levels.some((l) => l.id !== S.planLevel && l.name === nm)) { toast('Tên view trống hoặc trùng.', 'err'); return renderProps(); } commit(() => doc.renameLevel(S.planLevel, nm)); return; }
     commit(() => doc.setViewProp(vkey(), { [k]: k === 'scale' ? +t.value : t.value }));
   }
@@ -780,8 +781,8 @@
           const row = (t, k, hasLv) => prow(t, (hasLv ? '<select data-vr2="' + k + '.lv">' + lo(vr[k].lv) + '</select>' : '') + '<input type="number" data-vr2="' + k + '.off" step="50" value="' + vr[k].off + '" title="Độ lệch (mm)">');
           return psec('Phạm vi nhìn (View Range)', row('Mặt trên (Top)', 'top', 1) + row('Mặt cắt (Cut plane)', 'cut', 0) + row('Mặt dưới (Bottom)', 'bot', 1) + row('Độ sâu nhìn (View depth)', 'depth', 1) + '<tr><td colspan="2" class="vrerr" id="vrErr2"></td></tr>');
         })() : '')
-        + psec('Phạm vi hiển thị', (plan ? prow('Mức liên kết', esc(lvN), 'ro') + prow('Cắt theo độ sâu', 'Không cắt', 'ro') : prow('Hộp phạm vi', 'Toàn bộ mô hình', 'ro') + prow('Cắt theo độ sâu', 'Không cắt', 'ro')))
-        + psec('Dữ liệu nhận dạng', prow('Tên view', plan ? '<input type="text" data-vp="name" value="' + esc(lvN) + '">' : esc(VIEWS[S.view]), plan ? '' : 'ro') + prow('Phụ thuộc', 'Độc lập', 'ro') + prow('Ghi chú view', '<input type="text" data-vp="comments" value="' + esc(vp.comments) + '">'))
+        + psec('Phạm vi hiển thị', (plan ? prow('Mức liên kết', '<select data-vp="level">' + doc.levels.map((l) => '<option value="' + l.id + '"' + (l.id === S.planLevel ? ' selected' : '') + '>' + esc(l.name) + ' (' + l.elev + ' mm)</option>').join('') + '</select>') + prow('Cắt theo độ sâu', 'Không cắt', 'ro') : prow('Hộp phạm vi', 'Toàn bộ mô hình', 'ro') + prow('Cắt theo độ sâu', 'Không cắt', 'ro')))
+        + psec('Dữ liệu nhận dạng', prow('Tên view', plan ? 'Mặt bằng' : esc(VIEWS[S.view]), 'ro') + prow('Phụ thuộc', 'Độc lập', 'ro') + prow('Ghi chú view', '<input type="text" data-vp="comments" value="' + esc(vp.comments) + '">'))
         + psec('Giai đoạn', prow('Bộ lọc giai đoạn', vsel('phaseFilter', [['all', 'Hiện tất cả'], ['new', 'Chỉ xây mới'], ['exist', 'Chỉ hiện trạng']], vp.phaseFilter)) + prow('Giai đoạn', 'Xây mới', 'ro'))
         + psec('Dự án', prow('Số tường', st.count, 'ro') + prow('Tổng chiều dài', fmtM(st.lengthMm), 'ro') + prow('Tổng diện tích mặt tường', f2(st.areaM2) + ' m²', 'ro') + prow('Tổng thể tích', f2(st.volM3) + ' m³', 'ro'))
         + '<p class="hintp">Chọn <b>Tường</b> (phím WA hoặc W) hoặc <b>Lưới trục</b> (GR) ở thẻ Kiến trúc để bắt đầu vẽ. Tỷ lệ, mức chi tiết, bộ môn và bộ lọc giai đoạn được lưu theo từng view (chưa tác động nét vẽ).</p>';
@@ -803,7 +804,7 @@
   function browserTree(tab) {
     const empty = (k, l) => nd(k, l, [], { dim: 1 });
     if (tab === 'views') {
-      const plans = doc.levels.map((l) => nd('p' + l.id, esc(l.name), [], { leaf: 1, on: S.view === 'plan' && S.planLevel === l.id, attr: 'data-v="plan" data-lv="' + l.id + '"', txt: l.name }));
+      const plans = [nd('pl', 'Mặt bằng', [], { leaf: 1, on: S.view === 'plan', attr: 'data-v="plan" data-lv="' + S.planLevel + '"', txt: 'Mặt bằng' })];
       const elev = ['front', 'right', 'back', 'left'].map((v) => nd('e' + v, VIEWS[v], [], { leaf: 1, on: S.view === v, attr: 'data-v="' + v + '"', txt: VIEWS[v] }));
       return [nd('vroot', 'Hướng nhìn (Bộ môn)', [
         nd('arch', 'Kiến trúc', [nd('fp', 'Mặt bằng (Mặt bằng kiến trúc)', plans, { open: 1 }), empty('fps', 'Mặt bằng (Tổng mặt bằng)'), empty('cp', 'Trần (Trần kiến trúc)'), nd('el', 'Mặt đứng (Mặt đứng công trình)', elev, { open: 1 }), empty('sc', 'Mặt cắt (Mặt cắt làm việc)')], { open: 1 }),
