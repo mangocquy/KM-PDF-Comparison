@@ -422,6 +422,9 @@
       for (const s of doc.sections) h += one(s, eCls('s' + s.id).trim());
       if (S.tool === 'section' && S.secp && S.curP) h += one({ a: S.secp, b: S.curP, name: '', flip: false }, 'ghostok');
     }
+    if (S.view === 'plan' && S.tool === 'trim' && S.mp && S.pvP && S.hoverW !== null && S.hoverW !== S.mp.id) { /* xem trước nối góc: hai tường sau khi cắt/kéo tới giao điểm */
+      const A = doc.wall(S.mp.id), B = doc.wall(S.hoverW); if (A && B) { const bk = [A.a.slice(), A.b.slice(), B.a.slice(), B.b.slice()]; let ok = false, PA = null, PB = null; try { ok = doc.trimCorner(A.id, S.mp.p, B.id, S.pvP); if (ok) { PA = doc.wallPolygon(A).map(sp2); PB = doc.wallPolygon(B).map(sp2); } } finally { A.a = bk[0]; A.b = bk[1]; B.a = bk[2]; B.b = bk[3]; }
+        if (ok) for (const P of [PA, PB]) h += '<g class="trpv"><path d="M' + P.map(fx).join('L') + 'Z"/></g>'; else h += '<g class="trpv bad"><path d="M' + doc.wallPolygon(B).map(sp2).map(fx).join('L') + 'Z"/></g>'; } }
     if (S.view === 'plan') { /* ghim 📌 và đường đo */
       for (const k of doc.pinKeys()) { const e = doc.elemOf(k); if (!e || (e.base != null && e.base !== S.planLevel) || !hidOk(e)) continue; const c = doc.elemCenter(k); if (!c) continue; const q = sp2(c); h += '<text class="pin" x="' + q[0].toFixed(1) + '" y="' + q[1].toFixed(1) + '" text-anchor="middle">📌</text>'; }
       if (S.msr || (S.tool === 'measure' && S.tk)) { const A = S.msr ? S.msr.a : S.tk, B = S.msr ? S.msr.b : (S.curP || A), qa = sp2(A), qb = sp2(B); h += '<g class="msr"><path d="M' + fx(qa) + 'L' + fx(qb) + '"/><circle cx="' + qa[0].toFixed(1) + '" cy="' + qa[1].toFixed(1) + '" r="3"/><circle cx="' + qb[0].toFixed(1) + '" cy="' + qb[1].toFixed(1) + '" r="3"/><text x="' + ((qa[0] + qb[0]) / 2).toFixed(1) + '" y="' + ((qa[1] + qb[1]) / 2 - 6).toFixed(1) + '" text-anchor="middle">' + Math.round(Math.hypot(B[0] - A[0], B[1] - A[1])) + '</text></g>'; }
@@ -912,7 +915,7 @@
       if (S.tool === 'offset') { const L = doc.length(w), side = ((raw[0] - w.a[0]) * -(w.b[1] - w.a[1]) + (raw[1] - w.a[1]) * (w.b[0] - w.a[0])) / L >= 0 ? 1 : -1; commit(() => { doc.offsetWall(w.id, side * S.offd); }); return; }
       if (S.tool === 'split') { let ok = false; commit(() => { ok = !!doc.splitWall(w.id, raw); }); if (!ok) toast('Không tách được tại đây (sát đầu mút hoặc nằm trong cửa).', 'err'); return; }
       if (!S.mp) { S.mp = { id: w.id, p: raw }; S.sel = [w.id]; rebuild(); renderAll(); toast(S.tool === 'align' ? 'Bấm tường cần căn chỉnh theo tường vừa chọn.' : 'Bấm tường thứ hai (phía cần giữ).'); return; }
-      const m = S.mp; S.mp = null; S.sel = []; let ok = false; commit(() => { ok = S.tool === 'align' ? doc.alignWall(m.id, w.id) : doc.trimCorner(m.id, m.p, w.id, raw); }); if (!ok) toast(S.tool === 'align' ? 'Hai tường phải song song.' : 'Hai tường song song hoặc không thể nối (cửa không còn đủ chỗ).', 'err'); return;
+      const m = S.mp; S.mp = null; S.sel = []; let ok = false; commit(() => { ok = S.tool === 'align' ? doc.alignWall(m.id, w.id) : doc.trimCorner(m.id, m.p, w.id, raw); }); if (!ok) toast(S.tool === 'align' ? 'Hai tường phải song song.' : 'Hai tường song song hoặc không thể nối (cửa không còn đủ chỗ).', 'err'); else if (S.tool === 'trim') { S.pvP = null; setTool('select'); } return;
     }
     if (MT2.includes(S.tool)) { tool2Click(e); return; }
     if (NOTE_T[S.tool]) {
@@ -1092,7 +1095,7 @@
       redraw(); return;
     }
     if (S.tool === 'dim') { updateDimHover(e); if (S.dr && S.dr.refs.length === 2) { S.curRaw = groundAt(e); redraw(); } }
-    updateHover(e);
+    updateHover(e); if (S.tool === 'trim' && S.mp) { S.pvP = groundAt(e); redraw(); }
     if (S.tool === 'level' && S.view !== 'plan' && S.view !== '3d') { S.lghost = levelZ(e); redraw(); }
     if (S.tool === 'door' || S.tool === 'window') { S.og = wallUnder(e); const r = S.og; $('#stSnap').innerHTML = r ? '<b>Tường ' + r.w.id + '</b>' : ''; ghostOpening(); redraw(); }
     if ((S.tool === 'move' || S.tool === 'copy') && S.esel && S.view === 'plan') { const rw = groundAt(e); if (rw) { S.gripRef = S.emv ? S.emv.base : null; const sn = snapPlan(e, rw); S.curP = sn.p; S.snap = sn; redraw(); } }

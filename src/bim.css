@@ -288,3 +288,4 @@ table.sch{border-collapse:collapse;width:100%;background:#fff}table.sch th,table
 #planSvg g.sec.hv .sl,#planSvg .sepl.hv path,#planSvg .mln.hv path,#planSvg .refl.hv path,#planSvg .t3d.hv path,#planSvg .shf.hv path{stroke:#22c7ff!important}
 #planSvg g.rm.hv .rmf,#planSvg g.ar.hv .arf{stroke:#22c7ff;stroke-width:2;fill-opacity:.6}
 #dimSvg line.hv{stroke:#22c7ff}.bub.hv{border-color:#22c7ff;color:#8fe3ff}
+#planSvg .trpv path{fill:rgba(80,220,140,.28);stroke:#46d68a;stroke-width:1.6;stroke-dasharray:5 3}#planSvg .trpv.bad path{fill:rgba(255,107,107,.2);stroke:#ff6b6b}

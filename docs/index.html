@@ -6832,6 +6832,7 @@ table.sch{border-collapse:collapse;width:100%;background:#fff}table.sch th,table
 #planSvg g.sec.hv .sl,#planSvg .sepl.hv path,#planSvg .mln.hv path,#planSvg .refl.hv path,#planSvg .t3d.hv path,#planSvg .shf.hv path{stroke:#22c7ff!important}
 #planSvg g.rm.hv .rmf,#planSvg g.ar.hv .arf{stroke:#22c7ff;stroke-width:2;fill-opacity:.6}
 #dimSvg line.hv{stroke:#22c7ff}.bub.hv{border-color:#22c7ff;color:#8fe3ff}
+#planSvg .trpv path{fill:rgba(80,220,140,.28);stroke:#46d68a;stroke-width:1.6;stroke-dasharray:5 3}#planSvg .trpv.bad path{fill:rgba(255,107,107,.2);stroke:#ff6b6b}
 
 &lt;/style&gt;
 &lt;/head&gt;
@@ -7576,7 +7577,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     trimCorner(idA, pA, idB, pB) {
       const A = this.wall(idA), B = this.wall(idB); if (!A || !B || A === B) return false; const r = [A.b[0] - A.a[0], A.b[1] - A.a[1]], s = [B.b[0] - B.a[0], B.b[1] - B.a[1]], rxs = r[0] * s[1] - r[1] * s[0]; if (Math.abs(rxs) &lt; 1e-6 * Math.hypot(...r) * Math.hypot(...s)) return false;
       const qp = [B.a[0] - A.a[0], B.a[1] - A.a[1]], t = (qp[0] * s[1] - qp[1] * s[0]) / rxs, I = [A.a[0] + r[0] * t, A.a[1] + r[1] * t], bk = [A.a.slice(), A.b.slice(), B.a.slice(), B.b.slice()];
-      const mv = (w, p) =&gt; { const da = Math.hypot(w.a[0] - p[0], w.a[1] - p[1]), db = Math.hypot(w.b[0] - p[0], w.b[1] - p[1]); if (da &lt; db) w.a = I.slice(); else w.b = I.slice(); };
+      const mv = (w, p) =&gt; { const L = this.length(w), ux = (w.b[0] - w.a[0]) / L, uy = (w.b[1] - w.a[1]) / L, tc = (p[0] - w.a[0]) * ux + (p[1] - w.a[1]) * uy, tI = (I[0] - w.a[0]) * ux + (I[1] - w.a[1]) * uy; if (tc &lt; tI) w.b = I.slice(); else w.a = I.slice(); }; /* giữ phần phía điểm bấm (như Revit), đầu bên kia dời tới giao điểm */
       mv(A, pA); mv(B, pB); const ok = (w) =&gt; this.length(w) &gt; 1 &amp;&amp; this.openingsOf(w.id).every((o) =&gt; o.t - o.w / 2 &gt;= -0.5 &amp;&amp; o.t + o.w / 2 &lt;= this.length(w) + 0.5);
       if (!ok(A) || !ok(B)) { A.a = bk[0]; A.b = bk[1]; B.a = bk[2]; B.b = bk[3]; return false; } return true;
     },
@@ -8527,6 +8528,9 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
       for (const s of doc.sections) h += one(s, eCls(&#39;s&#39; + s.id).trim());
       if (S.tool === &#39;section&#39; &amp;&amp; S.secp &amp;&amp; S.curP) h += one({ a: S.secp, b: S.curP, name: &#39;&#39;, flip: false }, &#39;ghostok&#39;);
     }
+    if (S.view === &#39;plan&#39; &amp;&amp; S.tool === &#39;trim&#39; &amp;&amp; S.mp &amp;&amp; S.pvP &amp;&amp; S.hoverW !== null &amp;&amp; S.hoverW !== S.mp.id) { /* xem trước nối góc: hai tường sau khi cắt/kéo tới giao điểm */
+      const A = doc.wall(S.mp.id), B = doc.wall(S.hoverW); if (A &amp;&amp; B) { const bk = [A.a.slice(), A.b.slice(), B.a.slice(), B.b.slice()]; let ok = false, PA = null, PB = null; try { ok = doc.trimCorner(A.id, S.mp.p, B.id, S.pvP); if (ok) { PA = doc.wallPolygon(A).map(sp2); PB = doc.wallPolygon(B).map(sp2); } } finally { A.a = bk[0]; A.b = bk[1]; B.a = bk[2]; B.b = bk[3]; }
+        if (ok) for (const P of [PA, PB]) h += &#39;&lt;g class=&quot;trpv&quot;&gt;&lt;path d=&quot;M&#39; + P.map(fx).join(&#39;L&#39;) + &#39;Z&quot;/&gt;&lt;/g&gt;&#39;; else h += &#39;&lt;g class=&quot;trpv bad&quot;&gt;&lt;path d=&quot;M&#39; + doc.wallPolygon(B).map(sp2).map(fx).join(&#39;L&#39;) + &#39;Z&quot;/&gt;&lt;/g&gt;&#39;; } }
     if (S.view === &#39;plan&#39;) { /* ghim 📌 và đường đo */
       for (const k of doc.pinKeys()) { const e = doc.elemOf(k); if (!e || (e.base != null &amp;&amp; e.base !== S.planLevel) || !hidOk(e)) continue; const c = doc.elemCenter(k); if (!c) continue; const q = sp2(c); h += &#39;&lt;text class=&quot;pin&quot; x=&quot;&#39; + q[0].toFixed(1) + &#39;&quot; y=&quot;&#39; + q[1].toFixed(1) + &#39;&quot; text-anchor=&quot;middle&quot;&gt;📌&lt;/text&gt;&#39;; }
       if (S.msr || (S.tool === &#39;measure&#39; &amp;&amp; S.tk)) { const A = S.msr ? S.msr.a : S.tk, B = S.msr ? S.msr.b : (S.curP || A), qa = sp2(A), qb = sp2(B); h += &#39;&lt;g class=&quot;msr&quot;&gt;&lt;path d=&quot;M&#39; + fx(qa) + &#39;L&#39; + fx(qb) + &#39;&quot;/&gt;&lt;circle cx=&quot;&#39; + qa[0].toFixed(1) + &#39;&quot; cy=&quot;&#39; + qa[1].toFixed(1) + &#39;&quot; r=&quot;3&quot;/&gt;&lt;circle cx=&quot;&#39; + qb[0].toFixed(1) + &#39;&quot; cy=&quot;&#39; + qb[1].toFixed(1) + &#39;&quot; r=&quot;3&quot;/&gt;&lt;text x=&quot;&#39; + ((qa[0] + qb[0]) / 2).toFixed(1) + &#39;&quot; y=&quot;&#39; + ((qa[1] + qb[1]) / 2 - 6).toFixed(1) + &#39;&quot; text-anchor=&quot;middle&quot;&gt;&#39; + Math.round(Math.hypot(B[0] - A[0], B[1] - A[1])) + &#39;&lt;/text&gt;&lt;/g&gt;&#39;; }
@@ -9017,7 +9021,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
       if (S.tool === &#39;offset&#39;) { const L = doc.length(w), side = ((raw[0] - w.a[0]) * -(w.b[1] - w.a[1]) + (raw[1] - w.a[1]) * (w.b[0] - w.a[0])) / L &gt;= 0 ? 1 : -1; commit(() =&gt; { doc.offsetWall(w.id, side * S.offd); }); return; }
       if (S.tool === &#39;split&#39;) { let ok = false; commit(() =&gt; { ok = !!doc.splitWall(w.id, raw); }); if (!ok) toast(&#39;Không tách được tại đây (sát đầu mút hoặc nằm trong cửa).&#39;, &#39;err&#39;); return; }
       if (!S.mp) { S.mp = { id: w.id, p: raw }; S.sel = [w.id]; rebuild(); renderAll(); toast(S.tool === &#39;align&#39; ? &#39;Bấm tường cần căn chỉnh theo tường vừa chọn.&#39; : &#39;Bấm tường thứ hai (phía cần giữ).&#39;); return; }
-      const m = S.mp; S.mp = null; S.sel = []; let ok = false; commit(() =&gt; { ok = S.tool === &#39;align&#39; ? doc.alignWall(m.id, w.id) : doc.trimCorner(m.id, m.p, w.id, raw); }); if (!ok) toast(S.tool === &#39;align&#39; ? &#39;Hai tường phải song song.&#39; : &#39;Hai tường song song hoặc không thể nối (cửa không còn đủ chỗ).&#39;, &#39;err&#39;); return;
+      const m = S.mp; S.mp = null; S.sel = []; let ok = false; commit(() =&gt; { ok = S.tool === &#39;align&#39; ? doc.alignWall(m.id, w.id) : doc.trimCorner(m.id, m.p, w.id, raw); }); if (!ok) toast(S.tool === &#39;align&#39; ? &#39;Hai tường phải song song.&#39; : &#39;Hai tường song song hoặc không thể nối (cửa không còn đủ chỗ).&#39;, &#39;err&#39;); else if (S.tool === &#39;trim&#39;) { S.pvP = null; setTool(&#39;select&#39;); } return;
     }
     if (MT2.includes(S.tool)) { tool2Click(e); return; }
     if (NOTE_T[S.tool]) {
@@ -9197,7 +9201,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
       redraw(); return;
     }
     if (S.tool === &#39;dim&#39;) { updateDimHover(e); if (S.dr &amp;&amp; S.dr.refs.length === 2) { S.curRaw = groundAt(e); redraw(); } }
-    updateHover(e);
+    updateHover(e); if (S.tool === &#39;trim&#39; &amp;&amp; S.mp) { S.pvP = groundAt(e); redraw(); }
     if (S.tool === &#39;level&#39; &amp;&amp; S.view !== &#39;plan&#39; &amp;&amp; S.view !== &#39;3d&#39;) { S.lghost = levelZ(e); redraw(); }
     if (S.tool === &#39;door&#39; || S.tool === &#39;window&#39;) { S.og = wallUnder(e); const r = S.og; $(&#39;#stSnap&#39;).innerHTML = r ? &#39;&lt;b&gt;Tường &#39; + r.w.id + &#39;&lt;/b&gt;&#39; : &#39;&#39;; ghostOpening(); redraw(); }
     if ((S.tool === &#39;move&#39; || S.tool === &#39;copy&#39;) &amp;&amp; S.esel &amp;&amp; S.view === &#39;plan&#39;) { const rw = groundAt(e); if (rw) { S.gripRef = S.emv ? S.emv.base : null; const sn = snapPlan(e, rw); S.curP = sn.p; S.snap = sn; redraw(); } }

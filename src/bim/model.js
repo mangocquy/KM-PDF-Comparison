@@ -687,7 +687,7 @@
     trimCorner(idA, pA, idB, pB) {
       const A = this.wall(idA), B = this.wall(idB); if (!A || !B || A === B) return false; const r = [A.b[0] - A.a[0], A.b[1] - A.a[1]], s = [B.b[0] - B.a[0], B.b[1] - B.a[1]], rxs = r[0] * s[1] - r[1] * s[0]; if (Math.abs(rxs) < 1e-6 * Math.hypot(...r) * Math.hypot(...s)) return false;
       const qp = [B.a[0] - A.a[0], B.a[1] - A.a[1]], t = (qp[0] * s[1] - qp[1] * s[0]) / rxs, I = [A.a[0] + r[0] * t, A.a[1] + r[1] * t], bk = [A.a.slice(), A.b.slice(), B.a.slice(), B.b.slice()];
-      const mv = (w, p) => { const da = Math.hypot(w.a[0] - p[0], w.a[1] - p[1]), db = Math.hypot(w.b[0] - p[0], w.b[1] - p[1]); if (da < db) w.a = I.slice(); else w.b = I.slice(); };
+      const mv = (w, p) => { const L = this.length(w), ux = (w.b[0] - w.a[0]) / L, uy = (w.b[1] - w.a[1]) / L, tc = (p[0] - w.a[0]) * ux + (p[1] - w.a[1]) * uy, tI = (I[0] - w.a[0]) * ux + (I[1] - w.a[1]) * uy; if (tc < tI) w.b = I.slice(); else w.a = I.slice(); }; /* giữ phần phía điểm bấm (như Revit), đầu bên kia dời tới giao điểm */
       mv(A, pA); mv(B, pB); const ok = (w) => this.length(w) > 1 && this.openingsOf(w.id).every((o) => o.t - o.w / 2 >= -0.5 && o.t + o.w / 2 <= this.length(w) + 0.5);
       if (!ok(A) || !ok(B)) { A.a = bk[0]; A.b = bk[1]; B.a = bk[2]; B.b = bk[3]; return false; } return true;
     },

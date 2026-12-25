@@ -242,7 +242,7 @@ test('Chú thích: góc, cung, bán kính, cao độ điểm, độ dốc, nhãn
 test('Sửa tường: xoay, đối xứng, tách, cắt/nối góc, offset, căn chỉnh, sao chép', () => {
   const d = new M.BimDoc(); const a = d.addWall([0, 0], [4000, 0], 1), b = d.addWall([4200, -1000], [4200, 3000], 1);
   const o = d.addOpening('door', a.id, 1000, {}), o2 = d.addOpening('door', a.id, 3000, {});
-  assert.equal(d.trimCorner(a.id, [3500, 0], b.id, [4200, -500]), true); assert.deepEqual(a.b.map(Math.round), [4200, 0]); assert.deepEqual(b.a.map(Math.round), [4200, 0]);
+  assert.equal(d.trimCorner(a.id, [3500, 0], b.id, [4200, -500]), true); assert.deepEqual(a.b.map(Math.round), [4200, 0]); assert.deepEqual(b.b.map(Math.round), [4200, 0]); assert.deepEqual(b.a.map(Math.round), [4200, -1000]);
   const w2 = d.splitWall(a.id, [2000, 0]); assert.ok(w2); assert.equal(o2.wall, w2.id); assert.equal(Math.round(o2.t), 1000); assert.equal(d.splitWall(a.id, [1000, 0]), null);
   const off = d.offsetWall(b.id, 500); assert.equal(Math.round(off.a[0]), 3700);
   const c = d.addWall([0, 2000], [0, 5000], 1), r = d.addWall([100, 2000], [100, 5000], 1); assert.equal(d.alignWall(c.id, r.id), true); assert.equal(Math.round(r.a[0]), 0);
