@@ -60,7 +60,7 @@
       const hi = Math.max(g.eL, g.eR), lo = Math.min(g.eL, g.eR), pt = (b, du, dn) => [b[0] + g.u[0] * du + g.n[0] * dn, b[1] + g.u[1] * du + g.n[1] * dn];
       add({ k: 'poly', pts: [pt(g.p0, 0, hi + 2), pt(g.p1, 0, hi + 2), pt(g.p1, 0, lo - 2), pt(g.p0, 0, lo - 2)], fill: 'white', lw: null });
       add({ k: 'line', a: pt(g.p0, 0, lo), b: pt(g.p0, 0, hi), lw: 'proj' }); add({ k: 'line', a: pt(g.p1, 0, lo), b: pt(g.p1, 0, hi), lw: 'proj' });
-      if (o.kind === 'window') { const t = hi - lo; for (const dn of (detail === 'coarse' ? [lo, hi] : [lo, hi, (lo + hi) / 2 - t / 6, (lo + hi) / 2 + t / 6])) add({ k: 'line', a: pt(g.p0, 0, dn), b: pt(g.p1, 0, dn), lw: dn === lo || dn === hi ? 'proj' : 'thin' }); }
+      if (o.kind === 'window' && o.open) { /* lỗ mở */ } else if (o.kind === 'window') { const t = hi - lo; for (const dn of (detail === 'coarse' ? [lo, hi] : [lo, hi, (lo + hi) / 2 - t / 6, (lo + hi) / 2 + t / 6])) add({ k: 'line', a: pt(g.p0, 0, dn), b: pt(g.p1, 0, dn), lw: dn === lo || dn === hi ? 'proj' : 'thin' }); }
       else {
         const hg = o.hand >= 0 ? g.p0 : g.p1, ot = o.hand >= 0 ? g.p1 : g.p0, sd = o.swing >= 0 ? 1 : -1, E = pt(hg, 0, sd * o.w);
         add({ k: 'line', a: hg, b: E, lw: 'proj' }); add({ k: 'poly', pts: arcPts(hg, E, ot, 24), fill: 'none', lw: 'thin', open: true });

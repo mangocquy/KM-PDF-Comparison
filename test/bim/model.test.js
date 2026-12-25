@@ -260,3 +260,14 @@ test('Cấu kiện, đường mô hình, mặt phẳng tham chiếu, chữ 3D', 
   const j = M.BimDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON()))); assert.equal(j.comps.length + j.mlines.length + j.refs.length + j.texts3d.length, 4);
   for (const k of Object.keys(M.COMP_LIB)) { const cc = d.addComp(k, [0, 0]); assert.ok(d.compParts(cc).length >= 1, k); }
 });
+
+test('Giếng cắt sàn, vách kính', () => {
+  const d = new M.BimDoc(); d.addLevel && d.addLevel('Tầng 2', 3000);
+  d.addFloor && d.addFloor([[0, 0], [4000, 0], [4000, 4000], [0, 4000]]);
+  const sh = d.addShaft([[1000, 1000], [2000, 1000], [2000, 2000], [1000, 2000]], { base: d.levels[0].id, top: d.levels[0].id });
+  assert.ok(sh); assert.equal(d.addShaft([[0, 0], [1, 1]]), null);
+  if (d.floors.length) assert.equal(d.holesFor(d.floors[0]).length, 1);
+  const c = d.addCurtain([0, 0], [3000, 0]); assert.ok(c); assert.equal(d.addCurtain([0, 0], [10, 0]), null);
+  const cb = d.curtainBoxes(c); assert.ok(cb.boxes.length > 4); assert.ok(d.setCurtain(c.id, { mull: false })); assert.equal(d.curtainBoxes(c).boxes.length, 1);
+  const j = M.BimDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON()))); assert.equal(j.shafts.length, 1); assert.equal(j.curtains.length, 1);
+});
