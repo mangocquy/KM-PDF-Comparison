@@ -841,7 +841,7 @@ kbd{display:inline-block;min-width:22px;text-align:center;padding:1px 6px;margin
 
   /* ================== worker ================== */
   class WorkerClient {
-    constructor(url) { this.url = url; this.spawn(); }
+    constructor(url) { this.url = url; this.w = null; this.p = new Map(); this.n = 0; }
     spawn() {
       this.w = new Worker(window.__WORKER_URL || this.url); this.p = new Map(); this.n = 0;
       this.w.onmessage = (e) =&gt; {
@@ -850,8 +850,8 @@ kbd{display:inline-block;min-width:22px;text-align:center;padding:1px 6px;margin
       };
       this.w.onerror = (e) =&gt; { for (const h of this.p.values()) h.rej(new Error(e.message || &#39;Lỗi worker&#39;)); this.p.clear(); };
     }
-    run(msg, transfer) { return new Promise((res, rej) =&gt; { const id = ++this.n; this.p.set(id, { res, rej }); this.w.postMessage({ ...msg, id }, transfer || []); }); }
-    cancel() { if (this.p.size) { for (const h of this.p.values()) h.rej(new Error(&#39;cancelled&#39;)); this.w.terminate(); this.spawn(); } }
+    run(msg, transfer) { if (!this.w) this.spawn(); return new Promise((res, rej) =&gt; { const id = ++this.n; this.p.set(id, { res, rej }); this.w.postMessage({ ...msg, id }, transfer || []); }); }
+    cancel() { if (this.w &amp;&amp; this.p.size) { for (const h of this.p.values()) h.rej(new Error(&#39;cancelled&#39;)); this.w.terminate(); this.w = null; } }
   }
   const mainWorker = new WorkerClient(&#39;worker.js&#39;);
   const scanWorker = new WorkerClient(&#39;worker.js&#39;);
@@ -888,6 +888,7 @@ kbd{display:inline-block;min-width:22px;text-align:center;padding:1px 6px;margin
     try {
       const buf = new Uint8Array(await file.arrayBuffer());
       const bytes = buf.slice(); let locked = false;
+      if (window.__pdfReady) await window.__pdfReady;
       const task = pdfjsLib.getDocument({ data: buf, cMapUrl: &#39;vendor/cmaps/&#39;, cMapPacked: true, standardFontDataUrl: &#39;vendor/standard_fonts/&#39; });
       task.onPassword = (cb, reason) =&gt; { locked = true; askPassword(reason === 2).then((pw) =&gt; (pw === null ? task.destroy() : cb(pw))); };
       const pdf = await task.promise;
@@ -1925,8 +1926,9 @@ self.onmessage = (e) =&gt; {
   }
 };
 &lt;/script&gt;
-&lt;script type=&quot;module&quot;&gt;
-const L=parent.__KMLIB; await import(L.pdf); const lib=window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc=L.worker; window.pdfjsLib=lib;
+&lt;script&gt;
+(function(){function show(m){try{if(!m||/cancelled|ResizeObserver/i.test(String(m)))return;var d=document.getElementById(&#39;__kmerr&#39;);if(!d){d=document.createElement(&#39;div&#39;);d.id=&#39;__kmerr&#39;;d.style.cssText=&#39;position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#5a1d1d;color:#fff;font:12px/1.4 system-ui,sans-serif;padding:6px 10px;white-space:pre-wrap;cursor:pointer&#39;;d.title=&#39;Bấm để ẩn&#39;;d.onclick=function(){d.remove()};document.body.appendChild(d);}d.textContent=&#39;Lỗi: &#39;+m;}catch(e){}}addEventListener(&#39;error&#39;,function(e){show(e.message||e)});addEventListener(&#39;unhandledrejection&#39;,function(e){show(e.reason&amp;&amp;e.reason.message||e.reason)});})();
+window.__pdfReady=(async()=&gt;{let L;for(let i=0;i&lt;800&amp;&amp;!(L=parent.__KMLIB);i++)await new Promise(r=&gt;setTimeout(r,25));if(!L)throw new Error(&#39;Không nạp được thư viện đọc PDF (pdf.js)&#39;);await import(L.pdf);const lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc=L.worker;window.pdfjsLib=lib;})();
 const T=(id)=&gt;document.getElementById(id).textContent;
 window.__WORKER_URL=URL.createObjectURL(new Blob([T(&#39;s_eng&#39;)+&#39;\n&#39;+T(&#39;s_wk&#39;)],{type:&#39;text/javascript&#39;}));
 for(const id of [&quot;s_pdflib&quot;,&quot;s_eng&quot;,&quot;s_app&quot;]){const s=document.createElement(&#39;script&#39;);s.textContent=T(id);document.body.appendChild(s);}
@@ -3416,6 +3418,7 @@ a.btn{text-decoration:none;color:var(--text)}
 
   /* ---------- mở / lưu ---------- */
   async function loadBytes(bytes, name, keepDoc) {
+    if (window.__pdfReady) await window.__pdfReady;
     const task = pdfjsLib.getDocument({ data: bytes.slice(), cMapUrl: &#39;vendor/cmaps/&#39;, cMapPacked: true, standardFontDataUrl: &#39;vendor/standard_fonts/&#39; });
     const pdf = await task.promise;
     S.pdf = pdf; S.bytes = bytes; S.num = pdf.numPages; S.snapCache = {}; S.vidx = null; if (name) S.name = name;
@@ -4531,7 +4534,7 @@ a.btn{text-decoration:none;color:var(--text)}
   init();
 })();
 &lt;/script&gt;
-&lt;script type=&quot;module&quot;&gt;const L=parent.__KMLIB;await import(L.pdf);const lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc=L.worker;window.pdfjsLib=lib;&lt;/script&gt;
+&lt;script&gt;(function(){function show(m){try{if(!m||/cancelled|ResizeObserver/i.test(String(m)))return;var d=document.getElementById(&#39;__kmerr&#39;);if(!d){d=document.createElement(&#39;div&#39;);d.id=&#39;__kmerr&#39;;d.style.cssText=&#39;position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#5a1d1d;color:#fff;font:12px/1.4 system-ui,sans-serif;padding:6px 10px;white-space:pre-wrap;cursor:pointer&#39;;d.title=&#39;Bấm để ẩn&#39;;d.onclick=function(){d.remove()};document.body.appendChild(d);}d.textContent=&#39;Lỗi: &#39;+m;}catch(e){}}addEventListener(&#39;error&#39;,function(e){show(e.message||e)});addEventListener(&#39;unhandledrejection&#39;,function(e){show(e.reason&amp;&amp;e.reason.message||e.reason)});})();window.__pdfReady=(async()=&gt;{let L;for(let i=0;i&lt;800&amp;&amp;!(L=parent.__KMLIB);i++)await new Promise(r=&gt;setTimeout(r,25));if(!L)throw new Error(&#39;Không nạp được thư viện đọc PDF (pdf.js)&#39;);await import(L.pdf);const lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc=L.worker;window.pdfjsLib=lib;})();&lt;/script&gt;
 &lt;/body&gt;
 &lt;/html&gt;
 "></iframe>
@@ -5533,6 +5536,7 @@ async function renderPage(n) {
 function resetPlan() { S.pS = S.pN = S.center = null; S.calibrated = false; S.theta = 0; S.rot = 0; setMode(&#39;idle&#39;); }
 async function loadFile(file) {
   if (!file) return;
+  if (window.__pdfReady) { try { await window.__pdfReady; } catch (e) { /* báo lỗi bên dưới */ } }
   const lib = window.pdfjsLib;
   if (!lib) { $(&#39;pHint&#39;).textContent = &#39;Không nạp được thư viện đọc PDF (pdf.js).&#39;; return; }
   try {
@@ -5649,7 +5653,7 @@ $(&#39;pExport&#39;).addEventListener(&#39;click&#39;, async () =&gt; {
 drawRose(); rose.style.display = &#39;none&#39;; enableTools(false); applyView();
 })();
 &lt;/script&gt;
-&lt;script type=&quot;module&quot;&gt;const L=parent.__KMLIB;await import(L.pdf);const lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc=L.worker;window.pdfjsLib=lib;&lt;/script&gt;
+&lt;script&gt;(function(){function show(m){try{if(!m||/cancelled|ResizeObserver/i.test(String(m)))return;var d=document.getElementById(&#39;__kmerr&#39;);if(!d){d=document.createElement(&#39;div&#39;);d.id=&#39;__kmerr&#39;;d.style.cssText=&#39;position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#5a1d1d;color:#fff;font:12px/1.4 system-ui,sans-serif;padding:6px 10px;white-space:pre-wrap;cursor:pointer&#39;;d.title=&#39;Bấm để ẩn&#39;;d.onclick=function(){d.remove()};document.body.appendChild(d);}d.textContent=&#39;Lỗi: &#39;+m;}catch(e){}}addEventListener(&#39;error&#39;,function(e){show(e.message||e)});addEventListener(&#39;unhandledrejection&#39;,function(e){show(e.reason&amp;&amp;e.reason.message||e.reason)});})();window.__pdfReady=(async()=&gt;{let L;for(let i=0;i&lt;800&amp;&amp;!(L=parent.__KMLIB);i++)await new Promise(r=&gt;setTimeout(r,25));if(!L)throw new Error(&#39;Không nạp được thư viện đọc PDF (pdf.js)&#39;);await import(L.pdf);const lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc=L.worker;window.pdfjsLib=lib;})();&lt;/script&gt;
 &lt;/body&gt;
 &lt;/html&gt;
 "></iframe>

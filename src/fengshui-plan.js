@@ -174,6 +174,7 @@ async function renderPage(n) {
 function resetPlan() { S.pS = S.pN = S.center = null; S.calibrated = false; S.theta = 0; S.rot = 0; setMode('idle'); }
 async function loadFile(file) {
   if (!file) return;
+  if (window.__pdfReady) { try { await window.__pdfReady; } catch (e) { /* báo lỗi bên dưới */ } }
   const lib = window.pdfjsLib;
   if (!lib) { $('pHint').textContent = 'Không nạp được thư viện đọc PDF (pdf.js).'; return; }
   try {

@@ -35,7 +35,7 @@
 
   /* ================== worker ================== */
   class WorkerClient {
-    constructor(url) { this.url = url; this.spawn(); }
+    constructor(url) { this.url = url; this.w = null; this.p = new Map(); this.n = 0; }
     spawn() {
       this.w = new Worker(this.url); this.p = new Map(); this.n = 0;
       this.w.onmessage = (e) => {
@@ -44,8 +44,8 @@
       };
       this.w.onerror = (e) => { for (const h of this.p.values()) h.rej(new Error(e.message || 'Lỗi worker')); this.p.clear(); };
     }
-    run(msg, transfer) { return new Promise((res, rej) => { const id = ++this.n; this.p.set(id, { res, rej }); this.w.postMessage({ ...msg, id }, transfer || []); }); }
-    cancel() { if (this.p.size) { for (const h of this.p.values()) h.rej(new Error('cancelled')); this.w.terminate(); this.spawn(); } }
+    run(msg, transfer) { if (!this.w) this.spawn(); return new Promise((res, rej) => { const id = ++this.n; this.p.set(id, { res, rej }); this.w.postMessage({ ...msg, id }, transfer || []); }); }
+    cancel() { if (this.w && this.p.size) { for (const h of this.p.values()) h.rej(new Error('cancelled')); this.w.terminate(); this.w = null; } }
   }
   const mainWorker = new WorkerClient('worker.js');
   const scanWorker = new WorkerClient('worker.js');
@@ -82,6 +82,7 @@
     try {
       const buf = new Uint8Array(await file.arrayBuffer());
       const bytes = buf.slice(); let locked = false;
+      if (window.__pdfReady) await window.__pdfReady;
       const task = pdfjsLib.getDocument({ data: buf, cMapUrl: 'vendor/cmaps/', cMapPacked: true, standardFontDataUrl: 'vendor/standard_fonts/' });
       task.onPassword = (cb, reason) => { locked = true; askPassword(reason === 2).then((pw) => (pw === null ? task.destroy() : cb(pw))); };
       const pdf = await task.promise;

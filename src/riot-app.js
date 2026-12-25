@@ -51,6 +51,7 @@
 
   /* ---------- mở / lưu ---------- */
   async function loadBytes(bytes, name, keepDoc) {
+    if (window.__pdfReady) await window.__pdfReady;
     const task = pdfjsLib.getDocument({ data: bytes.slice(), cMapUrl: 'vendor/cmaps/', cMapPacked: true, standardFontDataUrl: 'vendor/standard_fonts/' });
     const pdf = await task.promise;
     S.pdf = pdf; S.bytes = bytes; S.num = pdf.numPages; S.snapCache = {}; S.vidx = null; if (name) S.name = name;

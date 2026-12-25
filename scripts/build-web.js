@@ -25,6 +25,12 @@ const CMP_IDS = {
   'app.js': 's_app',
 };
 
+
+// Nạp pdf.js chạy song song (không chặn giao diện); các chỗ mở file chờ window.__pdfReady
+const PDF_READY = "window.__pdfReady=(async()=>{let L;for(let i=0;i<800&&!(L=parent.__KMLIB);i++)await new Promise(r=>setTimeout(r,25));if(!L)throw new Error('Không nạp được thư viện đọc PDF (pdf.js)');await import(L.pdf);const lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc=L.worker;window.pdfjsLib=lib;})();";
+// Thanh báo lỗi nhỏ ở đáy trang để biết ngay nếu có lỗi chạy trên trình duyệt
+const ERR_BANNER = "(function(){function show(m){try{if(!m||/cancelled|ResizeObserver/i.test(String(m)))return;var d=document.getElementById('__kmerr');if(!d){d=document.createElement('div');d.id='__kmerr';d.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#5a1d1d;color:#fff;font:12px/1.4 system-ui,sans-serif;padding:6px 10px;white-space:pre-wrap;cursor:pointer';d.title='Bấm để ẩn';d.onclick=function(){d.remove()};document.body.appendChild(d);}d.textContent='Lỗi: '+m;}catch(e){}}addEventListener('error',function(e){show(e.message||e)});addEventListener('unhandledrejection',function(e){show(e.reason&&e.reason.message||e.reason)});})();";
+
 function inlineStyles(html) {
   return html.replace(/<link rel="stylesheet" href="([^"]+)">/g,
     (_, f) => `<style>\n${read(path.join(src, f))}\n</style>`);
@@ -67,8 +73,9 @@ function buildCmp(html) {
   });
   // worker dùng engine + worker.js, nằm trong cùng khối
   doc = doc.replace('</body>', () => `<script type="text/plain" id="s_wk">${webText('worker.js', read(path.join(src, 'worker.js')))}</script>\n</body>`);
-  const loader = `<script type="module">
-const L=parent.__KMLIB; await import(L.pdf); const lib=window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc=L.worker; window.pdfjsLib=lib;
+  const loader = `<script>
+${ERR_BANNER}
+${PDF_READY}
 const T=(id)=>document.getElementById(id).textContent;
 window.__WORKER_URL=URL.createObjectURL(new Blob([T('s_eng')+'\\n'+T('s_wk')],{type:'text/javascript'}));
 for(const id of ${JSON.stringify(ids)}){const s=document.createElement('script');s.textContent=T(id);document.body.appendChild(s);}
@@ -82,7 +89,7 @@ function buildRiot(html) {
     if (f === PDFJS_SKIP || MISSING_OK.includes(f)) return '';
     return `<script>${readAny(f)}</script>\n`;
   });
-  const loader = '<script type="module">const L=parent.__KMLIB;await import(L.pdf);const lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc=L.worker;window.pdfjsLib=lib;</script>';
+  const loader = '<script>' + ERR_BANNER + PDF_READY + '</script>';
   return doc.replace('</body>', () => loader + '\n</body>');
 }
 
@@ -93,7 +100,7 @@ function buildPlain(html) {
     return `<script>${readAny(f)}</script>\n`;
   });
   // pdf.js lấy từ trang cha (cùng cách với tab Tabulation)
-  const loader = '<script type="module">const L=parent.__KMLIB;await import(L.pdf);const lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc=L.worker;window.pdfjsLib=lib;</script>';
+  const loader = '<script>' + ERR_BANNER + PDF_READY + '</script>';
   return doc.replace('</body>', () => loader + '\n</body>');
 }
 
