@@ -10,7 +10,7 @@
   const LOC = { center: 'Đường tim tường', ext: 'Mặt hoàn thiện: phía ngoài', int: 'Mặt hoàn thiện: phía trong' };
   const WALL_DEF = () => ({ base: 1, baseOff: 0, top: 'unc', topOff: 0, h: null, loc: 'center', room: true, struct: false, comments: '', mark: '', phase: 'new', phaseDem: 'none' });
   class BimDoc {
-    constructor() { this.groups = []; this.walls = []; this.nextId = 1; this.groupSeq = 0; this.name = 'Dự án BIM'; this.levels = [{ id: 1, name: 'Mức 0', elev: 0 }, { id: 2, name: 'Mức 1', elev: 3000 }, { id: 3, name: 'Mức 2', elev: 6000 }]; this.grids = []; this.gridSeq = 0; this.dims = []; this.dimSeq = 0; this.viewRanges = {}; this.viewProps = {}; this.addGroup(); }
+    constructor() { this.groups = []; this.walls = []; this.nextId = 1; this.groupSeq = 0; this.name = 'Dự án BIM'; this.levels = [{ id: 1, name: 'Tầng 1', elev: 0 }]; this.grids = []; this.gridSeq = 0; this.dims = []; this.dimSeq = 0; this.viewRanges = {}; this.viewProps = {}; this.addGroup(); }
     level(id) { return this.levels.find((l) => l.id === id) || this.levels[0]; }
     /* cao độ chân/đỉnh thực của tường (mm): chân = mức + lệch chân; đỉnh = chiều cao tự do hoặc mức đỉnh + lệch đỉnh */
     wallZ(w) {
@@ -84,6 +84,11 @@
     }
     viewProp(key) { return Object.assign({ scale: 100, detail: 'coarse', discipline: 'Kiến trúc', phaseFilter: 'all', comments: '' }, this.viewProps[key]); }
     setViewProp(key, patch) { this.viewProps[key] = Object.assign({}, this.viewProps[key], patch); }
+    nextLevelName() { let n = this.levels.length + 1; while (this.levels.some((l) => l.name === 'Tầng ' + n)) n++; return 'Tầng ' + n; }
+    addLevel(elev, name) { elev = Math.round(+elev); if (!Number.isFinite(elev) || this.levels.some((l) => Math.abs(l.elev - elev) < 1)) return null; const l = { id: Math.max(0, ...this.levels.map((x) => x.id)) + 1, name: name || this.nextLevelName(), elev }; this.levels.push(l); this.levels.sort((p, q) => p.elev - q.elev); return l; }
+    setLevel(id, p) { const l = this.levels.find((x) => x.id === id); if (!l) return false; const nm = p.name === undefined ? l.name : String(p.name).trim(), el = p.elev === undefined ? l.elev : Math.round(+p.elev); if (!nm || !Number.isFinite(el) || this.levels.some((x) => x.id !== id && (x.name === nm || Math.abs(x.elev - el) < 1))) return false; l.name = nm; l.elev = el; this.levels.sort((a, b) => a.elev - b.elev); return true; }
+    levelUsed(id) { return this.walls.filter((w) => w.base === id || w.top === id).length; }
+    removeLevel(id) { if (this.levels.length <= 1 || this.levelUsed(id) || !this.levels.some((l) => l.id === id)) return false; this.levels = this.levels.filter((l) => l.id !== id); delete this.viewRanges[id]; delete this.viewProps['plan' + id]; return true; }
     renameLevel(id, name) { name = String(name || '').trim(); if (!name || this.levels.some((l) => l.id !== id && l.name === name)) return false; this.level(id).name = name; return true; }
     setViewRange(lvId, vr) { if (this.vrError(lvId, vr)) return false; this.viewRanges[lvId] = JSON.parse(JSON.stringify(vr)); return true; }
     /* tường w trong mặt bằng mức lvId: 'cut' (bị mặt cắt cắt qua - nét đậm), 'proj' (thấy trong phạm vi chính), 'beyond' (thấy trong độ sâu nhìn), hoặc null (không hiện) */

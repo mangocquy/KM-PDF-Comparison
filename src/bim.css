@@ -162,3 +162,4 @@ table.pt{width:100%;border-collapse:collapse}
 .bn .tg{width:14px;height:14px;line-height:12px;text-align:center;border:1px solid #4a5670;border-radius:2px;font-size:11px;cursor:pointer;flex:none;color:#b7c2d9}.bn .tg.none{border-color:transparent;cursor:default}
 .bn.dim{color:#7f8aa3}.bnote{color:var(--muted);font-size:12px;padding:3px 0}
 .bn .sw,.bl .sw{display:inline-block;width:10px;height:10px;border-radius:2px;flex:none}
+#planSvg .lv.sel line{stroke:#6aa6ff;stroke-width:2}#planSvg .lv.sel text{fill:#6aa6ff}#planSvg .lv.ghost line{stroke:#ffb04d;stroke-dasharray:6 4}#planSvg .lv.ghost text{fill:#ffb04d}

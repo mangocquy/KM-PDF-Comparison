@@ -51,14 +51,14 @@ test('nearestOnSeg và rayHitSeg', () => {
 });
 
 test('thông số tường: mức, lệch, đường định vị, dời đầu mút, lưu/đọc', () => {
-  const BimDoc = M.BimDoc, d = new BimDoc(), a = d.addWall([0, 0], [1000, 0], 1), b = d.addWall([1000, 0], [1000, 1000], 1);
+  const BimDoc = M.BimDoc, d = new BimDoc(); d.addLevel(3000); const a = d.addWall([0, 0], [1000, 0], 1), b = d.addWall([1000, 0], [1000, 1000], 1);
   let z = d.wallZ(a); assert.equal(z.z0, 0); assert.equal(z.z1, 3000); assert.equal(a.loc, 'center');
   d.setWallProps([a.id], { baseOff: 100, h: 2500 }); z = d.wallZ(a); assert.equal(z.z0, 100); assert.equal(z.z1, 2600);
   d.setWallProps([a.id], { top: 2, topOff: -200 }); assert.equal(d.wallZ(a).z1, 2800);
   d.setWallProps([a.id], { loc: 'ext' }); const p = d.wallPolygon(a); near(p[0][1], 0, 1e-6); // mép trái nằm đúng trên đường định vị
   assert.ok(d.moveEndpoint(a.id, 'b', [1200, 0])); assert.deepEqual(b.a, [1200, 0]); // tường nối chung dời theo
   assert.equal(d.moveEndpoint(a.id, 'b', [0.2, 0]), false);
-  const r = BimDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON()))); assert.equal(r.walls[0].loc, 'ext'); assert.equal(r.walls[0].top, 2); assert.equal(r.levels.length, 3);
+  const r = BimDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON()))); assert.equal(r.walls[0].loc, 'ext'); assert.equal(r.walls[0].top, 2); assert.equal(r.levels.length, 2);
 });
 
 test('lưới trục: tên tự tăng, cung, lưu/đọc', () => {
@@ -88,7 +88,7 @@ test('kích thước: thẳng hàng giữa hai mặt tường, tuyến tính gi�
 });
 
 test('View Range: phân loại tường cắt / thấy / dưới theo mặt bằng, kiểm tra thứ tự', () => {
-  const d = new M.BimDoc(), w = d.addWall([0, 0], [1000, 0], 1);
+  const d = new M.BimDoc(), w = d.addWall([0, 0], [1000, 0], 1); d.addLevel(3000);
   assert.deepEqual(d.vrZ(1), { top: 3000, cut: 2600, bot: 0, depth: 0 }); assert.equal(d.planClass(w, 1), 'cut'); assert.equal(d.planClass(w, 2), null);
   const vr = d.viewRange(1); vr.cut.off = 3500; assert.ok(d.vrError(1, vr)); assert.equal(d.setViewRange(1, vr), false);
   vr.cut.off = 100; vr.bot.off = 100; assert.ok(d.setViewRange(1, vr)); assert.equal(d.planClass(w, 1), 'cut');
@@ -102,4 +102,13 @@ test('Thuộc tính view: mặc định, lưu theo view, đổi tên mức, JSON
   assert.equal(d.viewProp('plan1').scale, 50); assert.equal(d.viewProp('front').scale, 100);
   assert.equal(d.renameLevel(1, 'L1'), true); assert.equal(d.renameLevel(2, 'L1'), false); assert.equal(d.renameLevel(2, '  '), false);
   const r = M.BimDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON()))); assert.equal(r.viewProp('plan1').scale, 50); assert.equal(r.level(1).name, 'L1');
+});
+
+test('Tầng: mặc định Tầng 1 = 0, thêm theo cao độ, tên tự tăng, không trùng, xóa khi không dùng', () => {
+  const d = new M.BimDoc(); assert.deepEqual(d.levels.map((l) => [l.name, l.elev]), [['Tầng 1', 0]]);
+  const l2 = d.addLevel(3200), l3 = d.addLevel(6400); assert.equal(l2.name, 'Tầng 2'); assert.equal(l3.name, 'Tầng 3'); assert.equal(d.addLevel(3200), null);
+  const l4 = d.addLevel(1600); assert.equal(l4.name, 'Tầng 4'); assert.deepEqual(d.levels.map((l) => l.elev), [0, 1600, 3200, 6400]); // luôn xếp theo cao độ
+  assert.equal(d.setLevel(l2.id, { name: 'Tầng 1' }), false); assert.equal(d.setLevel(l2.id, { elev: 6400 }), false); assert.ok(d.setLevel(l2.id, { name: 'Tầng lửng', elev: 3300 }));
+  const w = d.addWall([0, 0], [1000, 0], 1); d.setWallProps([w.id], { top: l2.id }); assert.equal(d.wallZ(w).z1, 3300);
+  assert.equal(d.removeLevel(l2.id), false); assert.ok(d.removeLevel(l3.id)); assert.equal(d.removeLevel(1), false); // tầng 1 còn tường dùng
 });
