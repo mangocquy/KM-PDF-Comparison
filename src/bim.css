@@ -106,3 +106,6 @@ table.pt{width:100%;border-collapse:collapse}
 .pt select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:3px;padding:2px 3px;color:var(--text)}
 .pt input:disabled{opacity:.45}
 .pt input[type=checkbox]{margin:0}
+#bubbles{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.bub{position:absolute;transform:translate(-50%,-50%);min-width:22px;height:22px;box-sizing:border-box;padding:0 4px;border:1.5px solid #e0566e;border-radius:50%;background:#10151f;color:#ff8fa0;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;pointer-events:auto;cursor:pointer;white-space:nowrap}
+.bub.on{border-color:#6aa6ff;color:#9cc7ff}

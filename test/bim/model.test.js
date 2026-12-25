@@ -60,3 +60,11 @@ test('thông số tường: mức, lệch, đường định vị, dời đầu 
   assert.equal(d.moveEndpoint(a.id, 'b', [0.2, 0]), false);
   const r = BimDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON()))); assert.equal(r.walls[0].loc, 'ext'); assert.equal(r.walls[0].top, 2); assert.equal(r.levels.length, 3);
 });
+
+test('lưới trục: tên tự tăng, cung, lưu/đọc', () => {
+  const d = new M.BimDoc(), g1 = d.addGrid({ a: [0, 0], b: [0, 5000] }), g2 = d.addGrid({ a: [3000, 0], b: [3000, 5000] });
+  assert.equal(g1.name, '1'); assert.equal(g2.name, '2'); g2.name = 'A'; assert.equal(d.nextGridName(), 'B');
+  const g3 = d.addGrid({ kind: 'arc', a: [0, 0], b: [1000, 0], c: [500, 300] }); assert.ok(d.gridPoints(g3).length > 4);
+  assert.equal(d.addGrid({ a: [0, 0], b: [0.1, 0] }), null);
+  assert.equal(M.BimDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON()))).grids.length, 3);
+});
