@@ -1081,7 +1081,7 @@
   function applyFeatureVis() {
     const f = new Set(), T = { length: ['line', 'grp'], wall: ['wall'], zone: ['zone'], hole: ['zone'], count: ['pt', 'grp'] };
     (T[S.tool] || []).forEach((x) => f.add(x));
-    for (const k of curSet()) {
+    for (const k of (S.tool === 'select' ? curSet() : [])) { // đang dùng công cụ vẽ nào thì chỉ hiện cài đặt của công cụ đó; đối tượng đang chọn chỉ quyết định khi ở lệnh Chọn
       if (k.kind === 'zone') { f.add('zone'); continue; }
       const it = S.doc.findItem(k.id); if (!it || it.type !== 'measure') continue;
       if (it.kind === 'length') { f.add('line'); f.add('grp'); } else if (it.kind === 'count') { f.add('pt'); f.add('grp'); }
