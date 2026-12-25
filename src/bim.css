@@ -280,3 +280,11 @@ table.sch{border-collapse:collapse;width:100%;background:#fff}table.sch th,table
 #planSvg .pw.ov:not(.sel):not(.hv) path.pl{stroke:var(--ovc)!important}#planSvg .pw.ov.ovw path.pl{stroke-width:var(--ovw)!important}#planSvg .pw.ov.cut .pf{fill:var(--ovc)!important;fill-opacity:.4!important}
 #planSvg text.pin{font-size:calc(var(--fs,12px) * 1.1);opacity:.85;pointer-events:none}
 #planSvg g.msr path{stroke:#6ee7a0;stroke-width:1.4;stroke-dasharray:6 3;fill:none}#planSvg g.msr circle{fill:#6ee7a0;stroke:none}#planSvg g.msr text{fill:#6ee7a0;font-size:var(--fs,12px);font-weight:700;paint-order:stroke;stroke:rgba(10,14,22,.8);stroke-width:3px}
+
+/* rê chuột lên vật thể (mọi công cụ): báo màu xanh dương sáng, khác màu đang chọn */
+#planSvg .pw.hv path.pl,#planSvg .pw.hv .pl{stroke:#22c7ff!important;stroke-width:calc(var(--lwp,1.1) * 1.8)!important}#planSvg .pw.cut.hv .pl{stroke-width:calc(var(--lwc,1) * 1.8)!important}
+#planSvg .pw.hv .pf{fill:#22c7ff!important;fill-opacity:.28!important}
+#planSvg .cmp.hv .pl,#planSvg .cur.hv path,#planSvg .und.hv .ufr,#planSvg .und.cad.hv path,#planSvg .nte.hv .nl{stroke:#22c7ff!important}#planSvg .nte.hv text.nt{fill:#7fdcff}
+#planSvg g.sec.hv .sl,#planSvg .sepl.hv path,#planSvg .mln.hv path,#planSvg .refl.hv path,#planSvg .t3d.hv path,#planSvg .shf.hv path{stroke:#22c7ff!important}
+#planSvg g.rm.hv .rmf,#planSvg g.ar.hv .arf{stroke:#22c7ff;stroke-width:2;fill-opacity:.6}
+#dimSvg line.hv{stroke:#22c7ff}.bub.hv{border-color:#22c7ff;color:#8fe3ff}

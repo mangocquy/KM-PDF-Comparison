@@ -6825,6 +6825,14 @@ table.sch{border-collapse:collapse;width:100%;background:#fff}table.sch th,table
 #planSvg text.pin{font-size:calc(var(--fs,12px) * 1.1);opacity:.85;pointer-events:none}
 #planSvg g.msr path{stroke:#6ee7a0;stroke-width:1.4;stroke-dasharray:6 3;fill:none}#planSvg g.msr circle{fill:#6ee7a0;stroke:none}#planSvg g.msr text{fill:#6ee7a0;font-size:var(--fs,12px);font-weight:700;paint-order:stroke;stroke:rgba(10,14,22,.8);stroke-width:3px}
 
+/* rê chuột lên vật thể (mọi công cụ): báo màu xanh dương sáng, khác màu đang chọn */
+#planSvg .pw.hv path.pl,#planSvg .pw.hv .pl{stroke:#22c7ff!important;stroke-width:calc(var(--lwp,1.1) * 1.8)!important}#planSvg .pw.cut.hv .pl{stroke-width:calc(var(--lwc,1) * 1.8)!important}
+#planSvg .pw.hv .pf{fill:#22c7ff!important;fill-opacity:.28!important}
+#planSvg .cmp.hv .pl,#planSvg .cur.hv path,#planSvg .und.hv .ufr,#planSvg .und.cad.hv path,#planSvg .nte.hv .nl{stroke:#22c7ff!important}#planSvg .nte.hv text.nt{fill:#7fdcff}
+#planSvg g.sec.hv .sl,#planSvg .sepl.hv path,#planSvg .mln.hv path,#planSvg .refl.hv path,#planSvg .t3d.hv path,#planSvg .shf.hv path{stroke:#22c7ff!important}
+#planSvg g.rm.hv .rmf,#planSvg g.ar.hv .arf{stroke:#22c7ff;stroke-width:2;fill-opacity:.6}
+#dimSvg line.hv{stroke:#22c7ff}.bub.hv{border-color:#22c7ff;color:#8fe3ff}
+
 &lt;/style&gt;
 &lt;/head&gt;
 &lt;body&gt;
@@ -8316,10 +8324,10 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     return best;
   }
   /* ---------- rê chuột vào vật thể: sáng các cạnh để báo đang trỏ vào vật thể đó ---------- */
-  const HOVER_EDGE = 0xffc94a, HOVER_GRID = 0xffc94a;
+  const HOVER_EDGE = 0x22c7ff, HOVER_GRID = 0x22c7ff;
   function applyHover() {
     for (const c of wallsGroup.children) {
-      if (c.isMesh) { const hv = c.userData.key ? S.hoverE === c.userData.key : S.hoverW !== null &amp;&amp; c.userData.id === S.hoverW; if (!c.userData.on &amp;&amp; c.material.emissive) c.material.emissive.setHex(hv ? 0x3a2f10 : 0x000000); continue; }
+      if (c.isMesh) { const hv = c.userData.key ? S.hoverE === c.userData.key : S.hoverW !== null &amp;&amp; c.userData.id === S.hoverW; if (!c.userData.on &amp;&amp; c.material.emissive) c.material.emissive.setHex(hv ? 0x0a3a55 : 0x000000); continue; }
       let hv, on; if (c.userData.ekey) { hv = S.hoverE === c.userData.ekey; on = S.esel === c.userData.ekey; } else if (c.userData.wid !== undefined) { hv = S.hoverW === c.userData.wid; on = S.sel.includes(c.userData.wid); } else continue;
       c.material.color.setHex(hv ? HOVER_EDGE : on ? 0x6aa6ff : edgeBase()); c.visible = S.showEdges || hv || S.view !== &#39;3d&#39;;
     }
@@ -8352,8 +8360,8 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     let w = null, g = null, el = null;
     if (e &amp;&amp; !nav &amp;&amp; !selBox &amp;&amp; !zd &amp;&amp; !gd) {
       placeCamera(); setNdc(e); raycaster.setFromCamera(ndc, cam); const hit = raycaster.intersectObjects(wallsGroup.children.filter((c) =&gt; c.isMesh), false)[0];
-      if (hit) { if (hit.object.userData.key) el = hit.object.userData.key; else w = hit.object.userData.id; } else if (S.tool === &#39;select&#39;) g = hitGrid(e);
-      if (S.tool === &#39;select&#39;) { const k2 = hit2d(e); if (k2) { el = k2; w = null; g = null; } }
+      if (hit) { if (hit.object.userData.key) el = hit.object.userData.key; else w = hit.object.userData.id; } else g = hitGrid(e);
+      { const k2 = S.view === &#39;plan&#39; ? hit2d(e) : null; if (k2) { el = k2; w = null; g = null; } }
     }
     if (w === S.hoverW &amp;&amp; g === S.hoverG &amp;&amp; el === S.hoverE) return; S.hoverW = w; S.hoverG = g; S.hoverE = el; applyHover();
     canvas.style.cursor = (w !== null || g !== null || el !== null) ? &#39;pointer&#39; : (S.tool === &#39;wall&#39; || S.tool === &#39;grid&#39; ? &#39;crosshair&#39; : &#39;default&#39;);
@@ -9189,7 +9197,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
       redraw(); return;
     }
     if (S.tool === &#39;dim&#39;) { updateDimHover(e); if (S.dr &amp;&amp; S.dr.refs.length === 2) { S.curRaw = groundAt(e); redraw(); } }
-    if (S.tool === &#39;select&#39; || (S.tool === &#39;grid&#39; &amp;&amp; S.gshape === &#39;pick&#39;)) updateHover(e); else if (S.hoverW !== null || S.hoverG !== null || S.hoverE) { S.hoverW = null; S.hoverG = null; S.hoverE = null; applyHover(); }
+    updateHover(e);
     if (S.tool === &#39;level&#39; &amp;&amp; S.view !== &#39;plan&#39; &amp;&amp; S.view !== &#39;3d&#39;) { S.lghost = levelZ(e); redraw(); }
     if (S.tool === &#39;door&#39; || S.tool === &#39;window&#39;) { S.og = wallUnder(e); const r = S.og; $(&#39;#stSnap&#39;).innerHTML = r ? &#39;&lt;b&gt;Tường &#39; + r.w.id + &#39;&lt;/b&gt;&#39; : &#39;&#39;; ghostOpening(); redraw(); }
     if ((S.tool === &#39;move&#39; || S.tool === &#39;copy&#39;) &amp;&amp; S.esel &amp;&amp; S.view === &#39;plan&#39;) { const rw = groundAt(e); if (rw) { S.gripRef = S.emv ? S.emv.base : null; const sn = snapPlan(e, rw); S.curP = sn.p; S.snap = sn; redraw(); } }
