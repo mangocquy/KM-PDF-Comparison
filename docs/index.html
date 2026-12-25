@@ -6833,6 +6833,7 @@ table.sch{border-collapse:collapse;width:100%;background:#fff}table.sch th,table
 #planSvg g.rm.hv .rmf,#planSvg g.ar.hv .arf{stroke:#22c7ff;stroke-width:2;fill-opacity:.6}
 #dimSvg line.hv{stroke:#22c7ff}.bub.hv{border-color:#22c7ff;color:#8fe3ff}
 #planSvg .trpv path{fill:rgba(80,220,140,.28);stroke:#46d68a;stroke-width:1.6;stroke-dasharray:5 3}#planSvg .trpv.bad path{fill:rgba(255,107,107,.2);stroke:#ff6b6b}
+#planSvg g.knife path{fill:none;stroke:#22c7ff;stroke-width:1.8;stroke-dasharray:6 3}#planSvg g.knife path.kg{fill:rgba(34,199,255,.2);stroke:none}#planSvg g.knife.bad path{stroke:#ff6b6b}#planSvg g.knife.bad path.kg{fill:rgba(255,107,107,.2)}
 
 &lt;/style&gt;
 &lt;/head&gt;
@@ -8357,6 +8358,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     { const tol = mmPerPx(raw) * 6; for (const s of doc.seps) { if (s.base !== S.planLevel) continue; const ab = [s.b[0] - s.a[0], s.b[1] - s.a[1]], L2 = ab[0] * ab[0] + ab[1] * ab[1], t = Math.max(0, Math.min(1, ((raw[0] - s.a[0]) * ab[0] + (raw[1] - s.a[1]) * ab[1]) / (L2 || 1))); if (Math.hypot(raw[0] - s.a[0] - ab[0] * t, raw[1] - s.a[1] - ab[1] * t) &lt;= tol) return &#39;q&#39; + s.id; } }
     return null;
   }
+  const KNIFE = &#39;url(&quot;data:image/svg+xml;utf8,&lt;svg xmlns=%27http://www.w3.org/2000/svg%27 width=%2732%27 height=%2732%27 viewBox=%270 0 32 32%27&gt;&lt;path d=%27M2 30 L6 18 L22 4 L28 10 L14 26 Z%27 fill=%27%23e8eef9%27 stroke=%27%23101722%27 stroke-width=%271.6%27 stroke-linejoin=%27round%27/&gt;&lt;path d=%27M6 18 L14 26%27 stroke=%27%23101722%27 stroke-width=%271.6%27/&gt;&lt;path d=%27M20 6 L26 12 L30 8 L24 2 Z%27 fill=%27%23c77d3a%27 stroke=%27%23101722%27 stroke-width=%271.4%27/&gt;&lt;/svg&gt;&quot;) 3 29, crosshair&#39;;
   function updateHover(e) {
     let w = null, g = null, el = null;
     if (e &amp;&amp; !nav &amp;&amp; !selBox &amp;&amp; !zd &amp;&amp; !gd) {
@@ -8365,7 +8367,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
       { const k2 = S.view === &#39;plan&#39; ? hit2d(e) : null; if (k2) { el = k2; w = null; g = null; } }
     }
     if (w === S.hoverW &amp;&amp; g === S.hoverG &amp;&amp; el === S.hoverE) return; S.hoverW = w; S.hoverG = g; S.hoverE = el; applyHover();
-    canvas.style.cursor = (w !== null || g !== null || el !== null) ? &#39;pointer&#39; : (S.tool === &#39;wall&#39; || S.tool === &#39;grid&#39; ? &#39;crosshair&#39; : &#39;default&#39;);
+    canvas.style.cursor = ((S.tool === &#39;split&#39; || S.tool === &#39;splitg&#39;) &amp;&amp; w !== null) ? KNIFE : (w !== null || g !== null || el !== null) ? &#39;pointer&#39; : (S.tool === &#39;wall&#39; || S.tool === &#39;grid&#39; ? &#39;crosshair&#39; : &#39;default&#39;);
   }
   canvas.addEventListener(&#39;pointerleave&#39;, () =&gt; { if (S.hoverW !== null || S.hoverG !== null || S.hoverE) { S.hoverW = null; S.hoverG = null; S.hoverE = null; applyHover(); } });
   $(&#39;#bubbles&#39;).addEventListener(&#39;pointerover&#39;, (e) =&gt; { const b = e.target.closest(&#39;.bub&#39;); if (b &amp;&amp; S.tool === &#39;select&#39;) { S.hoverW = null; S.hoverG = +b.dataset.gid; applyHover(); } });
@@ -8528,6 +8530,10 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
       for (const s of doc.sections) h += one(s, eCls(&#39;s&#39; + s.id).trim());
       if (S.tool === &#39;section&#39; &amp;&amp; S.secp &amp;&amp; S.curP) h += one({ a: S.secp, b: S.curP, name: &#39;&#39;, flip: false }, &#39;ghostok&#39;);
     }
+    if (S.view === &#39;plan&#39; &amp;&amp; (S.tool === &#39;split&#39; || S.tool === &#39;splitg&#39;) &amp;&amp; S.pvP &amp;&amp; S.hoverW !== null) { /* xem trước đường cắt (dao) */
+      const w = doc.wall(S.hoverW); if (w) { const L = doc.length(w), t = doc.tOnWall(w, S.pvP), g = S.tool === &#39;splitg&#39; ? S.sgap / 2 : 0, u = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L], n = [-u[1], u[0]], E = doc.edges(w), ext = Math.max(Math.abs(E.eL), Math.abs(E.eR)) + 180;
+        const bad = t - g &lt; 50 || t + g &gt; L - 50 || doc.openingsOf(w.id).some((o) =&gt; o.t + o.w / 2 &gt; t - g &amp;&amp; o.t - o.w / 2 &lt; t + g), at = (tt, d) =&gt; sp2([w.a[0] + u[0] * tt + n[0] * d, w.a[1] + u[1] * tt + n[1] * d]);
+        const ln = (tt) =&gt; &#39;M&#39; + fx(at(tt, -ext)) + &#39;L&#39; + fx(at(tt, ext)); h += &#39;&lt;g class=&quot;knife&#39; + (bad ? &#39; bad&#39; : &#39;&#39;) + &#39;&quot;&gt;&lt;path d=&quot;&#39; + (g ? ln(t - g) + ln(t + g) : ln(t)) + &#39;&quot;/&gt;&#39; + (g ? &#39;&lt;path class=&quot;kg&quot; d=&quot;M&#39; + [at(t - g, -E.eR), at(t + g, -E.eR), at(t + g, E.eL), at(t - g, E.eL)].map(fx).join(&#39;L&#39;) + &#39;Z&quot;/&gt;&#39; : &#39;&#39;) + &#39;&lt;/g&gt;&#39;; } }
     if (S.view === &#39;plan&#39; &amp;&amp; S.tool === &#39;trim&#39; &amp;&amp; S.mp &amp;&amp; S.pvP &amp;&amp; S.hoverW !== null &amp;&amp; S.hoverW !== S.mp.id) { /* xem trước nối góc: hai tường sau khi cắt/kéo tới giao điểm */
       const A = doc.wall(S.mp.id), B = doc.wall(S.hoverW); if (A &amp;&amp; B) { const bk = [A.a.slice(), A.b.slice(), B.a.slice(), B.b.slice()]; let ok = false, PA = null, PB = null; try { ok = doc.trimCorner(A.id, S.mp.p, B.id, S.pvP); if (ok) { PA = doc.wallPolygon(A).map(sp2); PB = doc.wallPolygon(B).map(sp2); } } finally { A.a = bk[0]; A.b = bk[1]; B.a = bk[2]; B.b = bk[3]; }
         if (ok) for (const P of [PA, PB]) h += &#39;&lt;g class=&quot;trpv&quot;&gt;&lt;path d=&quot;M&#39; + P.map(fx).join(&#39;L&#39;) + &#39;Z&quot;/&gt;&lt;/g&gt;&#39;; else h += &#39;&lt;g class=&quot;trpv bad&quot;&gt;&lt;path d=&quot;M&#39; + doc.wallPolygon(B).map(sp2).map(fx).join(&#39;L&#39;) + &#39;Z&quot;/&gt;&lt;/g&gt;&#39;; } }
@@ -9204,7 +9210,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
       redraw(); return;
     }
     if (S.tool === &#39;dim&#39;) { updateDimHover(e); if (S.dr &amp;&amp; S.dr.refs.length === 2) { S.curRaw = groundAt(e); redraw(); } }
-    updateHover(e); if (S.tool === &#39;trim&#39; &amp;&amp; S.mp) { S.pvP = groundAt(e); redraw(); }
+    updateHover(e); if ((S.tool === &#39;trim&#39; &amp;&amp; S.mp) || S.tool === &#39;split&#39; || S.tool === &#39;splitg&#39;) { S.pvP = pointAt(e); redraw(); }
     if (S.tool === &#39;level&#39; &amp;&amp; S.view !== &#39;plan&#39; &amp;&amp; S.view !== &#39;3d&#39;) { S.lghost = levelZ(e); redraw(); }
     if (S.tool === &#39;door&#39; || S.tool === &#39;window&#39;) { S.og = wallUnder(e); const r = S.og; $(&#39;#stSnap&#39;).innerHTML = r ? &#39;&lt;b&gt;Tường &#39; + r.w.id + &#39;&lt;/b&gt;&#39; : &#39;&#39;; ghostOpening(); redraw(); }
     if ((S.tool === &#39;move&#39; || S.tool === &#39;copy&#39;) &amp;&amp; S.esel &amp;&amp; S.view === &#39;plan&#39;) { const rw = groundAt(e); if (rw) { S.gripRef = S.emv ? S.emv.base : null; const sn = snapPlan(e, rw); S.curP = sn.p; S.snap = sn; redraw(); } }

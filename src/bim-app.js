@@ -251,6 +251,7 @@
     { const tol = mmPerPx(raw) * 6; for (const s of doc.seps) { if (s.base !== S.planLevel) continue; const ab = [s.b[0] - s.a[0], s.b[1] - s.a[1]], L2 = ab[0] * ab[0] + ab[1] * ab[1], t = Math.max(0, Math.min(1, ((raw[0] - s.a[0]) * ab[0] + (raw[1] - s.a[1]) * ab[1]) / (L2 || 1))); if (Math.hypot(raw[0] - s.a[0] - ab[0] * t, raw[1] - s.a[1] - ab[1] * t) <= tol) return 'q' + s.id; } }
     return null;
   }
+  const KNIFE = 'url("data:image/svg+xml;utf8,<svg xmlns=%27http://www.w3.org/2000/svg%27 width=%2732%27 height=%2732%27 viewBox=%270 0 32 32%27><path d=%27M2 30 L6 18 L22 4 L28 10 L14 26 Z%27 fill=%27%23e8eef9%27 stroke=%27%23101722%27 stroke-width=%271.6%27 stroke-linejoin=%27round%27/><path d=%27M6 18 L14 26%27 stroke=%27%23101722%27 stroke-width=%271.6%27/><path d=%27M20 6 L26 12 L30 8 L24 2 Z%27 fill=%27%23c77d3a%27 stroke=%27%23101722%27 stroke-width=%271.4%27/></svg>") 3 29, crosshair';
   function updateHover(e) {
     let w = null, g = null, el = null;
     if (e && !nav && !selBox && !zd && !gd) {
@@ -259,7 +260,7 @@
       { const k2 = S.view === 'plan' ? hit2d(e) : null; if (k2) { el = k2; w = null; g = null; } }
     }
     if (w === S.hoverW && g === S.hoverG && el === S.hoverE) return; S.hoverW = w; S.hoverG = g; S.hoverE = el; applyHover();
-    canvas.style.cursor = (w !== null || g !== null || el !== null) ? 'pointer' : (S.tool === 'wall' || S.tool === 'grid' ? 'crosshair' : 'default');
+    canvas.style.cursor = ((S.tool === 'split' || S.tool === 'splitg') && w !== null) ? KNIFE : (w !== null || g !== null || el !== null) ? 'pointer' : (S.tool === 'wall' || S.tool === 'grid' ? 'crosshair' : 'default');
   }
   canvas.addEventListener('pointerleave', () => { if (S.hoverW !== null || S.hoverG !== null || S.hoverE) { S.hoverW = null; S.hoverG = null; S.hoverE = null; applyHover(); } });
   $('#bubbles').addEventListener('pointerover', (e) => { const b = e.target.closest('.bub'); if (b && S.tool === 'select') { S.hoverW = null; S.hoverG = +b.dataset.gid; applyHover(); } });
@@ -422,6 +423,10 @@
       for (const s of doc.sections) h += one(s, eCls('s' + s.id).trim());
       if (S.tool === 'section' && S.secp && S.curP) h += one({ a: S.secp, b: S.curP, name: '', flip: false }, 'ghostok');
     }
+    if (S.view === 'plan' && (S.tool === 'split' || S.tool === 'splitg') && S.pvP && S.hoverW !== null) { /* xem trước đường cắt (dao) */
+      const w = doc.wall(S.hoverW); if (w) { const L = doc.length(w), t = doc.tOnWall(w, S.pvP), g = S.tool === 'splitg' ? S.sgap / 2 : 0, u = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L], n = [-u[1], u[0]], E = doc.edges(w), ext = Math.max(Math.abs(E.eL), Math.abs(E.eR)) + 180;
+        const bad = t - g < 50 || t + g > L - 50 || doc.openingsOf(w.id).some((o) => o.t + o.w / 2 > t - g && o.t - o.w / 2 < t + g), at = (tt, d) => sp2([w.a[0] + u[0] * tt + n[0] * d, w.a[1] + u[1] * tt + n[1] * d]);
+        const ln = (tt) => 'M' + fx(at(tt, -ext)) + 'L' + fx(at(tt, ext)); h += '<g class="knife' + (bad ? ' bad' : '') + '"><path d="' + (g ? ln(t - g) + ln(t + g) : ln(t)) + '"/>' + (g ? '<path class="kg" d="M' + [at(t - g, -E.eR), at(t + g, -E.eR), at(t + g, E.eL), at(t - g, E.eL)].map(fx).join('L') + 'Z"/>' : '') + '</g>'; } }
     if (S.view === 'plan' && S.tool === 'trim' && S.mp && S.pvP && S.hoverW !== null && S.hoverW !== S.mp.id) { /* xem trước nối góc: hai tường sau khi cắt/kéo tới giao điểm */
       const A = doc.wall(S.mp.id), B = doc.wall(S.hoverW); if (A && B) { const bk = [A.a.slice(), A.b.slice(), B.a.slice(), B.b.slice()]; let ok = false, PA = null, PB = null; try { ok = doc.trimCorner(A.id, S.mp.p, B.id, S.pvP); if (ok) { PA = doc.wallPolygon(A).map(sp2); PB = doc.wallPolygon(B).map(sp2); } } finally { A.a = bk[0]; A.b = bk[1]; B.a = bk[2]; B.b = bk[3]; }
         if (ok) for (const P of [PA, PB]) h += '<g class="trpv"><path d="M' + P.map(fx).join('L') + 'Z"/></g>'; else h += '<g class="trpv bad"><path d="M' + doc.wallPolygon(B).map(sp2).map(fx).join('L') + 'Z"/></g>'; } }
@@ -1098,7 +1103,7 @@
       redraw(); return;
     }
     if (S.tool === 'dim') { updateDimHover(e); if (S.dr && S.dr.refs.length === 2) { S.curRaw = groundAt(e); redraw(); } }
-    updateHover(e); if (S.tool === 'trim' && S.mp) { S.pvP = groundAt(e); redraw(); }
+    updateHover(e); if ((S.tool === 'trim' && S.mp) || S.tool === 'split' || S.tool === 'splitg') { S.pvP = pointAt(e); redraw(); }
     if (S.tool === 'level' && S.view !== 'plan' && S.view !== '3d') { S.lghost = levelZ(e); redraw(); }
     if (S.tool === 'door' || S.tool === 'window') { S.og = wallUnder(e); const r = S.og; $('#stSnap').innerHTML = r ? '<b>Tường ' + r.w.id + '</b>' : ''; ghostOpening(); redraw(); }
     if ((S.tool === 'move' || S.tool === 'copy') && S.esel && S.view === 'plan') { const rw = groundAt(e); if (rw) { S.gripRef = S.emv ? S.emv.base : null; const sn = snapPlan(e, rw); S.curP = sn.p; S.snap = sn; redraw(); } }
