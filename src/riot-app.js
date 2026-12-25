@@ -56,11 +56,11 @@
     const f2 = (v) => v.toFixed(2).replace('.', ','), df = S.doc.openDef, act = document.activeElement, typing = act && act.closest && act.closest('#opSec') && act.tagName === 'INPUT';
     if (!typing) { $('#opDoorW').value = df.door.w; $('#opDoorH').value = df.door.h; $('#opWinW').value = df.window.w; $('#opWinH').value = df.window.h; }
     const wt = S.doc.wallTable(), d = wt.groups.reduce((a, r) => a + r.doorCount, 0), w = wt.groups.reduce((a, r) => a + r.winCount, 0);
-    { const tys = S.doc.openTypes(), box = $('#opStat'); box.innerHTML = '';
+    { const showD = $('#opShowDoor').checked, showW = $('#opShowWin').checked, tys = S.doc.openTypes().filter((t) => (t.otype === 'window' ? showW : showD)), box = $('#opStat'); box.innerHTML = '';
       for (const t of tys) { const r = document.createElement('div'); r.className = 'oprow'; r.innerHTML = '<b></b><span class="opsz"></span><span class="opn"></span>'; r.children[0].textContent = t.name + ' (' + t.code + ')'; r.children[1].textContent = t.wMm + ' × ' + t.hMm + ' mm'; r.children[2].textContent = t.count + ' bộ · ' + f2(t.areaTotal) + ' m²'; box.appendChild(r); }
-      if (!tys.length) box.innerHTML = '<div class="hint">Chưa có cửa nào.</div>'; }
+      if (!tys.length) box.innerHTML = '<div class="hint">' + (showD || showW ? 'Chưa có cửa nào.' : 'Hãy tick Cửa đi hoặc Cửa sổ để xem thống kê.') + '</div>'; }
     $('#opTot').textContent = d || w ? '−' + f2(wt.totalOpenM2) + ' m²' : '';
-    $('#opInfo').textContent = d || w ? 'Tổng: ' + d + ' cửa đi · ' + w + ' cửa sổ → trừ ' + f2(wt.totalOpenM2) + ' m² khỏi diện tích tường.' : '';
+    { const sd = $('#opShowDoor').checked, sw = $('#opShowWin').checked, ts = S.doc.openTypes(), A = (o) => ts.filter((t) => t.otype === o).reduce((a, t) => a + t.areaTotal, 0), part = [sd ? d + ' cửa đi' : '', sw ? w + ' cửa sổ' : ''].filter(Boolean); $('#opInfo').textContent = part.length && (d || w) ? 'Tổng: ' + part.join(' · ') + ' → trừ ' + f2((sd ? A('door') : 0) + (sw ? A('window') : 0)) + ' m² khỏi diện tích tường.' : ''; }
     const ids = opSelIds(), ed = $('#opEdit'); ed.hidden = !ids.length;
     if (ids.length && !typing) {
       const its = ids.map((id) => S.doc.findItem(id)), a = its[0]; const ty = ids.length === 1 ? S.doc.openType(a) : null; $('#opEditT').textContent = ids.length > 1 ? ids.length + ' cửa' : (ty ? ty.name + ' · ' + ty.code : '');
@@ -68,8 +68,9 @@
       const sel = $('#opGrp'); sel.innerHTML = ''; for (const g of S.doc.wallGroups) { const o = document.createElement('option'); o.value = g.id; o.textContent = g.name; sel.appendChild(o); } sel.value = String(a.wall);
     }
   }
-  function setOpType(t) { S.opType = t; document.querySelectorAll('#opType button').forEach((b) => b.classList.toggle('on', b.dataset.ot === t)); document.querySelectorAll('#opSec .opdef[data-ot]').forEach((r) => r.classList.toggle('cur', r.dataset.ot === t)); if (S.tool === 'opening') drawOverlay(); }
+  function setOpType(t) { S.opType = t; document.querySelectorAll('#opType button').forEach((b) => b.classList.toggle('on', b.dataset.ot === t)); document.querySelectorAll('#opSec .opdef[data-ot]').forEach((r) => { r.classList.toggle('cur', r.dataset.ot === t); r.hidden = r.dataset.ot !== t; }); /* chỉ hiện cài đặt của loại đang chọn */ if (S.tool === 'opening') drawOverlay(); }
   function initOpenings() {
+    $('#opShowDoor').onchange = $('#opShowWin').onchange = () => renderOpenings();
     document.querySelectorAll('#opType button').forEach((b) => { b.onclick = () => setOpType(b.dataset.ot); }); setOpType('door');
     const num = (e) => { const v = parseFloat(String(e.target.value).replace(',', '.')); return v > 0 ? v : null; };
     const def = (k, f) => (e) => { const v = num(e); if (v == null) return renderOpenings(); mutate(() => { S.doc.openDef[k][f] = v; }); };

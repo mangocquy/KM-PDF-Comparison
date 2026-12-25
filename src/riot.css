@@ -161,3 +161,5 @@ a.btn{text-decoration:none;color:var(--text)}
 .opbox{border-top:1px solid var(--line);margin-top:12px;padding-top:2px}
 .oprow{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg2);font-size:12px}
 .oprow b{grid-column:1}.oprow .opsz{grid-column:2;color:var(--muted);text-align:right}.oprow .opn{grid-column:1/3;color:var(--text)}
+.opdef{flex-wrap:nowrap!important}.opdef label{white-space:nowrap}.opdef input{width:60px!important}.opdef b{min-width:54px}
+.opdef[hidden]{display:none!important}

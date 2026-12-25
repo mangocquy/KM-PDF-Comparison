@@ -2378,6 +2378,8 @@ a.btn{text-decoration:none;color:var(--text)}
 .opbox{border-top:1px solid var(--line);margin-top:12px;padding-top:2px}
 .oprow{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg2);font-size:12px}
 .oprow b{grid-column:1}.oprow .opsz{grid-column:2;color:var(--muted);text-align:right}.oprow .opn{grid-column:1/3;color:var(--text)}
+.opdef{flex-wrap:nowrap!important}.opdef label{white-space:nowrap}.opdef input{width:60px!important}.opdef b{min-width:54px}
+.opdef[hidden]{display:none!important}
 
 &lt;/style&gt;
 &lt;/head&gt;
@@ -2441,7 +2443,7 @@ a.btn{text-decoration:none;color:var(--text)}
         &lt;div class=&quot;row opdef&quot; data-ot=&quot;window&quot;&gt;&lt;b&gt;Cửa sổ&lt;/b&gt;&lt;label&gt;Rộng &lt;input type=&quot;number&quot; id=&quot;opWinW&quot; min=&quot;1&quot; step=&quot;10&quot;&gt;&lt;/label&gt;&lt;label&gt;Cao &lt;input type=&quot;number&quot; id=&quot;opWinH&quot; min=&quot;1&quot; step=&quot;10&quot;&gt;&lt;/label&gt;&lt;span class=&quot;hint&quot;&gt;mm&lt;/span&gt;&lt;/div&gt;
         &lt;div id=&quot;opEdit&quot; class=&quot;opbox&quot; hidden&gt;&lt;h5&gt;Cửa đang chọn &lt;span id=&quot;opEditT&quot; class=&quot;pill&quot;&gt;&lt;/span&gt;&lt;/h5&gt;&lt;div class=&quot;row opdef&quot;&gt;&lt;b&gt;Kích thước&lt;/b&gt;&lt;label&gt;Rộng &lt;input type=&quot;number&quot; id=&quot;opW&quot; min=&quot;1&quot; step=&quot;10&quot;&gt;&lt;/label&gt;&lt;label&gt;Cao &lt;input type=&quot;number&quot; id=&quot;opH&quot; min=&quot;1&quot; step=&quot;10&quot;&gt;&lt;/label&gt;&lt;span class=&quot;hint&quot;&gt;mm&lt;/span&gt;&lt;/div&gt;
         &lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;hint&quot;&gt;Thuộc nhóm tường&lt;/span&gt;&lt;select id=&quot;opGrp&quot;&gt;&lt;/select&gt;&lt;/div&gt;&lt;/div&gt;
-        &lt;div class=&quot;opbox&quot;&gt;&lt;h5&gt;Thống kê cửa&lt;/h5&gt;&lt;div id=&quot;opStat&quot; class=&quot;list&quot;&gt;&lt;/div&gt;&lt;p class=&quot;hint&quot; id=&quot;opInfo&quot;&gt;&lt;/p&gt;&lt;/div&gt;&lt;/section&gt;
+        &lt;div class=&quot;opbox&quot;&gt;&lt;h5&gt;Thống kê cửa&lt;/h5&gt;&lt;div class=&quot;row&quot; style=&quot;gap:14px&quot;&gt;&lt;label class=&quot;chk&quot;&gt;&lt;input type=&quot;checkbox&quot; id=&quot;opShowDoor&quot; checked&gt; Cửa đi&lt;/label&gt;&lt;label class=&quot;chk&quot;&gt;&lt;input type=&quot;checkbox&quot; id=&quot;opShowWin&quot; checked&gt; Cửa sổ&lt;/label&gt;&lt;/div&gt;&lt;div id=&quot;opStat&quot; class=&quot;list&quot;&gt;&lt;/div&gt;&lt;p class=&quot;hint&quot; id=&quot;opInfo&quot;&gt;&lt;/p&gt;&lt;/div&gt;&lt;/section&gt;
       &lt;section id=&quot;ptSel&quot; hidden&gt;&lt;h4&gt;Điểm / đường đã chọn &lt;span id=&quot;ptSelInfo&quot; class=&quot;pill&quot;&gt;&lt;/span&gt;&lt;/h4&gt;
         &lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;hint&quot;&gt;Màu&lt;/span&gt;&lt;input type=&quot;color&quot; id=&quot;ptColor&quot; value=&quot;#185fa5&quot;&gt;&lt;select id=&quot;ptGroup&quot;&gt;&lt;/select&gt;&lt;/div&gt;
         &lt;div class=&quot;row&quot;&gt;&lt;input type=&quot;text&quot; id=&quot;ptName&quot; placeholder=&quot;Đặt tên cho các đối tượng đã chọn, VD: Ổ cắm&quot;&gt;&lt;button class=&quot;btn sm&quot; id=&quot;ptNameGo&quot;&gt;Đặt tên&lt;/button&gt;&lt;/div&gt;
@@ -3572,11 +3574,11 @@ a.btn{text-decoration:none;color:var(--text)}
     const f2 = (v) =&gt; v.toFixed(2).replace(&#39;.&#39;, &#39;,&#39;), df = S.doc.openDef, act = document.activeElement, typing = act &amp;&amp; act.closest &amp;&amp; act.closest(&#39;#opSec&#39;) &amp;&amp; act.tagName === &#39;INPUT&#39;;
     if (!typing) { $(&#39;#opDoorW&#39;).value = df.door.w; $(&#39;#opDoorH&#39;).value = df.door.h; $(&#39;#opWinW&#39;).value = df.window.w; $(&#39;#opWinH&#39;).value = df.window.h; }
     const wt = S.doc.wallTable(), d = wt.groups.reduce((a, r) =&gt; a + r.doorCount, 0), w = wt.groups.reduce((a, r) =&gt; a + r.winCount, 0);
-    { const tys = S.doc.openTypes(), box = $(&#39;#opStat&#39;); box.innerHTML = &#39;&#39;;
+    { const showD = $(&#39;#opShowDoor&#39;).checked, showW = $(&#39;#opShowWin&#39;).checked, tys = S.doc.openTypes().filter((t) =&gt; (t.otype === &#39;window&#39; ? showW : showD)), box = $(&#39;#opStat&#39;); box.innerHTML = &#39;&#39;;
       for (const t of tys) { const r = document.createElement(&#39;div&#39;); r.className = &#39;oprow&#39;; r.innerHTML = &#39;&lt;b&gt;&lt;/b&gt;&lt;span class=&quot;opsz&quot;&gt;&lt;/span&gt;&lt;span class=&quot;opn&quot;&gt;&lt;/span&gt;&#39;; r.children[0].textContent = t.name + &#39; (&#39; + t.code + &#39;)&#39;; r.children[1].textContent = t.wMm + &#39; × &#39; + t.hMm + &#39; mm&#39;; r.children[2].textContent = t.count + &#39; bộ · &#39; + f2(t.areaTotal) + &#39; m²&#39;; box.appendChild(r); }
-      if (!tys.length) box.innerHTML = &#39;&lt;div class=&quot;hint&quot;&gt;Chưa có cửa nào.&lt;/div&gt;&#39;; }
+      if (!tys.length) box.innerHTML = &#39;&lt;div class=&quot;hint&quot;&gt;&#39; + (showD || showW ? &#39;Chưa có cửa nào.&#39; : &#39;Hãy tick Cửa đi hoặc Cửa sổ để xem thống kê.&#39;) + &#39;&lt;/div&gt;&#39;; }
     $(&#39;#opTot&#39;).textContent = d || w ? &#39;−&#39; + f2(wt.totalOpenM2) + &#39; m²&#39; : &#39;&#39;;
-    $(&#39;#opInfo&#39;).textContent = d || w ? &#39;Tổng: &#39; + d + &#39; cửa đi · &#39; + w + &#39; cửa sổ → trừ &#39; + f2(wt.totalOpenM2) + &#39; m² khỏi diện tích tường.&#39; : &#39;&#39;;
+    { const sd = $(&#39;#opShowDoor&#39;).checked, sw = $(&#39;#opShowWin&#39;).checked, ts = S.doc.openTypes(), A = (o) =&gt; ts.filter((t) =&gt; t.otype === o).reduce((a, t) =&gt; a + t.areaTotal, 0), part = [sd ? d + &#39; cửa đi&#39; : &#39;&#39;, sw ? w + &#39; cửa sổ&#39; : &#39;&#39;].filter(Boolean); $(&#39;#opInfo&#39;).textContent = part.length &amp;&amp; (d || w) ? &#39;Tổng: &#39; + part.join(&#39; · &#39;) + &#39; → trừ &#39; + f2((sd ? A(&#39;door&#39;) : 0) + (sw ? A(&#39;window&#39;) : 0)) + &#39; m² khỏi diện tích tường.&#39; : &#39;&#39;; }
     const ids = opSelIds(), ed = $(&#39;#opEdit&#39;); ed.hidden = !ids.length;
     if (ids.length &amp;&amp; !typing) {
       const its = ids.map((id) =&gt; S.doc.findItem(id)), a = its[0]; const ty = ids.length === 1 ? S.doc.openType(a) : null; $(&#39;#opEditT&#39;).textContent = ids.length &gt; 1 ? ids.length + &#39; cửa&#39; : (ty ? ty.name + &#39; · &#39; + ty.code : &#39;&#39;);
@@ -3584,8 +3586,9 @@ a.btn{text-decoration:none;color:var(--text)}
       const sel = $(&#39;#opGrp&#39;); sel.innerHTML = &#39;&#39;; for (const g of S.doc.wallGroups) { const o = document.createElement(&#39;option&#39;); o.value = g.id; o.textContent = g.name; sel.appendChild(o); } sel.value = String(a.wall);
     }
   }
-  function setOpType(t) { S.opType = t; document.querySelectorAll(&#39;#opType button&#39;).forEach((b) =&gt; b.classList.toggle(&#39;on&#39;, b.dataset.ot === t)); document.querySelectorAll(&#39;#opSec .opdef[data-ot]&#39;).forEach((r) =&gt; r.classList.toggle(&#39;cur&#39;, r.dataset.ot === t)); if (S.tool === &#39;opening&#39;) drawOverlay(); }
+  function setOpType(t) { S.opType = t; document.querySelectorAll(&#39;#opType button&#39;).forEach((b) =&gt; b.classList.toggle(&#39;on&#39;, b.dataset.ot === t)); document.querySelectorAll(&#39;#opSec .opdef[data-ot]&#39;).forEach((r) =&gt; { r.classList.toggle(&#39;cur&#39;, r.dataset.ot === t); r.hidden = r.dataset.ot !== t; }); /* chỉ hiện cài đặt của loại đang chọn */ if (S.tool === &#39;opening&#39;) drawOverlay(); }
   function initOpenings() {
+    $(&#39;#opShowDoor&#39;).onchange = $(&#39;#opShowWin&#39;).onchange = () =&gt; renderOpenings();
     document.querySelectorAll(&#39;#opType button&#39;).forEach((b) =&gt; { b.onclick = () =&gt; setOpType(b.dataset.ot); }); setOpType(&#39;door&#39;);
     const num = (e) =&gt; { const v = parseFloat(String(e.target.value).replace(&#39;,&#39;, &#39;.&#39;)); return v &gt; 0 ? v : null; };
     const def = (k, f) =&gt; (e) =&gt; { const v = num(e); if (v == null) return renderOpenings(); mutate(() =&gt; { S.doc.openDef[k][f] = v; }); };
