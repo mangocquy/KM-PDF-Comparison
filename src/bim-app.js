@@ -69,7 +69,7 @@
     const ax = new T.Group(), mk = (c, a, b) => { const g = new T.BufferGeometry().setFromPoints([new T.Vector3(...a), new T.Vector3(...b)]); return new T.Line(g, new T.LineBasicMaterial({ color: c })); };
     ax.add(mk(0xe5484d, [0, 0.002, 0], [3, 0.002, 0]), mk(0x46c37b, [0, 0.002, 0], [0, 0.002, -3]), mk(0x4c8dff, [0, 0, 0], [0, 3, 0])); gridGroup.add(ax); }
   scene.add(gridGroup);
-  const wallsGroup = new T.Group(), ghostGroup = new T.Group(), gridsGroup = new T.Group(); scene.add(wallsGroup, ghostGroup, gridsGroup);
+  const wallsGroup = new T.Group(), ghostGroup = new T.Group(), gridsGroup = new T.Group(), knifeGroup = new T.Group(); scene.add(wallsGroup, ghostGroup, gridsGroup, knifeGroup);
   const V = { tx: 0, ty: 0, tz: 0, yaw: -0.65, pitch: 0.55, dist: 16, half: 7 };
   const VIEWS = new Proxy({ '3d': '3D', plan: 'Mặt bằng', front: 'Mặt đứng trước', right: 'Mặt đứng phải', back: 'Mặt đứng sau', left: 'Mặt đứng trái' }, { get: (t, k) => (k in t ? t[k] : /^sec:/.test(k) ? (doc.section(+k.slice(4)) || {}).name : /^sheet:/.test(k) ? (doc.sheet(+k.slice(6)) || {}).name : /^sch:/.test(k) ? (doc.schedule(+k.slice(4)) || {}).name : undefined) });
   const ODIR = { plan: [[0, 100, 0], [0, 0, -1]], front: [[0, 0, 100], [0, 1, 0]], back: [[0, 0, -100], [0, 1, 0]], right: [[100, 0, 0], [0, 1, 0]], left: [[-100, 0, 0], [0, 1, 0]] };
@@ -252,6 +252,15 @@
     return null;
   }
   const KNIFE = 'url("data:image/svg+xml;utf8,<svg xmlns=%27http://www.w3.org/2000/svg%27 width=%2732%27 height=%2732%27 viewBox=%270 0 32 32%27><path d=%27M2 30 L6 18 L22 4 L28 10 L14 26 Z%27 fill=%27%23e8eef9%27 stroke=%27%23101722%27 stroke-width=%271.6%27 stroke-linejoin=%27round%27/><path d=%27M6 18 L14 26%27 stroke=%27%23101722%27 stroke-width=%271.6%27/><path d=%27M20 6 L26 12 L30 8 L24 2 Z%27 fill=%27%23c77d3a%27 stroke=%27%23101722%27 stroke-width=%271.4%27/></svg>") 3 29, crosshair';
+  /* 3D: khung đường cắt vuông góc trên tiết diện tường tại điểm chuột (công cụ Tách) */
+  function knife3d() {
+    disposeGroup(knifeGroup); if (S.view !== '3d' || !(S.tool === 'split' || S.tool === 'splitg') || S.hoverW === null || !S.pvP) { redraw(); return; }
+    const w = doc.wall(S.hoverW); if (!w) { redraw(); return; } const L = doc.length(w), t = doc.tOnWall(w, S.pvP), g = S.tool === 'splitg' ? S.sgap / 2 : 0, u = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L], n = [-u[1], u[0]], E = doc.edges(w), z = doc.wallZ(w);
+    const bad = t - g < 50 || t + g > L - 50 || doc.openingsOf(w.id).some((o) => o.t + o.w / 2 > t - g && o.t - o.w / 2 < t + g), col = bad ? 0xff6b6b : 0x22c7ff, ext = 60;
+    const P = (tt, d, zz) => new T.Vector3((w.a[0] + u[0] * tt + n[0] * d) * MM, zz * MM + 0.002, -(w.a[1] + u[1] * tt + n[1] * d) * MM);
+    for (const tt of g ? [t - g, t + g] : [t]) { const pts = [P(tt, -E.eR - ext, z.z0), P(tt, E.eL + ext, z.z0), P(tt, E.eL + ext, z.z1), P(tt, -E.eR - ext, z.z1), P(tt, -E.eR - ext, z.z0)]; const ln = new T.Line(new T.BufferGeometry().setFromPoints(pts), new T.LineBasicMaterial({ color: col, depthTest: false })); ln.renderOrder = 10; knifeGroup.add(ln); }
+    redraw();
+  }
   function updateHover(e) {
     let w = null, g = null, el = null;
     if (e && !nav && !selBox && !zd && !gd) {
@@ -1103,7 +1112,7 @@
       redraw(); return;
     }
     if (S.tool === 'dim') { updateDimHover(e); if (S.dr && S.dr.refs.length === 2) { S.curRaw = groundAt(e); redraw(); } }
-    updateHover(e); if ((S.tool === 'trim' && S.mp) || S.tool === 'split' || S.tool === 'splitg') { S.pvP = pointAt(e); redraw(); }
+    updateHover(e); if ((S.tool === 'trim' && S.mp) || S.tool === 'split' || S.tool === 'splitg') { S.pvP = pointAt(e); redraw(); knife3d(); }
     if (S.tool === 'level' && S.view !== 'plan' && S.view !== '3d') { S.lghost = levelZ(e); redraw(); }
     if (S.tool === 'door' || S.tool === 'window') { S.og = wallUnder(e); const r = S.og; $('#stSnap').innerHTML = r ? '<b>Tường ' + r.w.id + '</b>' : ''; ghostOpening(); redraw(); }
     if ((S.tool === 'move' || S.tool === 'copy') && S.esel && S.view === 'plan') { const rw = groundAt(e); if (rw) { S.gripRef = S.emv ? S.emv.base : null; const sn = snapPlan(e, rw); S.curP = sn.p; S.snap = sn; redraw(); } }
@@ -1296,7 +1305,7 @@
     window.pdfjsLib.GlobalWorkerOptions.workerSrc = L.worker; return window.pdfjsLib;
   }
   function pickFile(accept, cb) { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.onchange = () => { const f = i.files[0]; if (f) cb(f); }; i.click(); }
-  function setTool(t) { if ((S.tool === 'door' || S.tool === 'window') && !(t === 'door' || t === 'window')) { S.og = null; disposeGroup(ghostGroup); } if (t !== 'select') { S.lastTool = t; S.recent = [t].concat((S.recent || []).filter((x) => x !== t)).slice(0, 8); } S.owallop = false; if (S.tool !== t) endDraft(); S.tool = t; S.emv = null; if (t !== 'select' && t !== 'move' && t !== 'copy') S.esel = null; if (t !== 'floor') S.fp = null; if (t !== 'floor') S.fsub = null; if (t !== 'sep') S.sp = null; S.np = null; S.mp = null; S.alr = null; S.alh = null; S.alTab = 0; S.mlp = null; S.rfp = null; S.rprev = null; if (t !== 'stair') S.stp = null; if (t !== 'railing') S.rp = null; S.og = null; S.cprev = null; if (t !== 'level') S.lghost = null; if (t !== 'wall' && t !== 'grid') { ghost(null); hideMarks(); S.snap = null; } if (S.tool !== 'paste' && t === 'paste') { S.curP = null; } if (t !== 'select' && t !== 'move' && t !== 'copy') { S.gsel = null; S.dsel = null; } if (t !== 'section') S.secp = null; if (t === 'section' && S.view !== 'plan') setView('plan'); canvas.style.cursor = ['wall', 'grid', 'dim', 'move', 'copy', 'paste', 'door', 'window', 'column', 'floor', 'section'].includes(t) ? 'crosshair' : 'default'; if (t === 'grid' || t === 'dim' || t === 'door' || t === 'window' || t === 'column') { S.sel = []; rebuild(); } if ((t === 'floor' || t === 'dim') && S.view !== 'plan') setView('plan'); syncTools(); renderAll(); }
+  function setTool(t) { disposeGroup(knifeGroup); if ((S.tool === 'door' || S.tool === 'window') && !(t === 'door' || t === 'window')) { S.og = null; disposeGroup(ghostGroup); } if (t !== 'select') { S.lastTool = t; S.recent = [t].concat((S.recent || []).filter((x) => x !== t)).slice(0, 8); } S.owallop = false; if (S.tool !== t) endDraft(); S.tool = t; S.emv = null; if (t !== 'select' && t !== 'move' && t !== 'copy') S.esel = null; if (t !== 'floor') S.fp = null; if (t !== 'floor') S.fsub = null; if (t !== 'sep') S.sp = null; S.np = null; S.mp = null; S.alr = null; S.alh = null; S.alTab = 0; S.mlp = null; S.rfp = null; S.rprev = null; if (t !== 'stair') S.stp = null; if (t !== 'railing') S.rp = null; S.og = null; S.cprev = null; if (t !== 'level') S.lghost = null; if (t !== 'wall' && t !== 'grid') { ghost(null); hideMarks(); S.snap = null; } if (S.tool !== 'paste' && t === 'paste') { S.curP = null; } if (t !== 'select' && t !== 'move' && t !== 'copy') { S.gsel = null; S.dsel = null; } if (t !== 'section') S.secp = null; if (t === 'section' && S.view !== 'plan') setView('plan'); canvas.style.cursor = ['wall', 'grid', 'dim', 'move', 'copy', 'paste', 'door', 'window', 'column', 'floor', 'section'].includes(t) ? 'crosshair' : 'default'; if (t === 'grid' || t === 'dim' || t === 'door' || t === 'window' || t === 'column') { S.sel = []; rebuild(); } if ((t === 'floor' || t === 'dim') && S.view !== 'plan') setView('plan'); syncTools(); renderAll(); }
   function createSimilarSel() {
     if (S.sel.length === 1 && doc.wall(S.sel[0])) { const w = doc.wall(S.sel[0]); S.cur = w.grp; setTool('wall'); toast('Tạo tương tự: vẽ tường cùng kiểu "' + doc.group(w.grp).name + '".'); return; }
     const k = S.esel; if (k && k[0] === 'o') { const o = doc.openings.find((q) => q.id === +k.slice(1)); if (o) { setTool(o.kind === 'door' ? 'door' : 'window'); toast('Tạo tương tự: đặt ' + (o.kind === 'door' ? 'cửa đi' : 'cửa sổ') + '.'); return; } }
