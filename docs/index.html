@@ -3035,7 +3035,7 @@ a.btn{text-decoration:none;color:var(--text)}
   // bản cũ lưu 1 bảng duy nhất {page,x,y}; bản mới là map trang -&gt; bảng
   function normTbl(v) { if (!v) return {}; if (typeof v.x === &#39;number&#39; &amp;&amp; typeof v.y === &#39;number&#39;) { const o = {}; o[v.newPage ? &#39;new&#39; : v.page] = v; return o; } return v; }
   /** dòng bảng Zone: dòng zone rồi các dòng cạnh &quot;Điểm 1–2&quot; (độ dài m) */
-  function zoneFlat(zt, fmtA, fmtL, opt) { const o = Object.assign({ area: true, points: true, total: true }, opt || {}), out = []; for (const r of zt.rows) { out.push({ name: r.name, color: r.color, value: o.area ? fmtA(r.areaM2) : &#39;&#39;, header: !o.area &amp;&amp; o.points }); if (o.points) for (const e of r.edges || []) out.push({ name: &#39;  Điểm &#39; + e.label, color: r.color, value: fmtL(e.m), sub: true }); } return out; }
+  function zoneFlat(zt, fmtA, fmtL, opt) { const o = Object.assign({ area: true, points: true, total: true }, opt || {}), out = []; for (const r of zt.rows) { out.push({ name: r.name, color: r.color, value: o.area ? fmtA(r.areaM2) : &#39;&#39;, header: true }); if (o.points) for (const e of r.edges || []) out.push({ name: &#39;  Điểm &#39; + e.label, color: r.color, value: fmtL(e.m), sub: true }); } return out; }
   const api = { RiotDoc, VERSION, zoneFlat };
   if (typeof module !== &#39;undefined&#39; &amp;&amp; module.exports) module.exports = api; else (root.KMRiot = root.KMRiot || {}).model = api;
 })(typeof self !== &#39;undefined&#39; ? self : globalThis);
