@@ -6641,6 +6641,9 @@ table.pt{width:100%;border-collapse:collapse}
 .bb{min-width:52px;padding:6px 4px 4px}
 .vp{overflow:hidden}
 #app{overflow:hidden;width:100%}
+#selBox{position:absolute;pointer-events:none;z-index:5}
+#selBox.win{border:1px solid #4da3ff;background:#4da3ff26}
+#selBox.cross{border:1px dashed #5fd38d;background:#5fd38d22}
 
 &lt;/style&gt;
 &lt;/head&gt;
@@ -6670,6 +6673,7 @@ table.pt{width:100%;border-collapse:collapse}
       &lt;/div&gt;
       &lt;div id=&quot;snapMark&quot; hidden&gt;&lt;/div&gt;
       &lt;div id=&quot;dimLbl&quot; hidden&gt;&lt;/div&gt;
+      &lt;div id=&quot;selBox&quot; hidden&gt;&lt;/div&gt;
       &lt;div id=&quot;hint&quot;&gt;&lt;/div&gt;
     &lt;/section&gt;
     &lt;aside id=&quot;browser&quot; class=&quot;side right&quot;&gt;&lt;/aside&gt;
@@ -6990,9 +6994,42 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
       const sn = snapPlan(e, raw); if (!S.draft) startDraft(sn.p); else { addSeg(sn.p); if (!S.chain) { endDraft(); S.curP = sn.p; return; } }
       S.curP = sn.p; S.snap = sn; if (S.draft) ghost(S.draft.last, S.curP); redraw(); return;
     }
-    pickWall(e);
+    selBox = { x0: e.clientX, y0: e.clientY, x1: e.clientX, y1: e.clientY, moved: false, ev: e }; try { canvas.setPointerCapture(e.pointerId); } catch (x) { /* bỏ qua */ }
   });
+  /* ---------- quét chọn: trái→phải = chỉ chọn vật nằm trọn trong ô; phải→trái = chọn mọi vật chạm ô ---------- */
+  let selBox = null; const sbEl = $(&#39;#selBox&#39;);
+  function proj3(x, y, z) { const v = new T.Vector3(x * MM, z * MM, -y * MM).project(cam), [w, h] = size(); return [(v.x + 1) / 2 * w, (1 - v.y) / 2 * h]; }
+  function segHitsRect(p, q, r) { // đoạn pq cắt hoặc nằm trong hình chữ nhật r = [x0,y0,x1,y1]
+    const inR = (a) =&gt; a[0] &gt;= r[0] &amp;&amp; a[0] &lt;= r[2] &amp;&amp; a[1] &gt;= r[1] &amp;&amp; a[1] &lt;= r[3]; if (inR(p) || inR(q)) return true;
+    let t0 = 0, t1 = 1; const dx = q[0] - p[0], dy = q[1] - p[1];
+    for (const [pp, qq] of [[-dx, p[0] - r[0]], [dx, r[2] - p[0]], [-dy, p[1] - r[1]], [dy, r[3] - p[1]]]) { if (pp === 0) { if (qq &lt; 0) return false; } else { const t = qq / pp; if (pp &lt; 0) { if (t &gt; t1) return false; if (t &gt; t0) t0 = t; } else { if (t &lt; t0) return false; if (t &lt; t1) t1 = t; } } }
+    return true;
+  }
+  function boxSelect(r, window_) {
+    placeCamera(); const out = [];
+    for (const w of doc.walls) {
+      const poly = doc.wallPolygon(w), hz = doc.group(w.grp).heightMm, pts = [];
+      for (const z of [0, hz]) for (const c of poly) pts.push(proj3(c[0], c[1], z));
+      const xs = pts.map((q) =&gt; q[0]), ys = pts.map((q) =&gt; q[1]);
+      if (window_) { if (Math.min(...xs) &gt;= r[0] &amp;&amp; Math.max(...xs) &lt;= r[2] &amp;&amp; Math.min(...ys) &gt;= r[1] &amp;&amp; Math.max(...ys) &lt;= r[3]) out.push(w.id); continue; }
+      const E = []; for (let i = 0; i &lt; 4; i++) { E.push([pts[i], pts[(i + 1) % 4]], [pts[4 + i], pts[4 + (i + 1) % 4]], [pts[i], pts[4 + i]]); }
+      if (E.some(([p, q]) =&gt; segHitsRect(p, q, r))) out.push(w.id);
+    }
+    return out;
+  }
+  function boxEnd(e) {
+    const b = selBox; selBox = null; sbEl.hidden = true; try { canvas.releasePointerCapture(e.pointerId); } catch (x) { /* bỏ qua */ }
+    if (!b) return false; if (!b.moved) { pickWall(b.ev); return true; }
+    const cr = canvas.getBoundingClientRect(), x0 = Math.min(b.x0, b.x1) - cr.left, x1 = Math.max(b.x0, b.x1) - cr.left, y0 = Math.min(b.y0, b.y1) - cr.top, y1 = Math.max(b.y0, b.y1) - cr.top;
+    const ids = boxSelect([x0, y0, x1, y1], b.x1 &gt;= b.x0), add = e.ctrlKey || e.metaKey || e.shiftKey;
+    setSel(add ? Array.from(new Set(S.sel.concat(ids))) : ids); return true;
+  }
   canvas.addEventListener(&#39;pointermove&#39;, (e) =&gt; {
+    if (selBox) {
+      selBox.x1 = e.clientX; selBox.y1 = e.clientY; if (!selBox.moved &amp;&amp; Math.hypot(selBox.x1 - selBox.x0, selBox.y1 - selBox.y0) &lt; 5) return; selBox.moved = true;
+      const cr = canvas.getBoundingClientRect(), wnd = selBox.x1 &gt;= selBox.x0; sbEl.hidden = false; sbEl.className = wnd ? &#39;win&#39; : &#39;cross&#39;;
+      sbEl.style.left = Math.min(selBox.x0, selBox.x1) - cr.left + &#39;px&#39;; sbEl.style.top = Math.min(selBox.y0, selBox.y1) - cr.top + &#39;px&#39;; sbEl.style.width = Math.abs(selBox.x1 - selBox.x0) + &#39;px&#39;; sbEl.style.height = Math.abs(selBox.y1 - selBox.y0) + &#39;px&#39;; return;
+    }
     if (nav) {
       const dx = e.clientX - nav.x, dy = e.clientY - nav.y; if (!nav.moved &amp;&amp; Math.hypot(dx, dy) &lt; 4) return; nav.moved = true; nav.x = e.clientX; nav.y = e.clientY;
       const [, h] = size();
@@ -7004,7 +7041,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     const raw = groundAt(e); if (raw) $(&#39;#stPos&#39;).textContent = &#39;X: &#39; + f2(raw[0] / 1000) + &#39;  Y: &#39; + f2(raw[1] / 1000);
     if (S.tool === &#39;wall&#39; &amp;&amp; raw) { const sn = snapPlan(e, raw); S.curP = sn.p; S.snap = sn; $(&#39;#stSnap&#39;).innerHTML = sn.kind === &#39;end&#39; ? &#39;&lt;b&gt;Đầu mút&lt;/b&gt;&#39; : sn.kind === &#39;line&#39; ? &#39;&lt;b&gt;Thân tường&lt;/b&gt;&#39; : sn.kind === &#39;grid&#39; ? &#39;Lưới&#39; : &#39;&#39;; if (S.draft) ghost(S.draft.last, S.curP); else if (S.sp) previewShape(); redraw(); }
   });
-  canvas.addEventListener(&#39;pointerup&#39;, (e) =&gt; { if (!nav) return; const n = nav; nav = null; try { canvas.releasePointerCapture(e.pointerId); } catch (x) { /* bỏ qua */ } if (n.btn === 2 &amp;&amp; !n.moved &amp;&amp; (S.draft || S.sp)) endDraft(); });
+  canvas.addEventListener(&#39;pointerup&#39;, (e) =&gt; { if (selBox) { boxEnd(e); return; } if (!nav) return; const n = nav; nav = null; try { canvas.releasePointerCapture(e.pointerId); } catch (x) { /* bỏ qua */ } if (n.btn === 2 &amp;&amp; !n.moved &amp;&amp; (S.draft || S.sp)) endDraft(); });
   canvas.addEventListener(&#39;dblclick&#39;, () =&gt; { if (S.draft) endDraft(); });
   canvas.addEventListener(&#39;wheel&#39;, (e) =&gt; {
     e.preventDefault(); const f = Math.exp(Math.max(-300, Math.min(300, e.deltaY)) * 0.0015); placeCamera();

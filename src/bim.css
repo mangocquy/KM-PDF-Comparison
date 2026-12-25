@@ -97,3 +97,6 @@ table.pt{width:100%;border-collapse:collapse}
 .bb{min-width:52px;padding:6px 4px 4px}
 .vp{overflow:hidden}
 #app{overflow:hidden;width:100%}
+#selBox{position:absolute;pointer-events:none;z-index:5}
+#selBox.win{border:1px solid #4da3ff;background:#4da3ff26}
+#selBox.cross{border:1px dashed #5fd38d;background:#5fd38d22}

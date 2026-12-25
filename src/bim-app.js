@@ -214,9 +214,42 @@
       const sn = snapPlan(e, raw); if (!S.draft) startDraft(sn.p); else { addSeg(sn.p); if (!S.chain) { endDraft(); S.curP = sn.p; return; } }
       S.curP = sn.p; S.snap = sn; if (S.draft) ghost(S.draft.last, S.curP); redraw(); return;
     }
-    pickWall(e);
+    selBox = { x0: e.clientX, y0: e.clientY, x1: e.clientX, y1: e.clientY, moved: false, ev: e }; try { canvas.setPointerCapture(e.pointerId); } catch (x) { /* bỏ qua */ }
   });
+  /* ---------- quét chọn: trái→phải = chỉ chọn vật nằm trọn trong ô; phải→trái = chọn mọi vật chạm ô ---------- */
+  let selBox = null; const sbEl = $('#selBox');
+  function proj3(x, y, z) { const v = new T.Vector3(x * MM, z * MM, -y * MM).project(cam), [w, h] = size(); return [(v.x + 1) / 2 * w, (1 - v.y) / 2 * h]; }
+  function segHitsRect(p, q, r) { // đoạn pq cắt hoặc nằm trong hình chữ nhật r = [x0,y0,x1,y1]
+    const inR = (a) => a[0] >= r[0] && a[0] <= r[2] && a[1] >= r[1] && a[1] <= r[3]; if (inR(p) || inR(q)) return true;
+    let t0 = 0, t1 = 1; const dx = q[0] - p[0], dy = q[1] - p[1];
+    for (const [pp, qq] of [[-dx, p[0] - r[0]], [dx, r[2] - p[0]], [-dy, p[1] - r[1]], [dy, r[3] - p[1]]]) { if (pp === 0) { if (qq < 0) return false; } else { const t = qq / pp; if (pp < 0) { if (t > t1) return false; if (t > t0) t0 = t; } else { if (t < t0) return false; if (t < t1) t1 = t; } } }
+    return true;
+  }
+  function boxSelect(r, window_) {
+    placeCamera(); const out = [];
+    for (const w of doc.walls) {
+      const poly = doc.wallPolygon(w), hz = doc.group(w.grp).heightMm, pts = [];
+      for (const z of [0, hz]) for (const c of poly) pts.push(proj3(c[0], c[1], z));
+      const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
+      if (window_) { if (Math.min(...xs) >= r[0] && Math.max(...xs) <= r[2] && Math.min(...ys) >= r[1] && Math.max(...ys) <= r[3]) out.push(w.id); continue; }
+      const E = []; for (let i = 0; i < 4; i++) { E.push([pts[i], pts[(i + 1) % 4]], [pts[4 + i], pts[4 + (i + 1) % 4]], [pts[i], pts[4 + i]]); }
+      if (E.some(([p, q]) => segHitsRect(p, q, r))) out.push(w.id);
+    }
+    return out;
+  }
+  function boxEnd(e) {
+    const b = selBox; selBox = null; sbEl.hidden = true; try { canvas.releasePointerCapture(e.pointerId); } catch (x) { /* bỏ qua */ }
+    if (!b) return false; if (!b.moved) { pickWall(b.ev); return true; }
+    const cr = canvas.getBoundingClientRect(), x0 = Math.min(b.x0, b.x1) - cr.left, x1 = Math.max(b.x0, b.x1) - cr.left, y0 = Math.min(b.y0, b.y1) - cr.top, y1 = Math.max(b.y0, b.y1) - cr.top;
+    const ids = boxSelect([x0, y0, x1, y1], b.x1 >= b.x0), add = e.ctrlKey || e.metaKey || e.shiftKey;
+    setSel(add ? Array.from(new Set(S.sel.concat(ids))) : ids); return true;
+  }
   canvas.addEventListener('pointermove', (e) => {
+    if (selBox) {
+      selBox.x1 = e.clientX; selBox.y1 = e.clientY; if (!selBox.moved && Math.hypot(selBox.x1 - selBox.x0, selBox.y1 - selBox.y0) < 5) return; selBox.moved = true;
+      const cr = canvas.getBoundingClientRect(), wnd = selBox.x1 >= selBox.x0; sbEl.hidden = false; sbEl.className = wnd ? 'win' : 'cross';
+      sbEl.style.left = Math.min(selBox.x0, selBox.x1) - cr.left + 'px'; sbEl.style.top = Math.min(selBox.y0, selBox.y1) - cr.top + 'px'; sbEl.style.width = Math.abs(selBox.x1 - selBox.x0) + 'px'; sbEl.style.height = Math.abs(selBox.y1 - selBox.y0) + 'px'; return;
+    }
     if (nav) {
       const dx = e.clientX - nav.x, dy = e.clientY - nav.y; if (!nav.moved && Math.hypot(dx, dy) < 4) return; nav.moved = true; nav.x = e.clientX; nav.y = e.clientY;
       const [, h] = size();
@@ -228,7 +261,7 @@
     const raw = groundAt(e); if (raw) $('#stPos').textContent = 'X: ' + f2(raw[0] / 1000) + '  Y: ' + f2(raw[1] / 1000);
     if (S.tool === 'wall' && raw) { const sn = snapPlan(e, raw); S.curP = sn.p; S.snap = sn; $('#stSnap').innerHTML = sn.kind === 'end' ? '<b>Đầu mút</b>' : sn.kind === 'line' ? '<b>Thân tường</b>' : sn.kind === 'grid' ? 'Lưới' : ''; if (S.draft) ghost(S.draft.last, S.curP); else if (S.sp) previewShape(); redraw(); }
   });
-  canvas.addEventListener('pointerup', (e) => { if (!nav) return; const n = nav; nav = null; try { canvas.releasePointerCapture(e.pointerId); } catch (x) { /* bỏ qua */ } if (n.btn === 2 && !n.moved && (S.draft || S.sp)) endDraft(); });
+  canvas.addEventListener('pointerup', (e) => { if (selBox) { boxEnd(e); return; } if (!nav) return; const n = nav; nav = null; try { canvas.releasePointerCapture(e.pointerId); } catch (x) { /* bỏ qua */ } if (n.btn === 2 && !n.moved && (S.draft || S.sp)) endDraft(); });
   canvas.addEventListener('dblclick', () => { if (S.draft) endDraft(); });
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault(); const f = Math.exp(Math.max(-300, Math.min(300, e.deltaY)) * 0.0015); placeCamera();
