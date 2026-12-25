@@ -131,7 +131,7 @@ table.pt{width:100%;border-collapse:collapse}
 #planSvg path{fill:none;stroke:#f2f5fa;stroke-linecap:square}
 #planSvg .pw .pl{stroke-width:var(--lwp,1.1)}
 #planSvg .pw.cut .pl{stroke-width:var(--lwc,2.6)}
-#planSvg .pw.cut .pf{fill:#f2f5fa;fill-opacity:.14;stroke:none}
+#planSvg .pw.cut .pf{fill:#383f4c;fill-opacity:1;stroke:none}
 #planSvg .pw.beyond .pl{opacity:.45}
 #planSvg .pw.sel path.pl{stroke:#6aa6ff}
 #planSvg .pw.sel .pf{fill:#6aa6ff;fill-opacity:.25}

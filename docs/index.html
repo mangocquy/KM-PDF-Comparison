@@ -6675,7 +6675,7 @@ table.pt{width:100%;border-collapse:collapse}
 #planSvg path{fill:none;stroke:#f2f5fa;stroke-linecap:square}
 #planSvg .pw .pl{stroke-width:var(--lwp,1.1)}
 #planSvg .pw.cut .pl{stroke-width:var(--lwc,2.6)}
-#planSvg .pw.cut .pf{fill:#f2f5fa;fill-opacity:.14;stroke:none}
+#planSvg .pw.cut .pf{fill:#383f4c;fill-opacity:1;stroke:none}
 #planSvg .pw.beyond .pl{opacity:.45}
 #planSvg .pw.sel path.pl{stroke:#6aa6ff}
 #planSvg .pw.sel .pf{fill:#6aa6ff;fill-opacity:.25}
@@ -8476,10 +8476,10 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
         const d = kept.map(([u, v]) =&gt; &#39;M&#39; + f(sp2(u)) + &#39;L&#39; + f(sp2(v))).join(&#39;&#39;);
         let lay = &#39;&#39;; const dl = doc.viewProp(vkey()).detail || &#39;medium&#39;; if (c === &#39;cut&#39; &amp;&amp; dl !== &#39;coarse&#39;) { // các lớp của tường (lớp hoàn thiện, lõi...) theo đúng độ dày; Mịn: thêm mẫu gạch vật liệu
           const lg = doc.layerGeom(w, dl === &#39;fine&#39;); if (lg.lines.length || lg.fills.length) {
-            if (styleOf() === &#39;shaded&#39;) for (const q of lg.fills) lay += &#39;&lt;path style=&quot;fill:&#39; + q.color + &#39;;fill-opacity:.9;stroke:none&quot; d=&quot;M&#39; + q.poly.map(sp2).map(f).join(&#39;L&#39;) + &#39;Z&quot;/&gt;&#39;;
+            if (styleOf() === &#39;shaded&#39;) for (const q of lg.fills) lay += &#39;&lt;path style=&quot;fill:&#39; + q.color + &#39;;fill-opacity:1;stroke:none&quot; d=&quot;M&#39; + q.poly.map(sp2).map(f).join(&#39;L&#39;) + &#39;Z&quot;/&gt;&#39;;
             if (dl === &#39;fine&#39;) { const mpp = mmPerPx([w.a[0], w.a[1]]); let hd = &#39;&#39;; for (const q of lg.fills) { const hp = MD.HATCH[q.mat]; if (!hp || hp[1] / mpp &lt; 4) continue; for (const [u, v] of MD.hatchLines(q.poly, hp[0], hp[1])) hd += &#39;M&#39; + f(sp2(u)) + &#39;L&#39; + f(sp2(v)); } if (hd) lay += &#39;&lt;path class=&quot;pl ly&quot; style=&quot;stroke-width:.6;opacity:.55&quot; d=&quot;&#39; + hd + &#39;&quot;/&gt;&#39;; }
             const ls = pv.length ? MD.outsideSegs3(lg.lines.map(([u, v]) =&gt; [[u[0], u[1], 0], [v[0], v[1], 0]]), pv).map(([u, v]) =&gt; [u, v]) : lg.lines; lay += &#39;&lt;path class=&quot;pl ly&quot; style=&quot;stroke-width:1&quot; d=&quot;&#39; + ls.map(([u, v]) =&gt; &#39;M&#39; + f(sp2(u)) + &#39;L&#39; + f(sp2(v))).join(&#39;&#39;) + &#39;&quot;/&gt;&#39;; } }
-        h += &#39;&lt;g class=&quot;&#39; + cls + &#39;&quot;&gt;&#39; + (c === &#39;cut&#39; ? &#39;&lt;path class=&quot;pf&quot;&#39; + (styleOf() === &#39;shaded&#39; ? &#39; style=&quot;fill:&#39; + doc.group(w.grp).color + &#39;;fill-opacity:.8&quot;&#39; : &#39;&#39;) + &#39; d=&quot;M&#39; + P.map(f).join(&#39;L&#39;) + &#39;Z&quot;/&gt;&#39; : &#39;&#39;) + lay + &#39;&lt;path class=&quot;pl&quot; d=&quot;&#39; + d + &#39;&quot;/&gt;&lt;/g&gt;&#39;;
+        h += &#39;&lt;g class=&quot;&#39; + cls + &#39;&quot;&gt;&#39; + (c === &#39;cut&#39; ? &#39;&lt;path class=&quot;pf&quot;&#39; + (styleOf() === &#39;shaded&#39; ? &#39; style=&quot;fill:&#39; + doc.group(w.grp).color + &#39;;fill-opacity:1&quot;&#39; : &#39;&#39;) + &#39; d=&quot;M&#39; + P.map(f).join(&#39;L&#39;) + &#39;Z&quot;/&gt;&#39; : &#39;&#39;) + lay + &#39;&lt;path class=&quot;pl&quot; d=&quot;&#39; + d + &#39;&quot;/&gt;&lt;/g&gt;&#39;;
       }
       h += modelPlanSvg(false) + roomsText() + planOver(z);
     } else if (S.view !== &#39;3d&#39;) {

@@ -431,10 +431,10 @@
         const d = kept.map(([u, v]) => 'M' + f(sp2(u)) + 'L' + f(sp2(v))).join('');
         let lay = ''; const dl = doc.viewProp(vkey()).detail || 'medium'; if (c === 'cut' && dl !== 'coarse') { // các lớp của tường (lớp hoàn thiện, lõi...) theo đúng độ dày; Mịn: thêm mẫu gạch vật liệu
           const lg = doc.layerGeom(w, dl === 'fine'); if (lg.lines.length || lg.fills.length) {
-            if (styleOf() === 'shaded') for (const q of lg.fills) lay += '<path style="fill:' + q.color + ';fill-opacity:.9;stroke:none" d="M' + q.poly.map(sp2).map(f).join('L') + 'Z"/>';
+            if (styleOf() === 'shaded') for (const q of lg.fills) lay += '<path style="fill:' + q.color + ';fill-opacity:1;stroke:none" d="M' + q.poly.map(sp2).map(f).join('L') + 'Z"/>';
             if (dl === 'fine') { const mpp = mmPerPx([w.a[0], w.a[1]]); let hd = ''; for (const q of lg.fills) { const hp = MD.HATCH[q.mat]; if (!hp || hp[1] / mpp < 4) continue; for (const [u, v] of MD.hatchLines(q.poly, hp[0], hp[1])) hd += 'M' + f(sp2(u)) + 'L' + f(sp2(v)); } if (hd) lay += '<path class="pl ly" style="stroke-width:.6;opacity:.55" d="' + hd + '"/>'; }
             const ls = pv.length ? MD.outsideSegs3(lg.lines.map(([u, v]) => [[u[0], u[1], 0], [v[0], v[1], 0]]), pv).map(([u, v]) => [u, v]) : lg.lines; lay += '<path class="pl ly" style="stroke-width:1" d="' + ls.map(([u, v]) => 'M' + f(sp2(u)) + 'L' + f(sp2(v))).join('') + '"/>'; } }
-        h += '<g class="' + cls + '">' + (c === 'cut' ? '<path class="pf"' + (styleOf() === 'shaded' ? ' style="fill:' + doc.group(w.grp).color + ';fill-opacity:.8"' : '') + ' d="M' + P.map(f).join('L') + 'Z"/>' : '') + lay + '<path class="pl" d="' + d + '"/></g>';
+        h += '<g class="' + cls + '">' + (c === 'cut' ? '<path class="pf"' + (styleOf() === 'shaded' ? ' style="fill:' + doc.group(w.grp).color + ';fill-opacity:1"' : '') + ' d="M' + P.map(f).join('L') + 'Z"/>' : '') + lay + '<path class="pl" d="' + d + '"/></g>';
       }
       h += modelPlanSvg(false) + roomsText() + planOver(z);
     } else if (S.view !== '3d') {
