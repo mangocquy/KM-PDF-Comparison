@@ -428,3 +428,22 @@ test('sửa dài tường có đầu nối góc 90°: góc vuông giữ nguyên,
   const d = new M.BimDoc(); d.addWall([-3000, 0], [9500, 0], 1); d.addWall([9500, 0], [9500, -5000], 1); d.addWall([9500, -5000], [0, -5000], 1); d.addWall([0, -5000], [0, 500], 1);
   assert.equal(d.setWallLength(d.walls[0].id, 5000), true); assert.deepEqual(d.walls[0].a, [4500, 0]); assert.deepEqual(d.walls[0].b, [9500, 0]); assert.deepEqual(d.walls[1].a, [9500, 0]);
 });
+
+test('ghim, khớp kiểu, tỷ lệ, tách khe, cắt tới tường, gắn đỉnh', () => {
+  const d = new M.BimDoc(); d.addGroup({ thickMm: 200, heightMm: 3000, name: 'T200' }); const g2 = d.groups[d.groups.length - 1].id;
+  d.addWall([0, 0], [4000, 0], 1); d.addWall([0, 1000], [3000, 1000], g2); const a = d.walls[0], b = d.walls[1];
+  assert.equal(d.matchType('w' + a.id, 'w' + b.id), true); assert.equal(b.grp, a.grp); assert.deepEqual(b.a, [0, 1000]);
+  assert.equal(d.setPin(['w' + a.id], true), 1); const st = d.pinState(); a.a = [5, 0]; assert.deepEqual(d.pinViolations(st), ['w' + a.id]); a.a = [0, 0]; assert.deepEqual(d.pinViolations(st), []); assert.equal(d.setPin(['w' + a.id], false), 1);
+  assert.equal(d.scaleElems(['w' + a.id, 'w' + b.id], [0, 0], 2), true); assert.deepEqual(a.b, [8000, 0]); assert.deepEqual(b.b, [6000, 2000]); assert.equal(d.scaleElems(['w' + a.id], [0, 0], 0), false);
+  const w2 = d.splitWallGap(a.id, [4000, 0], 500); assert.ok(w2); assert.deepEqual(a.b, [3750, 0]); assert.deepEqual(w2.a, [4250, 0]);
+  d.addWall([5000, -2000], [5000, 2000], 1); const c = d.walls[d.walls.length - 1]; assert.equal(d.trimToWall(c.id, w2.id, [4300, 0]), true); assert.deepEqual(w2.b, [5000, 0]);
+  const f = d.addFloor([[0, 0], [4000, 0], [4000, 4000], [0, 4000]], { base: 1, off: 2500, sub: 'roof' }); assert.ok(f);
+  assert.equal(d.attachWalls([b.id], 'top', f.id), 1); assert.equal(d.wallZ(b).z1, d.floorZ(f).z0); assert.equal(d.attachWalls([b.id], 'top', null), 1); assert.equal(d.wallZ(b).z1, 3000);
+});
+
+test('đối xứng qua trục bất kỳ và ghi đè đồ họa theo view', () => {
+  const d = new M.BimDoc(); d.addWall([0, 0], [6000, 0], 1); const id = d.walls[0].id;
+  const out = d.mirrorWallsAxis([id], [0, 1000], [6000, 1000], true); assert.equal(d.walls.length, 2); assert.deepEqual(out[0].a, [0, 2000]); assert.deepEqual(out[0].b, [6000, 2000]);
+  d.mirrorWallsAxis([id], [0, 1000], [6000, 1000], false); assert.equal(d.walls.length, 2);
+  d.setOverride('plan', ['w' + out[0].id], { color: '#f00', w: 2 }); assert.equal(d.viewProp('plan').ov['w' + out[0].id].color, '#f00'); d.setOverride('plan', ['w' + out[0].id], null); assert.equal(d.viewProp('plan').ov['w' + out[0].id], undefined);
+});

@@ -276,3 +276,7 @@ table.sch{border-collapse:collapse;width:100%;background:#fff}table.sch th,table
 .tdv{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;background:#161d2b;color:#8fbaff;border:1px solid #3f6fb5;border-radius:3px;padding:1px 6px;font:12px Arial,sans-serif;cursor:text}
 .tdv:hover{background:#1f2e4a}.tdv.ed{padding:0;border:0;background:none}.tdv input{width:84px;background:#0f1420;color:#fff;border:1px solid #6aa6ff;border-radius:3px;font:12px Arial,sans-serif;padding:2px 4px;text-align:center}
 .tdf{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;width:24px;height:24px;display:flex;align-items:center;justify-content:center;background:#161d2b;border:1px solid #3f6fb5;border-radius:50%;cursor:pointer;padding:0}.tdf:hover{background:#1f2e4a}
+
+#planSvg .pw.ov:not(.sel):not(.hv) path.pl{stroke:var(--ovc)!important}#planSvg .pw.ov.ovw path.pl{stroke-width:var(--ovw)!important}#planSvg .pw.ov.cut .pf{fill:var(--ovc)!important;fill-opacity:.4!important}
+#planSvg text.pin{font-size:calc(var(--fs,12px) * 1.1);opacity:.85;pointer-events:none}
+#planSvg g.msr path{stroke:#6ee7a0;stroke-width:1.4;stroke-dasharray:6 3;fill:none}#planSvg g.msr circle{fill:#6ee7a0;stroke:none}#planSvg g.msr text{fill:#6ee7a0;font-size:var(--fs,12px);font-weight:700;paint-order:stroke;stroke:rgba(10,14,22,.8);stroke-width:3px}
