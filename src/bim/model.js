@@ -10,7 +10,7 @@
   const LOC = { center: 'Đường tim tường', ext: 'Mặt hoàn thiện: phía ngoài', int: 'Mặt hoàn thiện: phía trong' };
   const WALL_DEF = () => ({ base: 1, baseOff: 0, top: 'unc', topOff: 0, h: null, loc: 'center', room: true, struct: false, comments: '', mark: '', phase: 'new', phaseDem: 'none' });
   class BimDoc {
-    constructor() { this.groups = []; this.walls = []; this.nextId = 1; this.groupSeq = 0; this.name = 'Dự án BIM'; this.levels = [{ id: 1, name: 'Mức 0', elev: 0 }, { id: 2, name: 'Mức 1', elev: 3000 }, { id: 3, name: 'Mức 2', elev: 6000 }]; this.grids = []; this.gridSeq = 0; this.dims = []; this.dimSeq = 0; this.viewRanges = {}; this.addGroup(); }
+    constructor() { this.groups = []; this.walls = []; this.nextId = 1; this.groupSeq = 0; this.name = 'Dự án BIM'; this.levels = [{ id: 1, name: 'Mức 0', elev: 0 }, { id: 2, name: 'Mức 1', elev: 3000 }, { id: 3, name: 'Mức 2', elev: 6000 }]; this.grids = []; this.gridSeq = 0; this.dims = []; this.dimSeq = 0; this.viewRanges = {}; this.viewProps = {}; this.addGroup(); }
     level(id) { return this.levels.find((l) => l.id === id) || this.levels[0]; }
     /* cao độ chân/đỉnh thực của tường (mm): chân = mức + lệch chân; đỉnh = chiều cao tự do hoặc mức đỉnh + lệch đỉnh */
     wallZ(w) {
@@ -82,6 +82,9 @@
     vrError(lvId, vr) {
       const z = this.vrZ(lvId, vr); if (z.top < z.cut) return 'Mặt trên phải cao hơn hoặc bằng mặt cắt.'; if (z.cut < z.bot) return 'Mặt cắt phải cao hơn hoặc bằng mặt dưới.'; if (z.bot < z.depth) return 'Mặt dưới phải cao hơn hoặc bằng độ sâu nhìn.'; return '';
     }
+    viewProp(key) { return Object.assign({ scale: 100, detail: 'coarse', discipline: 'Kiến trúc', phaseFilter: 'all', comments: '' }, this.viewProps[key]); }
+    setViewProp(key, patch) { this.viewProps[key] = Object.assign({}, this.viewProps[key], patch); }
+    renameLevel(id, name) { name = String(name || '').trim(); if (!name || this.levels.some((l) => l.id !== id && l.name === name)) return false; this.level(id).name = name; return true; }
     setViewRange(lvId, vr) { if (this.vrError(lvId, vr)) return false; this.viewRanges[lvId] = JSON.parse(JSON.stringify(vr)); return true; }
     /* tường w trong mặt bằng mức lvId: 'cut' (bị mặt cắt cắt qua - nét đậm), 'proj' (thấy trong phạm vi chính), 'beyond' (thấy trong độ sâu nhìn), hoặc null (không hiện) */
     planClass(w, lvId, z) {
@@ -166,13 +169,13 @@
       }
       for (const o of out) o.poly = this.wallPolygon(w, o.ua, o.ub); return out;
     }
-    toJSON() { return { viewRanges: this.viewRanges, dims: this.dims, dimSeq: this.dimSeq, grids: this.grids, gridSeq: this.gridSeq, version: VERSION, name: this.name, nextId: this.nextId, groupSeq: this.groupSeq, groups: this.groups, walls: this.walls, levels: this.levels }; }
+    toJSON() { return { viewProps: this.viewProps, viewRanges: this.viewRanges, dims: this.dims, dimSeq: this.dimSeq, grids: this.grids, gridSeq: this.gridSeq, version: VERSION, name: this.name, nextId: this.nextId, groupSeq: this.groupSeq, groups: this.groups, walls: this.walls, levels: this.levels }; }
     static fromJSON(data) {
       const d = new BimDoc(); if (!data) return d;
       d.groups = (data.groups && data.groups.length ? data.groups : d.groups).map((g) => Object.assign({}, g)); if (data.levels && data.levels.length) d.levels = data.levels.map((l) => Object.assign({}, l)); d.walls = (data.walls || []).map((w) => Object.assign(WALL_DEF(), w, { a: w.a.slice(), b: w.b.slice() }));
       d.nextId = data.nextId || (d.walls.reduce((m, w) => Math.max(m, w.id), 0) + 1); d.groupSeq = data.groupSeq || d.groups.reduce((m, g) => Math.max(m, g.id), 0); d.name = data.name || d.name;
       d.grids = (data.grids || []).map((g) => Object.assign({ bub: [false, true] }, g)); d.gridSeq = data.gridSeq || d.grids.reduce((m, g) => Math.max(m, g.id), 0);
-      d.viewRanges = JSON.parse(JSON.stringify(data.viewRanges || {}));
+      d.viewRanges = JSON.parse(JSON.stringify(data.viewRanges || {})); d.viewProps = JSON.parse(JSON.stringify(data.viewProps || {}));
       d.dims = (data.dims || []).map((x) => JSON.parse(JSON.stringify(x))); d.dimSeq = data.dimSeq || d.dims.reduce((m, x) => Math.max(m, x.id), 0);
       for (const w of d.walls) { if (!d.group(w.grp)) w.grp = d.groups[0].id; if (!d.levels.some((l) => l.id === w.base)) w.base = d.levels[0].id; }
       return d;

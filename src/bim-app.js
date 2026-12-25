@@ -716,6 +716,15 @@
   function typeRows(g) {
     return psec('Thông số loại (nhóm tường)', prow('Tên nhóm', '<input type="text" class="gn" value="' + esc(g.name) + '">') + prow('Độ dày (mm)', '<input type="number" class="gt" min="1" step="10" value="' + g.thickMm + '">') + prow('Chiều cao (mm)', '<input type="number" class="gh" min="1" step="50" value="' + g.heightMm + '">') + prow('Màu', '<input type="color" class="gc" value="' + g.color + '">'), ' data-g="' + g.id + '"');
   }
+  const vkey = () => (S.view === 'plan' ? 'plan' + S.planLevel : S.view);
+  function applyViewProp(t) {
+    const k = t.dataset.vp;
+    if (k === 'showGrid' || k === 'showEdges') { S[k] = t.checked; rebuild(); syncTools(); redraw(); return; }
+    if (k === 'model') { S.wire = t.value === 'wire'; rebuild(); syncTools(); redraw(); return; }
+    if (k === 'gridMm') { const v = parseFloat(t.value); if (v >= 1) S.gridMm = v; else t.value = S.gridMm; return; }
+    if (k === 'name') { const nm = t.value.trim(); if (!nm || doc.levels.some((l) => l.id !== S.planLevel && l.name === nm)) { toast('Tên view trống hoặc trùng.', 'err'); return renderProps(); } commit(() => doc.renameLevel(S.planLevel, nm)); return; }
+    commit(() => doc.setViewProp(vkey(), { [k]: k === 'scale' ? +t.value : t.value }));
+  }
   function renderProps() {
     let h = '';
     const gx = S.tool === 'select' && S.gsel ? doc.grid(S.gsel) : null, gtype = (n) => '<div class="ptype"><div class="pico"><svg viewBox="0 0 24 24">' + ICONS.axis + '</svg></div><div class="psel"><div class="pk">Lưới trục</div><b>' + n + '</b></div></div>';
@@ -757,12 +766,20 @@
       if (g) h += typeRows(g);
       if (one) h += '<p class="hintp">Kéo chấm <b style="color:#4da3ff">xanh</b> (điểm đầu) / <b style="color:#ffb04d">cam</b> (điểm cuối) trên tường để dời; tường nối chung điểm đó dời theo.</p>';
     } else {
-      const st = doc.stats(), vz = doc.vrZ(S.planLevel);
-      h += '<div class="ptype"><div class="pico"><svg viewBox="0 0 24 24">' + ICONS[S.view === '3d' ? 'cube' : S.view === 'plan' ? 'plan' : 'elev'] + '</svg></div><div class="psel"><div class="pk">Hướng nhìn</div><b>' + VIEWS[S.view] + '</b></div></div>'
-        + psec('Hiển thị', prow('Lưới', S.showGrid ? 'Bật' : 'Tắt', 'ro') + prow('Viền cạnh', S.showEdges ? 'Bật' : 'Tắt', 'ro') + prow('Khung dây', S.wire ? 'Bật' : 'Tắt', 'ro') + prow('Bước lưới bắt điểm', S.gridMm + ' mm', 'ro'))
-        + (S.view === 'plan' ? psec('Phạm vi nhìn', prow('Mặt trên', Math.round(vz.top) + ' mm', 'ro') + prow('Mặt cắt', Math.round(vz.cut) + ' mm', 'ro') + prow('Mặt dưới', Math.round(vz.bot) + ' mm', 'ro') + prow('Độ sâu nhìn', Math.round(vz.depth) + ' mm', 'ro') + prow('Phạm vi nhìn', '<button class="btn" id="vrEdit">Sửa…</button>')) : '')
+      const st = doc.stats(), plan = S.view === 'plan', vk = vkey(), vp = doc.viewProp(vk), lvN = doc.level(S.planLevel).name;
+      const vsel = (k, opts, val) => '<select data-vp="' + k + '">' + opts.map(([v, l]) => '<option value="' + v + '"' + (String(v) === String(val) ? ' selected' : '') + '>' + esc(l) + '</option>').join('') + '</select>';
+      const vchk = (k, val) => '<input type="checkbox" data-vp="' + k + '"' + (val ? ' checked' : '') + '>';
+      h += '<div class="ptype"><div class="pico"><svg viewBox="0 0 24 24">' + ICONS[S.view === '3d' ? 'cube' : plan ? 'plan' : 'elev'] + '</svg></div><div class="psel"><div class="pk">Hướng nhìn</div><b>' + (plan ? 'Mặt bằng' : VIEWS[S.view]) + '</b></div></div>'
+        + psec('Đồ họa', prow('Tỷ lệ view', vsel('scale', [[20, '1 : 20'], [50, '1 : 50'], [100, '1 : 100'], [200, '1 : 200'], [500, '1 : 500']], vp.scale)) + prow('Giá trị tỷ lệ  1:', vp.scale, 'ro')
+          + prow('Mô hình hiển thị', vsel('model', [['normal', 'Bình thường'], ['wire', 'Khung dây']], S.wire ? 'wire' : 'normal')) + prow('Mức chi tiết', vsel('detail', [['coarse', 'Thô'], ['medium', 'Trung bình'], ['fine', 'Mịn']], vp.detail))
+          + prow('Hiển thị lưới nền', vchk('showGrid', S.showGrid)) + prow('Hiển thị viền cạnh', vchk('showEdges', S.showEdges)) + prow('Bước lưới bắt điểm (mm)', '<input type="number" data-vp="gridMm" min="1" step="50" value="' + S.gridMm + '">')
+          + prow('Bộ môn', vsel('discipline', [['Kiến trúc', 'Kiến trúc'], ['Kết cấu', 'Kết cấu'], ['Phối hợp', 'Phối hợp']], vp.discipline)) + prow('Hiển thị nối tường', 'Dọn sạch mọi chỗ nối', 'ro'))
+        + (plan ? psec('Nền (Underlay)', prow('Phạm vi: Mức cơ sở', 'Không', 'ro') + prow('Phạm vi: Mức trên', 'Không giới hạn', 'ro') + prow('Hướng nền', 'Nhìn xuống', 'ro')) : '')
+        + psec('Phạm vi hiển thị', (plan ? prow('Phạm vi nhìn', '<button class="btn" id="vrEdit">Sửa…</button>') + prow('Mức liên kết', esc(lvN), 'ro') + prow('Cắt theo độ sâu', 'Không cắt', 'ro') : prow('Hộp phạm vi', 'Toàn bộ mô hình', 'ro') + prow('Cắt theo độ sâu', 'Không cắt', 'ro')))
+        + psec('Dữ liệu nhận dạng', prow('Tên view', plan ? '<input type="text" data-vp="name" value="' + esc(lvN) + '">' : esc(VIEWS[S.view]), plan ? '' : 'ro') + prow('Phụ thuộc', 'Độc lập', 'ro') + prow('Ghi chú view', '<input type="text" data-vp="comments" value="' + esc(vp.comments) + '">'))
+        + psec('Giai đoạn', prow('Bộ lọc giai đoạn', vsel('phaseFilter', [['all', 'Hiện tất cả'], ['new', 'Chỉ xây mới'], ['exist', 'Chỉ hiện trạng']], vp.phaseFilter)) + prow('Giai đoạn', 'Xây mới', 'ro'))
         + psec('Dự án', prow('Số tường', st.count, 'ro') + prow('Tổng chiều dài', fmtM(st.lengthMm), 'ro') + prow('Tổng diện tích mặt tường', f2(st.areaM2) + ' m²', 'ro') + prow('Tổng thể tích', f2(st.volM3) + ' m³', 'ro'))
-        + '<p class="hintp">Chọn <b>Tường</b> (phím WA hoặc W) hoặc <b>Lưới trục</b> (GR) ở thẻ Kiến trúc để bắt đầu vẽ. Các cấu kiện khác sẽ được thêm lần lượt, xong tường mới sang cấu kiện tiếp theo.</p>';
+        + '<p class="hintp">Chọn <b>Tường</b> (phím WA hoặc W) hoặc <b>Lưới trục</b> (GR) ở thẻ Kiến trúc để bắt đầu vẽ. Tỷ lệ, mức chi tiết, bộ môn và bộ lọc giai đoạn được lưu theo từng view (chưa tác động nét vẽ).</p>';
     }
     props.innerHTML = h;
   }
@@ -798,6 +815,7 @@
     const t = e.target, c = t.classList;
     if (t.id === 'curGrp') { S.cur = +t.value; renderAll(); return; }
     if (t.id === 'selGrp') { if (t.value) commit(() => doc.setWallsGroup(S.sel, +t.value)); return; }
+    if (t.dataset.vp) { applyViewProp(t); return; }
     if (t.dataset.p) { applyProp(t); return; }
     if (t.dataset.gp) { applyGridProp(t); return; }
     if (!t.closest('[data-g]')) return; const id = gid(e);

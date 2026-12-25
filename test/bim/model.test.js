@@ -96,3 +96,10 @@ test('View Range: phân loại tường cắt / thấy / dưới theo mặt bằ
   d.setWallProps([w.id], { baseOff: 3100, h: 100 }); assert.equal(d.planClass(w, 1), null); // cao hơn mặt trên
   assert.equal(M.BimDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON()))).viewRange(1).cut.off, 100);
 });
+
+test('Thuộc tính view: mặc định, lưu theo view, đổi tên mức, JSON', () => {
+  const d = new M.BimDoc(); assert.equal(d.viewProp('plan1').scale, 100); d.setViewProp('plan1', { scale: 50 });
+  assert.equal(d.viewProp('plan1').scale, 50); assert.equal(d.viewProp('front').scale, 100);
+  assert.equal(d.renameLevel(1, 'L1'), true); assert.equal(d.renameLevel(2, 'L1'), false); assert.equal(d.renameLevel(2, '  '), false);
+  const r = M.BimDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON()))); assert.equal(r.viewProp('plan1').scale, 50); assert.equal(r.level(1).name, 'L1');
+});
