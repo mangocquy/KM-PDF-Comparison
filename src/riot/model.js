@@ -95,7 +95,7 @@
     /* ---- lỗ mở tường: cửa đi / cửa sổ, rộng × cao (mm), dày bằng tường nên không cần tính; trừ khỏi diện tích tường ---- */
     openingsOf(id) { const out = []; for (const p of Object.keys(this._items)) for (const it of this._items[p]) if (it.type === 'measure' && it.kind === 'opening' && it.wall === id) out.push(it); return out; }
     rebuildOpening(it) {
-      const g = this.wallGroup(it.wall), mpu = it.mpu || 1, hw = it.wMm / 2 / mpu, ht = Math.max(g ? g.thickMm : 200, 60) / 2 / mpu;
+      const g = this.wallGroup(it.wall), cal = this.getCal(it.page), mpu = (cal && cal.mmPerUnit) || it.mpu || 1, hw = it.wMm / 2 / mpu, ht = (g ? g.thickMm : 200) / 2 / mpu;
       const u = [Math.cos(it.ang || 0), Math.sin(it.ang || 0)], n = [-u[1], u[0]], c = it.pos;
       const P = (a, b) => [c[0] + u[0] * a + n[0] * b, c[1] + u[1] * a + n[1] * b];
       const q = [P(-hw, -ht), P(hw, -ht), P(hw, ht), P(-hw, ht)];

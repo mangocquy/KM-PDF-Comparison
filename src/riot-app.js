@@ -387,7 +387,7 @@
     if (it.otype === 'window') { ln(ml, mr, 1.4); const l = (f) => [q[0][0] + (q[3][0] - q[0][0]) * f, q[0][1] + (q[3][1] - q[0][1]) * f], r = (f) => [q[1][0] + (q[2][0] - q[1][0]) * f, q[1][1] + (q[2][1] - q[1][1]) * f]; ln(l(0.3), r(0.3), 0.9); ln(l(0.7), r(0.7), 0.9); }
     else { // cửa đi: bản lề ở đầu trái, cánh vuông góc, cung mở 90°
       const vx = mr[0] - ml[0], vy = mr[1] - ml[1], L = Math.hypot(vx, vy) || 1, nx = -vy / L, ny = vx / L, tip = [ml[0] + nx * L, ml[1] + ny * L], cr = (tip[0] - ml[0]) * (mr[1] - ml[1]) - (tip[1] - ml[1]) * (mr[0] - ml[0]);
-      ln(ml, tip, 1.5); el('path', { d: `M${tip[0].toFixed(1)} ${tip[1].toFixed(1)}A${L.toFixed(1)} ${L.toFixed(1)} 0 0 ${cr > 0 ? 1 : 0} ${mr[0].toFixed(1)} ${mr[1].toFixed(1)}`, stroke: col, 'stroke-width': 0.9, 'stroke-dasharray': '3 2', fill: 'none', style: 'pointer-events:none' }, g);
+      ln(ml, tip, 1.5); el('path', { d: `M${tip[0].toFixed(1)} ${tip[1].toFixed(1)}A${L.toFixed(1)} ${L.toFixed(1)} 0 0 ${cr > 0 ? 1 : 0} ${mr[0].toFixed(1)} ${mr[1].toFixed(1)}`, stroke: col, 'stroke-width': 0.9, 'stroke-dasharray': '3 2', fill: 'none', style: 'pointer-events:none;fill:none' }, g);
     }
     const c = toScr(it.pos), px = 7 * S.zoom, t = el('text', { x: c[0], y: c[1] - 9 * S.zoom, 'text-anchor': 'middle', 'font-size': px, 'font-weight': 700, fill: col, style: 'stroke:#000;stroke-width:2.5px;paint-order:stroke;pointer-events:none' }, g);
     t.textContent = (it.otype === 'window' ? 'CS ' : 'CĐ ') + it.wMm + '×' + it.hMm;
@@ -503,6 +503,7 @@
         else drawPathItem(g, it.path, it.color, it.kind === 'area', cal, it.showLabels, it.kind === 'area');
       } else drawMarkup(g, it);
     }
+    for (const it of ops) S.doc.rebuildOpening(it); // luôn khớp độ dày tường và tỉ lệ hiện tại
     for (const it of ops) drawOpening(el('g', { 'data-kind': 'item', 'data-id': it.id }, root), it);
     if (S.tool === 'opening' && S.cursor && cal) { // bản xem trước: block cửa bám theo tường gần con trỏ
       const b = wallNearest(S.cursor, 16 / S.vp.scale), ot = S.opType || 'door', df = S.doc.openDef[ot];
@@ -510,8 +511,10 @@
     }
     drawTable(root);
     // chọn + tay cầm
-    const sel = selTarget();
-    if (sel && sel.path) {
+    const sel = selTarget(), selOp = S.sel && S.sel.kind === 'item' ? S.doc.findItem(S.sel.id) : null;
+    if (selOp && selOp.kind === 'opening' && selOp.path) { // cửa: chỉ viền chọn đúng khối cửa (bằng độ dày tường), không tay cầm góc
+      el('path', { d: pathD(selOp.path), stroke: '#1f6fff', 'stroke-width': 1.2, 'stroke-dasharray': '4 3', fill: 'none', class: 'selbox', style: 'pointer-events:none;fill:none' }, root);
+    } else if (sel && sel.path) {
       el('path', { d: pathD(sel.path), stroke: '#1f6fff', 'stroke-width': 1, 'stroke-dasharray': '5 4', fill: 'none', class: 'selbox', style: 'pointer-events:none' }, root);
       if (S.tool === 'select') handles(root, sel.path);
     } else if (S.sel) {
