@@ -423,3 +423,8 @@ test('kích thước tạm: phòng kín không hiện dim chiều dài; đầu t
   const f = new M.BimDoc(); f.addWall([0, 0], [5000, 0], 1); f.addWall([5000, 0], [5000, 3000], 1); f.walls[0].b = [5000, 0];
   const g = new M.BimDoc(); g.addWall([1000, 0], [1000, 3000], 1); g.addWall([1000, 3000], [4000, 3000], 1); assert.equal(g.setWallLength(g.walls[0].id, 2000), true); assert.deepEqual(g.walls[0].a, [1000, 1000]); assert.deepEqual(g.walls[0].b, [1000, 3000]);
 });
+
+test('sửa dài tường có đầu nối góc 90°: góc vuông giữ nguyên, đầu tự do co/giãn', () => {
+  const d = new M.BimDoc(); d.addWall([-3000, 0], [9500, 0], 1); d.addWall([9500, 0], [9500, -5000], 1); d.addWall([9500, -5000], [0, -5000], 1); d.addWall([0, -5000], [0, 500], 1);
+  assert.equal(d.setWallLength(d.walls[0].id, 5000), true); assert.deepEqual(d.walls[0].a, [4500, 0]); assert.deepEqual(d.walls[0].b, [9500, 0]); assert.deepEqual(d.walls[1].a, [9500, 0]);
+});
