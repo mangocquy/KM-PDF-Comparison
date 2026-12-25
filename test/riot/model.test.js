@@ -219,7 +219,7 @@ test('tên nhóm tường chạy theo độ dày, trừ khi tự gõ tên', () =
   assert.equal(a.name, 'Tường 140');
   const b = d.addWallGroup({ name: 'Tường 220 (2)', thickMm: 220, nameCustom: false });
   d.setWallGroup(b.id, { thickMm: 110 });
-  assert.equal(b.name, 'Tường 110 (2)');
+  assert.equal(b.name, 'Tường 110');
   d.setWallGroup(a.id, { name: 'Tường gạch' });
   d.setWallGroup(a.id, { thickMm: 200 });
   assert.equal(a.name, 'Tường gạch');

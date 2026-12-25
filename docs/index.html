@@ -3039,7 +3039,7 @@ a.btn{text-decoration:none;color:var(--text)}
       if (patch.thickMm &amp;&amp; patch.thickMm !== oldT &amp;&amp; patch.name === undefined) {
         const m = /\d+(?:[.,]\d+)?/.exec(g.name || &#39;&#39;);
         const auto = g.nameCustom === false || (g.nameCustom === undefined &amp;&amp; m &amp;&amp; /^Tường/.test(g.name) &amp;&amp; parseFloat(m[0].replace(&#39;,&#39;, &#39;.&#39;)) === oldT);
-        if (auto &amp;&amp; m) { g.name = g.name.slice(0, m.index) + patch.thickMm + g.name.slice(m.index + m[0].length); g.nameCustom = false; }
+        if (auto &amp;&amp; m) { g.name = &#39;Tường &#39; + patch.thickMm; g.nameCustom = false; }   /* bỏ luôn hậu tố (2) */
       }
       if (patch.color) for (const it of this.wallItemsOf(id)) it.color = patch.color;
       if (patch.thickMm) for (const o of this.openingsOf(id)) this.rebuildOpening(o);

@@ -95,7 +95,7 @@
       if (patch.thickMm && patch.thickMm !== oldT && patch.name === undefined) {
         const m = /\d+(?:[.,]\d+)?/.exec(g.name || '');
         const auto = g.nameCustom === false || (g.nameCustom === undefined && m && /^Tường/.test(g.name) && parseFloat(m[0].replace(',', '.')) === oldT);
-        if (auto && m) { g.name = g.name.slice(0, m.index) + patch.thickMm + g.name.slice(m.index + m[0].length); g.nameCustom = false; }
+        if (auto && m) { g.name = 'Tường ' + patch.thickMm; g.nameCustom = false; }   /* bỏ luôn hậu tố (2) */
       }
       if (patch.color) for (const it of this.wallItemsOf(id)) it.color = patch.color;
       if (patch.thickMm) for (const o of this.openingsOf(id)) this.rebuildOpening(o);
