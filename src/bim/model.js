@@ -11,6 +11,14 @@
   /* ---- cấu tạo tường nhiều lớp (như Edit Assembly của Revit): lớp xếp từ phía NGOÀI vào phía TRONG; lõi nằm giữa hai ranh giới lõi ---- */
   const WMATS = { 'Bê tông': '#b9a98f', 'Gạch': '#c97b5a', 'Vữa trát': '#d9d2c3', 'Sơn': '#f4f1e8', 'Gạch ốp': '#8fb0c2', 'Thạch cao': '#e6e3dc', 'Cách nhiệt': '#e8d27a', 'Khe khí': '#dcebf2', 'Màng chống thấm': '#33363f', 'Gỗ': '#a9743f', 'Đá granite': '#8d8d93', 'Kính': '#8fb8d8', 'Thép': '#7f8a99' };
   const LAYER_FN = { struct: 'Kết cấu [1]', subst: 'Lớp nền [2]', therm: 'Cách nhiệt / Khe khí [3]', memb: 'Màng chống thấm', fin1: 'Hoàn thiện 1 [4]', fin2: 'Hoàn thiện 2 [5]' };
+  /* mẫu gạch (hatch) của vật liệu ở mức chi tiết Mịn: [góc độ, bước mm] */
+  const HATCH = { 'Gạch': [45, 70], 'Bê tông': [45, 110], 'Gỗ': [0, 60], 'Cách nhiệt': [45, 45], 'Thép': [45, 35], 'Đá granite': [-45, 90], 'Gạch ốp': [-45, 50] };
+  /* các đoạn song song góc ang, bước sp, cắt vào đa giác lồi poly */
+  function hatchLines(poly, ang, sp) {
+    const a = ang * Math.PI / 180, d = [Math.cos(a), Math.sin(a)], n = [-d[1], d[0]], pr = poly.map((p) => p[0] * n[0] + p[1] * n[1]), lo = Math.min(...pr), hi = Math.max(...pr), out = [];
+    for (let c = Math.ceil(lo / sp) * sp; c < hi; c += sp) { const hit = []; for (let i = 0; i < poly.length; i++) { const p = poly[i], q = poly[(i + 1) % poly.length], e0 = pr[i], e1 = pr[(i + 1) % poly.length]; if ((e0 - c) * (e1 - c) < 0) { const t = (c - e0) / (e1 - e0); hit.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); } } if (hit.length >= 2) out.push([hit[0], hit[1]]); }
+    return out;
+  }
   const WALL_FN = { ext: 'Ngoại thất', int: 'Nội thất', found: 'Móng', retain: 'Tường chắn', soffit: 'Diềm mái', core: 'Lõi - giếng' };
   const WALL_DEF = () => ({ base: 1, baseOff: 0, top: 'unc', topOff: 0, h: null, loc: 'center', room: true, struct: false, comments: '', mark: '', phase: 'new', phaseDem: 'none' });
   class BimDoc {
@@ -40,9 +48,9 @@
       if (g.thickMm !== oldT && g.nameCustom === false && /^Tường/.test(g.name || '')) g.name = 'Tường ' + g.thickMm; return true;
     }
     /* hình học các lớp trên mặt bằng: fills (đa giác từng lớp) và lines (ranh giới giữa các lớp, đã cắt ở chỗ cửa) */
-    layerGeom(w) {
+    layerGeom(w, single) {
       const g = this.group(w.grp), L = this.layersOf(g), T = g.thickMm, P = this.wallPolygon(w), lerp = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f], fills = [], lines = [];
-      if (L.length < 2 || !(T > 0)) return { fills, lines }; const len = this.length(w), u = [(w.b[0] - w.a[0]) / len, (w.b[1] - w.a[1]) / len], ops = this.openingsOf(w.id).map((o) => [o.t - o.w / 2, o.t + o.w / 2]).sort((x, y) => x[0] - y[0]);
+      if ((L.length < 2 && !single) || !(T > 0)) return { fills, lines }; const len = this.length(w), u = [(w.b[0] - w.a[0]) / len, (w.b[1] - w.a[1]) / len], ops = this.openingsOf(w.id).map((o) => [o.t - o.w / 2, o.t + o.w / 2]).sort((x, y) => x[0] - y[0]);
       let acc = 0; for (let i = 0; i < L.length; i++) {
         const f0 = acc / T; acc += L[i].thick; const f1 = acc / T; if (L[i].thick > 0) fills.push({ poly: [lerp(P[0], P[3], f0), lerp(P[1], P[2], f0), lerp(P[1], P[2], f1), lerp(P[0], P[3], f1)], color: WMATS[L[i].mat] || '#b9a98f', mat: L[i].mat, i });
         if (i < L.length - 1 && f1 > 1e-6 && f1 < 1 - 1e-6) { const A = lerp(P[0], P[3], f1), B = lerp(P[1], P[2], f1), pr = (q) => (q[0] - w.a[0]) * u[0] + (q[1] - w.a[1]) * u[1], t0 = pr(A), t1 = pr(B), at = (t) => lerp(A, B, (t - t0) / ((t1 - t0) || 1)); let cur = t0; for (const [o0, o1] of ops) { if (o0 > cur + 0.5) lines.push([at(cur), at(Math.min(o0, t1))]); cur = Math.max(cur, o1); } if (t1 > cur + 0.5) lines.push([at(cur), B]); }
@@ -894,6 +902,6 @@
   BimDoc.flatFilterSegs = flatFilterSegs;
   BimDoc.outsideSegs3 = outsideSegs3;
   const SCHED_NAME = { rooms: 'Bảng thống kê phòng', areas: 'Bảng thống kê diện tích', doors: 'Bảng thống kê cửa đi', windows: 'Bảng thống kê cửa sổ', walls: 'Bảng thống kê tường', floors: 'Bảng thống kê sàn/trần/mái', columns: 'Bảng thống kê cột', stairs: 'Bảng thống kê cầu thang' };
-  const api = { WMATS, LAYER_FN, WALL_FN, flatFilterSegs, outsideSegs3, polysOverlap, parseDxf, COMP_LIB, SCHED_NAME, TYPE_KEYS, TYPE_LABEL, MAT, SHEET_SIZES, OPEN_DEF, shoelace, BimDoc, LOC, arcPoints, VERSION, PALETTE, nearestOnSeg, rayHitSeg, dist };
+  const api = { HATCH, hatchLines, WMATS, LAYER_FN, WALL_FN, flatFilterSegs, outsideSegs3, polysOverlap, parseDxf, COMP_LIB, SCHED_NAME, TYPE_KEYS, TYPE_LABEL, MAT, SHEET_SIZES, OPEN_DEF, shoelace, BimDoc, LOC, arcPoints, VERSION, PALETTE, nearestOnSeg, rayHitSeg, dist };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else (root.KMBim = root.KMBim || {}).model = api;
 })(typeof self !== 'undefined' ? self : globalThis);

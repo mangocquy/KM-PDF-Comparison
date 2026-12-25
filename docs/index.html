@@ -6809,6 +6809,9 @@ table.sch{border-collapse:collapse;width:100%;background:#fff}table.sch th,table
 .ribbon{height:132px;min-height:132px;max-height:132px}
 .rtab{padding:4px 8px 0}
 .rl{line-height:14px;padding:3px 0 4px}
+/* thanh điều khiển view */
+.vcb{flex:none;height:30px;box-sizing:border-box;display:flex;align-items:center;gap:18px;padding:0 12px;background:#1b2332;border-top:1px solid var(--line);color:#aab6cc;font-size:12px;overflow:hidden;white-space:nowrap}
+.vcb label{display:flex;align-items:center;gap:6px}.vcb select{background:var(--bg);border:1px solid var(--line);border-radius:4px;color:var(--text);padding:2px 4px;font-size:12px}
 
 &lt;/style&gt;
 &lt;/head&gt;
@@ -6847,7 +6850,8 @@ table.sch{border-collapse:collapse;width:100%;background:#fff}table.sch th,table
       &lt;div class=&quot;zgrip&quot; id=&quot;zgripT&quot; hidden title=&quot;Kéo lên/xuống để đổi cao độ đỉnh&quot;&gt;▲&lt;/div&gt;&lt;div class=&quot;zgrip&quot; id=&quot;zgripB&quot; hidden title=&quot;Kéo lên/xuống để đổi cao độ chân&quot;&gt;▼&lt;/div&gt;
       &lt;div class=&quot;grip&quot; id=&quot;gripA&quot; hidden title=&quot;Kéo để dời điểm đầu&quot;&gt;&lt;/div&gt;&lt;div class=&quot;grip&quot; id=&quot;gripB&quot; hidden title=&quot;Kéo để dời điểm cuối&quot;&gt;&lt;/div&gt;
       &lt;div id=&quot;hint&quot;&gt;&lt;/div&gt;
-    &lt;/section&gt;&lt;/div&gt;
+    &lt;/section&gt;
+    &lt;div id=&quot;vcb&quot; class=&quot;vcb&quot;&gt;&lt;/div&gt;&lt;/div&gt;
     &lt;aside id=&quot;browser&quot; class=&quot;side right&quot;&gt;&lt;/aside&gt;
   &lt;/div&gt;
   &lt;footer class=&quot;status&quot;&gt;&lt;span id=&quot;stHint&quot;&gt;&lt;/span&gt;&lt;span class=&quot;sp&quot;&gt;&lt;/span&gt;&lt;span id=&quot;stSnap&quot;&gt;&lt;/span&gt;&lt;span id=&quot;stPos&quot;&gt;X: – Y: –&lt;/span&gt;&lt;span id=&quot;stView&quot;&gt;3D&lt;/span&gt;&lt;/footer&gt;
@@ -6874,6 +6878,14 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
   /* ---- cấu tạo tường nhiều lớp (như Edit Assembly của Revit): lớp xếp từ phía NGOÀI vào phía TRONG; lõi nằm giữa hai ranh giới lõi ---- */
   const WMATS = { &#39;Bê tông&#39;: &#39;#b9a98f&#39;, &#39;Gạch&#39;: &#39;#c97b5a&#39;, &#39;Vữa trát&#39;: &#39;#d9d2c3&#39;, &#39;Sơn&#39;: &#39;#f4f1e8&#39;, &#39;Gạch ốp&#39;: &#39;#8fb0c2&#39;, &#39;Thạch cao&#39;: &#39;#e6e3dc&#39;, &#39;Cách nhiệt&#39;: &#39;#e8d27a&#39;, &#39;Khe khí&#39;: &#39;#dcebf2&#39;, &#39;Màng chống thấm&#39;: &#39;#33363f&#39;, &#39;Gỗ&#39;: &#39;#a9743f&#39;, &#39;Đá granite&#39;: &#39;#8d8d93&#39;, &#39;Kính&#39;: &#39;#8fb8d8&#39;, &#39;Thép&#39;: &#39;#7f8a99&#39; };
   const LAYER_FN = { struct: &#39;Kết cấu [1]&#39;, subst: &#39;Lớp nền [2]&#39;, therm: &#39;Cách nhiệt / Khe khí [3]&#39;, memb: &#39;Màng chống thấm&#39;, fin1: &#39;Hoàn thiện 1 [4]&#39;, fin2: &#39;Hoàn thiện 2 [5]&#39; };
+  /* mẫu gạch (hatch) của vật liệu ở mức chi tiết Mịn: [góc độ, bước mm] */
+  const HATCH = { &#39;Gạch&#39;: [45, 70], &#39;Bê tông&#39;: [45, 110], &#39;Gỗ&#39;: [0, 60], &#39;Cách nhiệt&#39;: [45, 45], &#39;Thép&#39;: [45, 35], &#39;Đá granite&#39;: [-45, 90], &#39;Gạch ốp&#39;: [-45, 50] };
+  /* các đoạn song song góc ang, bước sp, cắt vào đa giác lồi poly */
+  function hatchLines(poly, ang, sp) {
+    const a = ang * Math.PI / 180, d = [Math.cos(a), Math.sin(a)], n = [-d[1], d[0]], pr = poly.map((p) =&gt; p[0] * n[0] + p[1] * n[1]), lo = Math.min(...pr), hi = Math.max(...pr), out = [];
+    for (let c = Math.ceil(lo / sp) * sp; c &lt; hi; c += sp) { const hit = []; for (let i = 0; i &lt; poly.length; i++) { const p = poly[i], q = poly[(i + 1) % poly.length], e0 = pr[i], e1 = pr[(i + 1) % poly.length]; if ((e0 - c) * (e1 - c) &lt; 0) { const t = (c - e0) / (e1 - e0); hit.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); } } if (hit.length &gt;= 2) out.push([hit[0], hit[1]]); }
+    return out;
+  }
   const WALL_FN = { ext: &#39;Ngoại thất&#39;, int: &#39;Nội thất&#39;, found: &#39;Móng&#39;, retain: &#39;Tường chắn&#39;, soffit: &#39;Diềm mái&#39;, core: &#39;Lõi - giếng&#39; };
   const WALL_DEF = () =&gt; ({ base: 1, baseOff: 0, top: &#39;unc&#39;, topOff: 0, h: null, loc: &#39;center&#39;, room: true, struct: false, comments: &#39;&#39;, mark: &#39;&#39;, phase: &#39;new&#39;, phaseDem: &#39;none&#39; });
   class BimDoc {
@@ -6903,9 +6915,9 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
       if (g.thickMm !== oldT &amp;&amp; g.nameCustom === false &amp;&amp; /^Tường/.test(g.name || &#39;&#39;)) g.name = &#39;Tường &#39; + g.thickMm; return true;
     }
     /* hình học các lớp trên mặt bằng: fills (đa giác từng lớp) và lines (ranh giới giữa các lớp, đã cắt ở chỗ cửa) */
-    layerGeom(w) {
+    layerGeom(w, single) {
       const g = this.group(w.grp), L = this.layersOf(g), T = g.thickMm, P = this.wallPolygon(w), lerp = (a, b, f) =&gt; [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f], fills = [], lines = [];
-      if (L.length &lt; 2 || !(T &gt; 0)) return { fills, lines }; const len = this.length(w), u = [(w.b[0] - w.a[0]) / len, (w.b[1] - w.a[1]) / len], ops = this.openingsOf(w.id).map((o) =&gt; [o.t - o.w / 2, o.t + o.w / 2]).sort((x, y) =&gt; x[0] - y[0]);
+      if ((L.length &lt; 2 &amp;&amp; !single) || !(T &gt; 0)) return { fills, lines }; const len = this.length(w), u = [(w.b[0] - w.a[0]) / len, (w.b[1] - w.a[1]) / len], ops = this.openingsOf(w.id).map((o) =&gt; [o.t - o.w / 2, o.t + o.w / 2]).sort((x, y) =&gt; x[0] - y[0]);
       let acc = 0; for (let i = 0; i &lt; L.length; i++) {
         const f0 = acc / T; acc += L[i].thick; const f1 = acc / T; if (L[i].thick &gt; 0) fills.push({ poly: [lerp(P[0], P[3], f0), lerp(P[1], P[2], f0), lerp(P[1], P[2], f1), lerp(P[0], P[3], f1)], color: WMATS[L[i].mat] || &#39;#b9a98f&#39;, mat: L[i].mat, i });
         if (i &lt; L.length - 1 &amp;&amp; f1 &gt; 1e-6 &amp;&amp; f1 &lt; 1 - 1e-6) { const A = lerp(P[0], P[3], f1), B = lerp(P[1], P[2], f1), pr = (q) =&gt; (q[0] - w.a[0]) * u[0] + (q[1] - w.a[1]) * u[1], t0 = pr(A), t1 = pr(B), at = (t) =&gt; lerp(A, B, (t - t0) / ((t1 - t0) || 1)); let cur = t0; for (const [o0, o1] of ops) { if (o0 &gt; cur + 0.5) lines.push([at(cur), at(Math.min(o0, t1))]); cur = Math.max(cur, o1); } if (t1 &gt; cur + 0.5) lines.push([at(cur), B]); }
@@ -7757,7 +7769,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
   BimDoc.flatFilterSegs = flatFilterSegs;
   BimDoc.outsideSegs3 = outsideSegs3;
   const SCHED_NAME = { rooms: &#39;Bảng thống kê phòng&#39;, areas: &#39;Bảng thống kê diện tích&#39;, doors: &#39;Bảng thống kê cửa đi&#39;, windows: &#39;Bảng thống kê cửa sổ&#39;, walls: &#39;Bảng thống kê tường&#39;, floors: &#39;Bảng thống kê sàn/trần/mái&#39;, columns: &#39;Bảng thống kê cột&#39;, stairs: &#39;Bảng thống kê cầu thang&#39; };
-  const api = { WMATS, LAYER_FN, WALL_FN, flatFilterSegs, outsideSegs3, polysOverlap, parseDxf, COMP_LIB, SCHED_NAME, TYPE_KEYS, TYPE_LABEL, MAT, SHEET_SIZES, OPEN_DEF, shoelace, BimDoc, LOC, arcPoints, VERSION, PALETTE, nearestOnSeg, rayHitSeg, dist };
+  const api = { HATCH, hatchLines, WMATS, LAYER_FN, WALL_FN, flatFilterSegs, outsideSegs3, polysOverlap, parseDxf, COMP_LIB, SCHED_NAME, TYPE_KEYS, TYPE_LABEL, MAT, SHEET_SIZES, OPEN_DEF, shoelace, BimDoc, LOC, arcPoints, VERSION, PALETTE, nearestOnSeg, rayHitSeg, dist };
   if (typeof module !== &#39;undefined&#39; &amp;&amp; module.exports) module.exports = api; else (root.KMBim = root.KMBim || {}).model = api;
 })(typeof self !== &#39;undefined&#39; ? self : globalThis);
 &lt;/script&gt;
@@ -8407,9 +8419,10 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
         const pv = doc.joinsOf(&#39;w&#39; + w.id).filter((o) =&gt; o.key[0] === &#39;w&#39; &amp;&amp; cm.get(+o.key.slice(1)) === c).map((o) =&gt; ({ poly: doc.wallPolygon(doc.wall(+o.key.slice(1))), z0: -1e9, z1: 1e9 }));
         const kept = pv.length ? MD.outsideSegs3(sg.map(([u, v]) =&gt; [[u[0], u[1], 0], [v[0], v[1], 0]]), pv).map(([u, v]) =&gt; [u, v]) : sg; // tường giao/chồng nhau: bỏ nét nằm trong tường kia
         const d = kept.map(([u, v]) =&gt; &#39;M&#39; + f(sp2(u)) + &#39;L&#39; + f(sp2(v))).join(&#39;&#39;);
-        let lay = &#39;&#39;; if (c === &#39;cut&#39; &amp;&amp; (doc.viewProp(vkey()).detail || &#39;medium&#39;) !== &#39;coarse&#39;) { // các lớp của tường (lớp hoàn thiện, lõi...) theo đúng độ dày
-          const lg = doc.layerGeom(w); if (lg.lines.length || lg.fills.length) {
+        let lay = &#39;&#39;; const dl = doc.viewProp(vkey()).detail || &#39;medium&#39;; if (c === &#39;cut&#39; &amp;&amp; dl !== &#39;coarse&#39;) { // các lớp của tường (lớp hoàn thiện, lõi...) theo đúng độ dày; Mịn: thêm mẫu gạch vật liệu
+          const lg = doc.layerGeom(w, dl === &#39;fine&#39;); if (lg.lines.length || lg.fills.length) {
             if (styleOf() === &#39;shaded&#39;) for (const q of lg.fills) lay += &#39;&lt;path style=&quot;fill:&#39; + q.color + &#39;;fill-opacity:.9;stroke:none&quot; d=&quot;M&#39; + q.poly.map(sp2).map(f).join(&#39;L&#39;) + &#39;Z&quot;/&gt;&#39;;
+            if (dl === &#39;fine&#39;) { const mpp = mmPerPx([w.a[0], w.a[1]]); let hd = &#39;&#39;; for (const q of lg.fills) { const hp = MD.HATCH[q.mat]; if (!hp || hp[1] / mpp &lt; 4) continue; for (const [u, v] of MD.hatchLines(q.poly, hp[0], hp[1])) hd += &#39;M&#39; + f(sp2(u)) + &#39;L&#39; + f(sp2(v)); } if (hd) lay += &#39;&lt;path class=&quot;pl ly&quot; style=&quot;stroke-width:.6;opacity:.55&quot; d=&quot;&#39; + hd + &#39;&quot;/&gt;&#39;; }
             const ls = pv.length ? MD.outsideSegs3(lg.lines.map(([u, v]) =&gt; [[u[0], u[1], 0], [v[0], v[1], 0]]), pv).map(([u, v]) =&gt; [u, v]) : lg.lines; lay += &#39;&lt;path class=&quot;pl ly&quot; style=&quot;stroke-width:1&quot; d=&quot;&#39; + ls.map(([u, v]) =&gt; &#39;M&#39; + f(sp2(u)) + &#39;L&#39; + f(sp2(v))).join(&#39;&#39;) + &#39;&quot;/&gt;&#39;; } }
         h += &#39;&lt;g class=&quot;&#39; + cls + &#39;&quot;&gt;&#39; + (c === &#39;cut&#39; ? &#39;&lt;path class=&quot;pf&quot;&#39; + (styleOf() === &#39;shaded&#39; ? &#39; style=&quot;fill:&#39; + doc.group(w.grp).color + &#39;;fill-opacity:.8&quot;&#39; : &#39;&#39;) + &#39; d=&quot;M&#39; + P.map(f).join(&#39;L&#39;) + &#39;Z&quot;/&gt;&#39; : &#39;&#39;) + lay + &#39;&lt;path class=&quot;pl&quot; d=&quot;&#39; + d + &#39;&quot;/&gt;&lt;/g&gt;&#39;;
       }
@@ -9884,7 +9897,17 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     openMap = {}; const tr = browserTree(S.bTab); $(&#39;#bHead&#39;).textContent = BT.find((t) =&gt; t[0] === S.bTab)[1];
     $(&#39;#bTree&#39;).innerHTML = tr.map((n) =&gt; bRender(n, 0, S.bq)).join(&#39;&#39;) || &#39;&lt;div class=&quot;bnote&quot; style=&quot;padding:10px&quot;&gt;Không có kết quả.&lt;/div&gt;&#39;;
   }
-  function renderAll() { pruneTabs(); renderTabs(); renderProps(); renderBrowser(); syncTools(); syncView(); syncRibbon(); }
+  /* thanh điều khiển view (View Control Bar) dưới khung vẽ: tỷ lệ, mức chi tiết, kiểu hiển thị */
+  let vcbLast = &#39;&#39;;
+  function renderVcb() {
+    const el = $(&#39;#vcb&#39;); if (!el) return; if (isSheet()) { el.hidden = true; return; } el.hidden = false; const vp = doc.viewProp(vkey()), is3 = S.view === &#39;3d&#39;, opt = (list, cur) =&gt; list.map(([v, l]) =&gt; &#39;&lt;option value=&quot;&#39; + v + &#39;&quot;&#39; + (String(v) === String(cur) ? &#39; selected&#39; : &#39;&#39;) + &#39;&gt;&#39; + l + &#39;&lt;/option&gt;&#39;).join(&#39;&#39;);
+    const h = &#39;&lt;label title=&quot;Tỷ lệ view (giống thẻ Properties)&quot;&gt;Tỷ lệ &lt;select data-vc=&quot;scale&quot;&#39; + (is3 ? &#39; disabled&#39; : &#39;&#39;) + &#39;&gt;&#39; + (is3 ? &#39;&lt;option&gt;—&lt;/option&gt;&#39; : opt([[20, &#39;1 : 20&#39;], [50, &#39;1 : 50&#39;], [100, &#39;1 : 100&#39;], [200, &#39;1 : 200&#39;], [500, &#39;1 : 500&#39;]], vp.scale)) + &#39;&lt;/select&gt;&lt;/label&gt;&#39;
+      + &#39;&lt;label title=&quot;Thô: tường một khối · Trung bình: thấy các lớp của tường · Mịn: thấy lớp và mẫu gạch vật liệu&quot;&gt;Mức chi tiết &lt;select data-vc=&quot;detail&quot;&gt;&#39; + opt([[&#39;coarse&#39;, &#39;Thô&#39;], [&#39;medium&#39;, &#39;Trung bình&#39;], [&#39;fine&#39;, &#39;Mịn&#39;]], vp.detail || &#39;medium&#39;) + &#39;&lt;/select&gt;&lt;/label&gt;&#39;
+      + &#39;&lt;label title=&quot;Kiểu hiển thị mô hình&quot;&gt;Kiểu hiển thị &lt;select data-vc=&quot;style&quot;&gt;&#39; + opt([[&#39;hidden&#39;, &#39;Nét khuất ẩn&#39;], [&#39;wire&#39;, &#39;Khung dây&#39;], [&#39;shaded&#39;, &#39;Tô màu&#39;], [&#39;consistent&#39;, &#39;Màu đồng nhất&#39;]], styleOf()) + &#39;&lt;/select&gt;&lt;/label&gt;&#39;;
+    if (h !== vcbLast) { vcbLast = h; el.innerHTML = h; }
+  }
+  document.addEventListener(&#39;change&#39;, (e) =&gt; { const t = e.target; if (t &amp;&amp; t.dataset &amp;&amp; t.dataset.vc &amp;&amp; t.closest(&#39;#vcb&#39;)) applyViewProp({ dataset: { vp: t.dataset.vc }, value: t.value }); });
+  function renderAll() { pruneTabs(); renderTabs(); renderProps(); renderBrowser(); syncTools(); syncView(); syncRibbon(); renderVcb(); }
   $(&#39;#browser&#39;).addEventListener(&#39;click&#39;, (e) =&gt; {
     const bt = e.target.closest(&#39;[data-bt]&#39;); if (bt) { S.bTab = bt.dataset.bt; return renderBrowser(); }
     const tg = e.target.closest(&#39;[data-tg]&#39;); if (tg) { const k = tg.dataset.tg; S.bOpen[k] = !(k in S.bOpen ? S.bOpen[k] : openDef(k)); return renderBrowser(); }

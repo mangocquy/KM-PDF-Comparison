@@ -428,9 +428,10 @@
         const pv = doc.joinsOf('w' + w.id).filter((o) => o.key[0] === 'w' && cm.get(+o.key.slice(1)) === c).map((o) => ({ poly: doc.wallPolygon(doc.wall(+o.key.slice(1))), z0: -1e9, z1: 1e9 }));
         const kept = pv.length ? MD.outsideSegs3(sg.map(([u, v]) => [[u[0], u[1], 0], [v[0], v[1], 0]]), pv).map(([u, v]) => [u, v]) : sg; // tường giao/chồng nhau: bỏ nét nằm trong tường kia
         const d = kept.map(([u, v]) => 'M' + f(sp2(u)) + 'L' + f(sp2(v))).join('');
-        let lay = ''; if (c === 'cut' && (doc.viewProp(vkey()).detail || 'medium') !== 'coarse') { // các lớp của tường (lớp hoàn thiện, lõi...) theo đúng độ dày
-          const lg = doc.layerGeom(w); if (lg.lines.length || lg.fills.length) {
+        let lay = ''; const dl = doc.viewProp(vkey()).detail || 'medium'; if (c === 'cut' && dl !== 'coarse') { // các lớp của tường (lớp hoàn thiện, lõi...) theo đúng độ dày; Mịn: thêm mẫu gạch vật liệu
+          const lg = doc.layerGeom(w, dl === 'fine'); if (lg.lines.length || lg.fills.length) {
             if (styleOf() === 'shaded') for (const q of lg.fills) lay += '<path style="fill:' + q.color + ';fill-opacity:.9;stroke:none" d="M' + q.poly.map(sp2).map(f).join('L') + 'Z"/>';
+            if (dl === 'fine') { const mpp = mmPerPx([w.a[0], w.a[1]]); let hd = ''; for (const q of lg.fills) { const hp = MD.HATCH[q.mat]; if (!hp || hp[1] / mpp < 4) continue; for (const [u, v] of MD.hatchLines(q.poly, hp[0], hp[1])) hd += 'M' + f(sp2(u)) + 'L' + f(sp2(v)); } if (hd) lay += '<path class="pl ly" style="stroke-width:.6;opacity:.55" d="' + hd + '"/>'; }
             const ls = pv.length ? MD.outsideSegs3(lg.lines.map(([u, v]) => [[u[0], u[1], 0], [v[0], v[1], 0]]), pv).map(([u, v]) => [u, v]) : lg.lines; lay += '<path class="pl ly" style="stroke-width:1" d="' + ls.map(([u, v]) => 'M' + f(sp2(u)) + 'L' + f(sp2(v))).join('') + '"/>'; } }
         h += '<g class="' + cls + '">' + (c === 'cut' ? '<path class="pf"' + (styleOf() === 'shaded' ? ' style="fill:' + doc.group(w.grp).color + ';fill-opacity:.8"' : '') + ' d="M' + P.map(f).join('L') + 'Z"/>' : '') + lay + '<path class="pl" d="' + d + '"/></g>';
       }
@@ -1905,7 +1906,17 @@
     openMap = {}; const tr = browserTree(S.bTab); $('#bHead').textContent = BT.find((t) => t[0] === S.bTab)[1];
     $('#bTree').innerHTML = tr.map((n) => bRender(n, 0, S.bq)).join('') || '<div class="bnote" style="padding:10px">Không có kết quả.</div>';
   }
-  function renderAll() { pruneTabs(); renderTabs(); renderProps(); renderBrowser(); syncTools(); syncView(); syncRibbon(); }
+  /* thanh điều khiển view (View Control Bar) dưới khung vẽ: tỷ lệ, mức chi tiết, kiểu hiển thị */
+  let vcbLast = '';
+  function renderVcb() {
+    const el = $('#vcb'); if (!el) return; if (isSheet()) { el.hidden = true; return; } el.hidden = false; const vp = doc.viewProp(vkey()), is3 = S.view === '3d', opt = (list, cur) => list.map(([v, l]) => '<option value="' + v + '"' + (String(v) === String(cur) ? ' selected' : '') + '>' + l + '</option>').join('');
+    const h = '<label title="Tỷ lệ view (giống thẻ Properties)">Tỷ lệ <select data-vc="scale"' + (is3 ? ' disabled' : '') + '>' + (is3 ? '<option>—</option>' : opt([[20, '1 : 20'], [50, '1 : 50'], [100, '1 : 100'], [200, '1 : 200'], [500, '1 : 500']], vp.scale)) + '</select></label>'
+      + '<label title="Thô: tường một khối · Trung bình: thấy các lớp của tường · Mịn: thấy lớp và mẫu gạch vật liệu">Mức chi tiết <select data-vc="detail">' + opt([['coarse', 'Thô'], ['medium', 'Trung bình'], ['fine', 'Mịn']], vp.detail || 'medium') + '</select></label>'
+      + '<label title="Kiểu hiển thị mô hình">Kiểu hiển thị <select data-vc="style">' + opt([['hidden', 'Nét khuất ẩn'], ['wire', 'Khung dây'], ['shaded', 'Tô màu'], ['consistent', 'Màu đồng nhất']], styleOf()) + '</select></label>';
+    if (h !== vcbLast) { vcbLast = h; el.innerHTML = h; }
+  }
+  document.addEventListener('change', (e) => { const t = e.target; if (t && t.dataset && t.dataset.vc && t.closest('#vcb')) applyViewProp({ dataset: { vp: t.dataset.vc }, value: t.value }); });
+  function renderAll() { pruneTabs(); renderTabs(); renderProps(); renderBrowser(); syncTools(); syncView(); syncRibbon(); renderVcb(); }
   $('#browser').addEventListener('click', (e) => {
     const bt = e.target.closest('[data-bt]'); if (bt) { S.bTab = bt.dataset.bt; return renderBrowser(); }
     const tg = e.target.closest('[data-tg]'); if (tg) { const k = tg.dataset.tg; S.bOpen[k] = !(k in S.bOpen ? S.bOpen[k] : openDef(k)); return renderBrowser(); }
