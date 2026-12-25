@@ -397,3 +397,8 @@ test('mẫu tường dựng sẵn: gạch đơn 110 trát 2 mặt 10 = 130, khô
   const n = d.groups.length, r = M.BimDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON()))); assert.equal(r.groups.length, n);
   const old = d.toJSON(); delete old.presetsV; old.groups = old.groups.filter((x) => !/gạch đơn/.test(x.name)); assert.ok(M.BimDoc.fromJSON(old).groups.some((x) => /gạch đơn 110/.test(x.name)));
 });
+
+test('mẫu tường gạch đôi 220 trát 2 mặt 10 = 240, dự án cũ (presetsV=1) được thêm mẫu mới', () => {
+  const d = new M.BimDoc(), g = d.groups.find((x) => /gạch đôi 220/i.test(x.name)); assert.ok(g); assert.equal(g.thickMm, 240); assert.deepEqual(g.layers.map((l) => l.thick), [10, 220, 10]);
+  const old = d.toJSON(); old.presetsV = 1; old.groups = old.groups.filter((x) => !/gạch đôi/.test(x.name)); const r = M.BimDoc.fromJSON(old); assert.ok(r.groups.some((x) => /gạch đôi 220/.test(x.name))); assert.equal(r.groups.filter((x) => /gạch đơn 110/.test(x.name)).length, 1);
+});
