@@ -9,7 +9,7 @@
     select: '<path d="M6 3l12 9-5 1 3 6-3 1.5-3-6-4 3z"/>', wall: '<path d="M3 17l9-5 9 5-9 5z"/><path d="M3 17V9l9-5 9 5v8"/><path d="M12 12v10"/>', door: '<path d="M6 21V4h9v17"/><path d="M4 21h16"/><circle cx="12.5" cy="13" r=".8"/><path d="M15 4l4 2v15"/>',
     window: '<rect x="5" y="4" width="14" height="16" rx="1"/><path d="M12 4v16M5 12h14"/>', column: '<rect x="8" y="3" width="8" height="18" rx="1"/><path d="M6 21h12M6 3h12"/>', beam: '<rect x="3" y="9" width="18" height="6" rx="1"/><path d="M7 9v6M17 9v6"/>',
     floor: '<path d="M3 15l9-5 9 5-9 5z"/><path d="M3 18l9 5 9-5"/>', roof: '<path d="M3 14l9-9 9 9"/><path d="M6 12v8h12v-8"/>', stair: '<path d="M4 20h4v-4h4v-4h4V8h4"/><path d="M4 20h16"/>',
-    trash: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10 11v6M14 11v6"/>', move: '<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>', copy: '<rect x="8" y="8" width="12" height="12" rx="1"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>', rotate: '<path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M20 4v4h-4"/>',
+    paste: '<rect x="6" y="5" width="12" height="16" rx="1"/><path d="M9 5V3h6v2M9 11h6M9 15h6"/>', trash: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10 11v6M14 11v6"/>', move: '<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>', copy: '<rect x="8" y="8" width="12" height="12" rx="1"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>', rotate: '<path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M20 4v4h-4"/>',
     cube: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>', plan: '<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 12h8V4M12 16v4M16 12h4"/>', elev: '<path d="M4 20V10l8-6 8 6v10z"/><path d="M9 20v-6h6v6"/>',
     fit: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><rect x="9" y="9" width="6" height="6"/>', grid: '<path d="M4 4h16v16H4zM4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16"/>', edges: '<path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4" stroke-dasharray="2 2"/>', wire: '<path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/>',
     snapgrid: '<path d="M4 4h16v16H4zM12 4v16M4 12h16"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/>', snapwall: '<path d="M3 20h18M3 20V9h8v11"/><rect x="14" y="14" width="6" height="6"/><circle cx="14" cy="14" r="2" fill="currentColor"/>', ortho: '<path d="M5 5v14h14"/><path d="M5 19l5-5"/><path d="M5 5l3 3M19 19l-3-3" stroke-dasharray="2 2"/>',
@@ -30,7 +30,7 @@
 
   /* ---------- trạng thái ---------- */
   let doc = new MD.BimDoc();
-  const S = { dkind: 'aligned', dr: null, dsel: null, dhover: null, curRaw: null, persp3d: false, hoverW: null, hoverG: null, gshape: 'line', gp: null, gsel: null, shape: 'line', sides: 6, sp: null, chain: true, tool: 'select', sel: [], draft: null, view: '3d', snapGrid: true, snapWall: true, ortho: true, showGrid: true, showEdges: true, wire: false, gridMm: 500, cur: null, undo: [], redo: [], num: '', curP: null, snap: null };
+  const S = { clip: null, dkind: 'aligned', dr: null, dsel: null, dhover: null, curRaw: null, persp3d: false, hoverW: null, hoverG: null, gshape: 'line', gp: null, gsel: null, shape: 'line', sides: 6, sp: null, chain: true, tool: 'select', sel: [], draft: null, view: '3d', snapGrid: true, snapWall: true, ortho: true, showGrid: true, showEdges: true, wire: false, gridMm: 500, cur: null, undo: [], redo: [], num: '', curP: null, snap: null };
   S.cur = doc.groups[0].id;
   const snapshot = () => JSON.stringify(doc.toJSON());
   function pushUndo() { S.undo.push(snapshot()); if (S.undo.length > 80) S.undo.shift(); S.redo = []; }
@@ -188,9 +188,11 @@
     }
     gridGroup.visible = S.showGrid; rebuildGrids(); applyHover(); redraw();
   }
-  function ghostSegs(list) {
-    disposeGroup(ghostGroup); const g = doc.group(S.cur), h = g.thickMm / 2;
-    for (const [a, b] of list || []) {
+  function ghostSegs(list, lines) {
+    disposeGroup(ghostGroup);
+    for (const q of lines || []) { const ln = new T.Line(new T.BufferGeometry().setFromPoints(q.map((c) => new T.Vector3(c[0] * MM, 0.006, -c[1] * MM))), new T.LineDashedMaterial({ color: 0xe0566e, dashSize: 0.5, gapSize: 0.12 })); ln.computeLineDistances(); ghostGroup.add(ln); }
+    for (const [a, b, gid] of list || []) {
+      const g = doc.group(gid || S.cur), h = g.thickMm / 2;
       const L = MD.dist(a, b); if (L < 1) continue; const u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], n = [-u[1], u[0]];
       const poly = [[a[0] + n[0] * h, a[1] + n[1] * h], [b[0] + n[0] * h, b[1] + n[1] * h], [b[0] - n[0] * h, b[1] - n[1] * h], [a[0] - n[0] * h, a[1] - n[1] * h]];
       ghostGroup.add(prism(poly, g.heightMm, g.color, { transparent: true, opacity: 0.55 }).mesh);
@@ -203,6 +205,81 @@
     const pts = S.gshape === 'arc' && S.gp.length >= 2 ? arcPts(S.gp[0], S.gp[1], S.curP).points : [S.gp[0], S.gp.length >= 2 ? S.gp[1] : S.curP];
     const ln = new T.Line(new T.BufferGeometry().setFromPoints(pts.map((q) => new T.Vector3(q[0] * MM, 0.006, -q[1] * MM))), new T.LineDashedMaterial({ color: 0xe0566e, dashSize: 0.5, gapSize: 0.12 })); ln.computeLineDistances(); ghostGroup.add(ln); redraw();
   }
+  /* ---------- Di chuyển / Sao chép / Dán ---------- */
+  let mv = null; const WPROPS = ['base', 'baseOff', 'top', 'topOff', 'h', 'loc', 'room', 'struct', 'comments', 'mark', 'phase', 'phaseDem'];
+  const near2 = (p, q) => Math.abs(p[0] - q[0]) <= 2 && Math.abs(p[1] - q[1]) <= 2;
+  function startMove(base, copy, mode) {
+    const selW = new Set(S.sel), ends = [], pts = [], g = S.gsel ? doc.grid(S.gsel) : null;
+    for (const w of doc.walls) if (selW.has(w.id)) { ends.push([w, 'a'], [w, 'b']); pts.push(w.a.slice(), w.b.slice()); }
+    if (!copy) for (const o of doc.walls) if (!selW.has(o.id)) for (const e of ['a', 'b']) if (pts.some((q) => near2(q, o[e]))) ends.push([o, e]);
+    const gends = g ? ['a', 'b'].concat(g.kind === 'arc' ? ['c'] : []).map((e) => [g, e]) : []; if (g) pts.push(g.a.slice(), g.b.slice());
+    if (!ends.length && !gends.length) return null;
+    const moving = new Set(ends.map((x) => x[0])), targets = []; for (const o of doc.walls) if (!moving.has(o)) targets.push(o.a, o.b); for (const o of doc.grids) if (o !== g && o.kind === 'line') targets.push(o.a, o.b);
+    let n = null, c0 = 0, cands = [];
+    const single = S.sel.length === 1 && !g ? doc.wall(S.sel[0]) : (g && !S.sel.length && g.kind === 'line' ? g : null);
+    if (single) { const L = MD.dist(single.a, single.b), u = [(single.b[0] - single.a[0]) / L, (single.b[1] - single.a[1]) / L]; n = [-u[1], u[0]]; c0 = single.a[0] * n[0] + single.a[1] * n[1]; cands = targets.map((q) => q[0] * n[0] + q[1] * n[1]); }
+    if (!copy) pushUndo();
+    mv = { mode, copy, base, ends, gends, orig: ends.concat(gends).map(([o, e]) => o[e].slice()), pts, targets, n, c0, cands, delta: [0, 0], moved: false, selW: S.sel.slice(), selG: S.gsel };
+    return mv;
+  }
+  function moveConstrain(d, e, raw) {
+    const m = mv, tol = 10 * mmPerPx(raw), g = S.gridMm, free = e.altKey;
+    if (m.n && !e.shiftKey) {
+      let t = d[0] * m.n[0] + d[1] * m.n[1];
+      if (!free) { let best = null, bd = tol; for (const c of m.cands) { const dd = Math.abs(c - (m.c0 + t)); if (dd <= bd) { bd = dd; best = c; } } if (best !== null) t = best - m.c0; else if (S.snapGrid) t = Math.round((m.c0 + t) / g) * g - m.c0; }
+      return [m.n[0] * t, m.n[1] * t];
+    }
+    if (e.shiftKey) { if (Math.abs(d[0]) >= Math.abs(d[1])) d = [d[0], 0]; else d = [0, d[1]]; }
+    if (!free) {
+      let best = null, bd = tol; for (const P of m.pts) for (const Q of m.targets) { const dd = Math.hypot(P[0] + d[0] - Q[0], P[1] + d[1] - Q[1]); if (dd <= bd) { bd = dd; best = [Q[0] - P[0], Q[1] - P[1]]; } }
+      if (best) return best; if (S.snapGrid) return [Math.round(d[0] / g) * g, Math.round(d[1] / g) * g];
+    }
+    return d;
+  }
+  function applyMoveLive(d) {
+    const m = mv, list = m.ends.concat(m.gends); const old = list.map(([o, e]) => o[e]);
+    list.forEach(([o, e], i) => { o[e] = [m.orig[i][0] + d[0], m.orig[i][1] + d[1]]; });
+    if (m.ends.some(([o]) => MD.dist(o.a, o.b) < 1)) { list.forEach(([o, e], i) => { o[e] = old[i]; }); return false; } // không cho tường co dưới 1 mm
+    rebuild(); renderProps(); redraw(); return true;
+  }
+  function previewCopy(d, srcWalls, srcGrids) { ghostSegs(srcWalls.map((w) => [[w.a[0] + d[0], w.a[1] + d[1]], [w.b[0] + d[0], w.b[1] + d[1]], w.grp]), srcGrids.map((g) => doc.gridPoints(g).map((q) => [q[0] + d[0], q[1] + d[1]]))); }
+  function updateMove(e) {
+    const raw = groundAt(e); if (!raw || !mv) return; const m = mv; let d = moveConstrain([raw[0] - m.base[0], raw[1] - m.base[1]], e, raw);
+    if (m.copy) { m.delta = d; previewCopy(d, m.selW.map((id) => doc.wall(id)).filter(Boolean), m.selG ? [doc.grid(m.selG)] : []); m.moved = Math.hypot(d[0], d[1]) >= 1; }
+    else if (applyMoveLive(d)) { m.delta = d; m.moved = Math.hypot(d[0], d[1]) >= 1; }
+    S.curP = [m.base[0] + m.delta[0], m.base[1] + m.delta[1]]; redraw();
+  }
+  function cancelMove() { if (!mv) return; const m = mv; mv = null; if (!m.copy) { m.ends.concat(m.gends).forEach(([o, e], i) => { o[e] = m.orig[i]; }); S.undo.pop(); } ghost(null); S.curP = null; rebuild(); renderAll(); }
+  function cloneObjects(walls, grids, d) {
+    const nw = [], ng = [];
+    for (const w of walls) { const c = doc.addWall([w.a[0] + d[0], w.a[1] + d[1]], [w.b[0] + d[0], w.b[1] + d[1]], w.grp); if (c) { for (const k of WPROPS) c[k] = w[k]; nw.push(c.id); } }
+    for (const g of grids) { const c = doc.addGrid({ kind: g.kind, a: [g.a[0] + d[0], g.a[1] + d[1]], b: [g.b[0] + d[0], g.b[1] + d[1]], c: g.c ? [g.c[0] + d[0], g.c[1] + d[1]] : null }); if (c) { c.bub = g.bub.slice(); ng.push(c.id); } }
+    return { nw, ng };
+  }
+  function finishMove(select) {
+    const m = mv; if (!m) return; mv = null; ghost(null); S.curP = null;
+    if (!m.moved) { if (!m.copy) { m.ends.concat(m.gends).forEach(([o, e], i) => { o[e] = m.orig[i]; }); S.undo.pop(); } rebuild(); renderAll(); return; }
+    if (m.copy) {
+      pushUndo(); const r = cloneObjects(m.selW.map((id) => doc.wall(id)).filter(Boolean), m.selG ? [doc.grid(m.selG)] : [], m.delta);
+      if (select !== false) { S.sel = r.nw; S.gsel = r.ng.length && !r.nw.length ? r.ng[0] : null; }
+      changed(); return;
+    }
+    S.redo = []; changed();
+  }
+  function hasSelection() { return S.sel.length > 0 || !!S.gsel; }
+  function copyToClip() {
+    if (!hasSelection()) return toast('Chọn vật thể trước khi sao chép (Ctrl+C).', 'err');
+    const walls = S.sel.map((id) => doc.wall(id)).filter(Boolean).map((w) => JSON.parse(JSON.stringify(w))), grids = S.gsel ? [JSON.parse(JSON.stringify(doc.grid(S.gsel)))] : [], pts = [];
+    for (const w of walls) pts.push(w.a, w.b); for (const g of grids) pts.push(g.a, g.b);
+    const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]); S.clip = { walls, grids, ref: [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2] };
+    toast('Đã chép ' + (walls.length + grids.length) + ' vật thể vào bộ nhớ. Ctrl+V để dán.', 'ok');
+  }
+  function startPaste() { if (!S.clip) return toast('Bộ nhớ trống. Chọn vật thể rồi Ctrl+C.', 'err'); setTool('paste'); }
+  function pasteAt(p) {
+    const c = S.clip, d = [p[0] - c.ref[0], p[1] - c.ref[1]]; pushUndo(); const r = cloneObjects(c.walls, c.grids, d);
+    S.sel = r.nw; S.gsel = r.ng.length && !r.nw.length ? r.ng[0] : null; ghost(null); changed();
+  }
+  function previewPaste(p) { const c = S.clip, d = [p[0] - c.ref[0], p[1] - c.ref[1]]; previewCopy(d, c.walls, c.grids); }
   /* ---------- dạng vẽ: chữ nhật, đa giác, hình tròn, cung (xấp xỉ bằng các đoạn tường thẳng) ---------- */
   const ang = (c, p) => Math.atan2(p[1] - c[1], p[0] - c[0]);
   function ringPts(c, r, a0, n) { const out = []; for (let i = 0; i < n; i++) { const t = a0 + 2 * Math.PI * i / n; out.push([c[0] + r * Math.cos(t), c[1] + r * Math.sin(t)]); } return out; }
@@ -218,6 +295,7 @@
   function previewShape() { const sh = S.sp && S.curP ? shapePoints(S.shape, S.sp, S.curP) : null; ghostSegs(sh ? shapeSegs(sh) : []); }
   function createShape(sh) { commit(() => { for (const [a, b] of shapeSegs(sh)) doc.addWall(a, b, S.cur); S.sel = []; }); }
   function shapeLabel() {
+    if (mv && mv.moved) return 'Δ ' + fmtM(Math.hypot(mv.delta[0], mv.delta[1]));
     if (S.tool === 'grid' && S.gp && S.curP && S.gshape === 'line' && S.gp.length === 1) return fmtM(MD.dist(S.gp[0], S.curP));
     if (!S.sp || !S.curP) return ''; const a = S.sp[0];
     if (S.shape === 'rect') return fmtM(Math.abs(S.curP[0] - a[0])) + ' × ' + fmtM(Math.abs(S.curP[1] - a[1]));
@@ -262,6 +340,7 @@
   function startDraft(p) { pushUndo(); S.draft = { first: p, last: p, added: 0 }; S.num = ''; renderAll(); }
   function endDraft() {
     if (S.sp) { S.sp = null; ghost(null); hideMarks(); renderAll(); }
+    if (mv) { cancelMove(); }
     if (S.dr) { S.dr = null; S.dhover = null; renderAll(); redraw(); }
     if (S.gp) { S.gp = null; S.gripRef = null; ghost(null); hideMarks(); renderAll(); }
     if (!S.draft) return; const d = S.draft; S.draft = null; S.num = ''; if (!d.added) S.undo.pop(); // chưa vẽ đoạn nào thì bỏ bước hoàn tác thừa
@@ -298,6 +377,14 @@
     canvas.focus({ preventScroll: true }); const nb = e.button === 1 || e.button === 2 || (e.button === 0 && e.altKey);
     if (nb) { nav = { x: e.clientX, y: e.clientY, moved: false, mode: S.view === '3d' && !(e.button === 1 || e.shiftKey) ? 'orbit' : 'pan', btn: e.button }; canvas.setPointerCapture(e.pointerId); e.preventDefault(); return; }
     if (e.button !== 0) return;
+    if (S.tool === 'move' || S.tool === 'copy') {
+      if (S.view === 'front' || S.view === 'back' || S.view === 'left' || S.view === 'right') return toast('Di chuyển / sao chép trong Mặt bằng hoặc 3D.', 'err');
+      if (!hasSelection()) { pickWall(e); if (hasSelection()) syncTools(); return; }
+      const raw = groundAt(e); if (!raw) return;
+      if (!mv) { const sn = snapPlan(e, raw); S.curP = sn.p; if (!startMove(sn.p, S.tool === 'copy' || e.ctrlKey || e.metaKey, 'tool')) return toast('Chọn tường hoặc lưới trục để di chuyển.', 'err'); syncTools(); redraw(); return; }
+      updateMove(e); const wasCopy = mv.copy; finishMove(S.tool === 'move'); if (S.tool === 'move') setTool('select'); else if (wasCopy) { renderAll(); } return;
+    }
+    if (S.tool === 'paste') { const raw = groundAt(e); if (!raw || !S.clip) return; pasteAt(snapPlan(e, raw).p); return; }
     if (S.tool === 'dim') {
       if (S.view !== 'plan') return; const refs = S.dr ? S.dr.refs : [];
       if (refs.length < 2) { updateDimHover(e); const h = S.dhover; if (!h || refs.some((r) => sameRef(r, h))) return; S.dr = { refs: refs.concat([h]) }; S.curRaw = groundAt(e); syncTools(); redraw(); return; }
@@ -323,7 +410,8 @@
       const sn = snapPlan(e, raw); if (!S.draft) startDraft(sn.p); else { addSeg(sn.p); if (!S.chain) { endDraft(); S.curP = sn.p; return; } }
       S.curP = sn.p; S.snap = sn; if (S.draft) ghost(S.draft.last, S.curP); redraw(); return;
     }
-    selBox = { x0: e.clientX, y0: e.clientY, x1: e.clientX, y1: e.clientY, moved: false, ev: e }; try { canvas.setPointerCapture(e.pointerId); } catch (x) { /* bỏ qua */ }
+    placeCamera(); setNdc(e); raycaster.setFromCamera(ndc, cam); const hh = raycaster.intersectObjects(wallsGroup.children.filter((c) => c.isMesh), false)[0], hitW = hh ? hh.object.userData.id : null, hitG = hh ? null : hitGrid(e);
+    selBox = { x0: e.clientX, y0: e.clientY, x1: e.clientX, y1: e.clientY, moved: false, ev: e, hitW, hitG }; try { canvas.setPointerCapture(e.pointerId); } catch (x) { /* bỏ qua */ }
   });
   /* ---------- quét chọn: trái→phải = chỉ chọn vật nằm trọn trong ô; phải→trái = chọn mọi vật chạm ô ---------- */
   let selBox = null; const sbEl = $('#selBox');
@@ -394,6 +482,14 @@
     setSel(add ? Array.from(new Set(S.sel.concat(ids))) : ids); return true;
   }
   canvas.addEventListener('pointermove', (e) => {
+    if (mv && !nav) { updateMove(e); return; }
+    if (S.tool === 'paste' && S.clip && !nav) { const raw = groundAt(e); if (raw) { S.curP = snapPlan(e, raw).p; previewPaste(S.curP); } }
+    if (selBox && !selBox.moved && Math.hypot(e.clientX - selBox.x0, e.clientY - selBox.y0) >= 5) selBox.moved = true;
+    if (selBox && selBox.moved && (selBox.hitW !== null || selBox.hitG !== null) && !mv && !selBox.noDrag) { // kéo từ trên vật thể → di chuyển (giữ Ctrl: sao chép)
+      const b = selBox, ev = b.ev; selBox = null; sbEl.hidden = true;
+      if (b.hitW !== null && !S.sel.includes(b.hitW)) setSel([b.hitW]); else if (b.hitG !== null && S.gsel !== b.hitG) selectGrid(b.hitG);
+      const rawB = groundAt(ev); if (rawB && startMove(rawB, ev.ctrlKey || ev.metaKey, 'drag')) { updateMove(e); return; }
+    }
     if (selBox) {
       selBox.x1 = e.clientX; selBox.y1 = e.clientY; if (!selBox.moved && Math.hypot(selBox.x1 - selBox.x0, selBox.y1 - selBox.y0) < 5) return; selBox.moved = true;
       const cr = canvas.getBoundingClientRect(), wnd = selBox.x1 >= selBox.x0; sbEl.hidden = false; sbEl.className = wnd ? 'win' : 'cross';
@@ -413,7 +509,7 @@
     if (S.tool === 'grid' && raw) { S.gripRef = S.gshape === 'line' && S.gp && S.gp.length === 1 ? S.gp[0] : null; const sn = snapPlan(e, raw); S.curP = sn.p; S.snap = sn; if (S.gp) previewGrid(); redraw(); }
     if (S.tool === 'wall' && raw) { const sn = snapPlan(e, raw); S.curP = sn.p; S.snap = sn; $('#stSnap').innerHTML = sn.kind === 'end' ? '<b>Đầu mút</b>' : sn.kind === 'line' ? '<b>Thân tường</b>' : sn.kind === 'grid' ? 'Lưới' : ''; if (S.draft) ghost(S.draft.last, S.curP); else if (S.sp) previewShape(); redraw(); }
   });
-  canvas.addEventListener('pointerup', (e) => { if (selBox) { boxEnd(e); return; } if (!nav) return; const n = nav; nav = null; try { canvas.releasePointerCapture(e.pointerId); } catch (x) { /* bỏ qua */ } if (n.btn === 2 && !n.moved && (S.draft || S.sp || S.gp || S.dr)) endDraft(); });
+  canvas.addEventListener('pointerup', (e) => { if (mv && mv.mode === 'drag') { try { canvas.releasePointerCapture(e.pointerId); } catch (x) { /* bỏ qua */ } finishMove(true); return; } if (selBox) { boxEnd(e); return; } if (!nav) return; const n = nav; nav = null; try { canvas.releasePointerCapture(e.pointerId); } catch (x) { /* bỏ qua */ } if (n.btn === 2 && !n.moved && (S.draft || S.sp || S.gp || S.dr || mv)) endDraft(); });
   canvas.addEventListener('dblclick', () => { if (S.draft) endDraft(); });
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault(); const f = Math.exp(Math.max(-300, Math.min(300, e.deltaY)) * 0.0015); placeCamera();
@@ -432,8 +528,10 @@
     const k = e.key, ctrl = e.ctrlKey || e.metaKey;
     if (ctrl && (k === 'z' || k === 'Z')) { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
     if (ctrl && (k === 'y' || k === 'Y')) { e.preventDefault(); redo(); return; }
+    if (ctrl && (k === 'c' || k === 'C')) { e.preventDefault(); copyToClip(); return; }
+    if (ctrl && (k === 'v' || k === 'V')) { e.preventDefault(); startPaste(); return; }
     if (ctrl) return;
-    if ((S.sp || S.gp || S.dr) && k === 'Escape') { e.preventDefault(); endDraft(); return; }
+    if ((S.sp || S.gp || S.dr || mv) && k === 'Escape') { e.preventDefault(); endDraft(); return; }
     if (S.draft) {
       if (/^[0-9.,]$/.test(k)) { S.num += k; redraw(); e.preventDefault(); return; }
       if (k === 'Backspace') { S.num = S.num.slice(0, -1); redraw(); e.preventDefault(); return; }
@@ -444,7 +542,7 @@
     if (k === 'Delete') { delSel(); return; }
     if (k.length !== 1 || e.altKey) return; const lk = k.toLowerCase(), now = Date.now();
     /* phím tắt kiểu Revit: hai chữ bấm liền nhau (GR = lưới trục, WA = tường, ZF = vừa khung, SL = chọn); chữ đơn: V, W, F */
-    const SEQ = { di: () => { S.dkind = 'aligned'; setTool('dim'); }, gr: () => setTool('grid'), wa: () => setTool('wall'), zf: fit, sl: () => setTool('select') };
+    const SEQ = { mv: () => CMD.moveTool(), co: () => CMD.copyTool(), di: () => { S.dkind = 'aligned'; setTool('dim'); }, gr: () => setTool('grid'), wa: () => setTool('wall'), zf: fit, sl: () => setTool('select') };
     if (seqKey && now - seqAt < 1200 && SEQ[seqKey + lk]) { const fn = SEQ[seqKey + lk]; seqKey = ''; e.preventDefault(); fn(); return; }
     seqKey = lk; seqAt = now;
     if (lk === 'v') setTool('select'); else if (lk === 'w') setTool('wall'); else if (lk === 'f') fit();
@@ -452,12 +550,12 @@
   let seqKey = '', seqAt = 0;
 
   /* ---------- lệnh ---------- */
-  function setTool(t) { if (S.tool !== t) endDraft(); S.tool = t; if (t !== 'wall' && t !== 'grid') { ghost(null); hideMarks(); S.snap = null; } if (t !== 'select') { S.gsel = null; S.dsel = null; } canvas.style.cursor = t === 'wall' || t === 'grid' || t === 'dim' ? 'crosshair' : 'default'; if (t === 'grid' || t === 'dim') { S.sel = []; rebuild(); } if (t === 'dim' && S.view !== 'plan') setView('plan'); syncTools(); renderAll(); }
+  function setTool(t) { if (S.tool !== t) endDraft(); S.tool = t; if (t !== 'wall' && t !== 'grid') { ghost(null); hideMarks(); S.snap = null; } if (S.tool !== 'paste' && t === 'paste') { S.curP = null; } if (t !== 'select' && t !== 'move' && t !== 'copy') { S.gsel = null; S.dsel = null; } canvas.style.cursor = ['wall', 'grid', 'dim', 'move', 'copy', 'paste'].includes(t) ? 'crosshair' : 'default'; if (t === 'grid' || t === 'dim') { S.sel = []; rebuild(); } if (t === 'dim' && S.view !== 'plan') setView('plan'); syncTools(); renderAll(); }
   function delSel() { if (S.dsel) { const id = S.dsel; S.dsel = null; commit(() => doc.removeDim(id)); return; } if (S.gsel) { const id = S.gsel; S.gsel = null; commit(() => doc.removeGrid(id)); return; } if (!S.sel.length) return; const ids = S.sel.slice(); S.sel = []; commit(() => doc.removeWalls(ids)); }
   function download(name, blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
   function newGroupFrom(cur) { const n = doc.groups.length, c = doc.group(cur) || doc.groups[0]; return doc.addGroup({ thickMm: c.thickMm, heightMm: c.heightMm, name: 'Tường ' + c.thickMm + ' (' + (n + 1) + ')' }); }
   const CMD = {
-    select: () => setTool('select'), wall: () => setTool('wall'), gridtool: () => setTool('grid'), delete: delSel, undo, redo, fit,
+    select: () => setTool('select'), moveTool: () => { if (!hasSelection()) toast('Chọn vật thể trước, rồi bấm Di chuyển (MV).', 'err'); setTool('move'); }, copyTool: () => { if (!hasSelection()) toast('Chọn vật thể trước, rồi bấm Sao chép (CO).', 'err'); setTool('copy'); }, paste: startPaste, clipcopy: copyToClip, wall: () => setTool('wall'), gridtool: () => setTool('grid'), delete: delSel, undo, redo, fit,
     v3d: () => setView('3d'), vplan: () => setView('plan'), vfront: () => setView('front'), vright: () => setView('right'), vback: () => setView('back'), vleft: () => setView('left'),
     grid: () => toggle('showGrid'), edges: () => toggle('showEdges'), wire: () => toggle('wire'), persp: () => toggle('persp3d'), snapGrid: () => toggle('snapGrid'), snapWall: () => toggle('snapWall'), ortho: () => toggle('ortho'),
     open: () => $('#fileIn').click(),
@@ -480,6 +578,7 @@
   const RIB = [
     { id: 'arch', label: 'Kiến trúc', panels: [
       { label: 'Chọn', btns: [{ label: 'Chỉnh sửa', ico: 'select', cmd: 'select', tool: 'select', big: true, title: 'Chỉnh sửa / chọn đối tượng (V)' }], foot: 'Chọn ▾' },
+      { label: 'Bộ nhớ', btns: [{ label: 'Dán', ico: 'paste', cmd: 'paste', title: 'Dán (Ctrl+V)' }] },
       { label: 'Xây dựng', btns: [{ label: 'Tường', ico: 'wall', cmd: 'wall', tool: 'wall', title: 'Vẽ tường (WA hoặc W)' }, so('Cửa đi', 'door'), so('Cửa sổ', 'window'), so('Cấu kiện', 'component'), so('Cột', 'column'), so('Mái', 'roof'), so('Trần', 'ceiling'), so('Sàn', 'floor'), so('Hệ vách kính', 'curtain'), so('Lưới vách', 'curtgrid'), so('Nẹp đứng', 'mullion')] },
       { label: 'Giao thông', btns: [so('Lan can', 'railing'), so('Dốc', 'ramp'), so('Cầu thang', 'stair')] },
       { label: 'Mô hình', btns: [so('Chữ 3D', 'text3d'), so('Đường mô hình', 'mline'), so('Nhóm mô hình', 'group')] },
@@ -512,8 +611,8 @@
     dplace: { label: 'Chỉnh sửa | Đặt kích thước', panels: [CTX_SEL, { label: 'Kích thước', btns: [{ label: 'Thẳng hàng', ico: 'dim', dkind: 'aligned', title: 'Bấm 2 cạnh rồi bấm vị trí đặt' }, { label: 'Tuyến tính', ico: 'dim', dkind: 'linear', title: 'Ngang / dọc giữa 2 cạnh' }] }] },
     dsel: { label: 'Chỉnh sửa | Kích thước', panels: [CTX_SEL, { label: 'Sửa', btns: [{ label: 'Xóa', ico: 'trash', cmd: 'delete', title: 'Xóa kích thước (Delete)' }] }] },
     gplace: { label: 'Chỉnh sửa | Đặt lưới trục', panels: [CTX_SEL, { label: 'Vẽ', btns: [{ label: 'Đường', ico: 'line', gshape: 'line', title: 'Bấm điểm đầu rồi điểm cuối' }, { label: 'Cung', ico: 'arc', gshape: 'arc', title: 'Bấm điểm đầu, điểm cuối, rồi một điểm trên cung' }, { label: 'Chọn đường', ico: 'pick', gshape: 'pick', title: 'Bấm vào một tường để tạo lưới trục theo đường tim của nó' }, so('Nhiều đoạn', 'mline')] }] },
-    gsel: { label: 'Chỉnh sửa | Lưới trục', panels: [CTX_SEL, { label: 'Sửa', btns: [{ label: 'Xóa', ico: 'trash', cmd: 'delete', title: 'Xóa lưới trục (Delete)' }, so('Di chuyển', 'move'), so('Sao chép', 'copy')] }] },
-    sel: { label: 'Chỉnh sửa | Tường', panels: [CTX_SEL, { label: 'Sửa', btns: [{ label: 'Xóa', ico: 'trash', cmd: 'delete', title: 'Xóa tường đã chọn (Delete)' }, so('Di chuyển', 'move'), so('Sao chép', 'copy'), so('Xoay', 'rotate'), so('Đối xứng', 'mirror'), so('Cắt / nối', 'trim')] }] }
+    gsel: { label: 'Chỉnh sửa | Lưới trục', panels: [CTX_SEL, { label: 'Sửa', btns: [{ label: 'Xóa', ico: 'trash', cmd: 'delete', title: 'Xóa lưới trục (Delete)' }, { label: 'Di chuyển', ico: 'move', cmd: 'moveTool', tool: 'move', title: 'Di chuyển (MV)' }, { label: 'Sao chép', ico: 'copy', cmd: 'copyTool', tool: 'copy', title: 'Sao chép (CO)' }, { label: 'Chép vào bộ nhớ', ico: 'copy', cmd: 'clipcopy', title: 'Ctrl+C' }, { label: 'Dán', ico: 'paste', cmd: 'paste', title: 'Ctrl+V' }] }] },
+    sel: { label: 'Chỉnh sửa | Tường', panels: [CTX_SEL, { label: 'Sửa', btns: [{ label: 'Xóa', ico: 'trash', cmd: 'delete', title: 'Xóa tường đã chọn (Delete)' }, { label: 'Di chuyển', ico: 'move', cmd: 'moveTool', tool: 'move', title: 'Di chuyển (MV): bấm điểm gốc rồi điểm đến. Hoặc kéo trực tiếp vật thể' }, { label: 'Sao chép', ico: 'copy', cmd: 'copyTool', tool: 'copy', title: 'Sao chép (CO). Hoặc giữ Ctrl khi kéo' }, { label: 'Chép vào bộ nhớ', ico: 'copy', cmd: 'clipcopy', title: 'Ctrl+C' }, { label: 'Dán', ico: 'paste', cmd: 'paste', title: 'Ctrl+V' }, so('Xoay', 'rotate'), so('Đối xứng', 'mirror'), so('Cắt / nối', 'trim')] }] }
   };
   function btnHtml(b) {
     if (b.html) return b.html;
@@ -560,7 +659,9 @@
     for (const b of $$('[data-gshape]')) b.classList.toggle('on', b.dataset.gshape === S.gshape);
     for (const b of $$('[data-shape]')) b.classList.toggle('on', b.dataset.shape === S.shape);
     $('#stHint').textContent = S.tool === 'wall' && S.shape !== 'line' ? ({ rect: S.sp ? 'Bấm góc đối diện' : 'Bấm góc thứ nhất của hình chữ nhật', polygon: S.sp ? 'Bấm một đỉnh (quyết định bán kính và hướng)' : 'Bấm tâm đa giác (' + S.sides + ' cạnh)', circle: S.sp ? 'Bấm để chọn bán kính' : 'Bấm tâm hình tròn', arc: S.sp ? (S.sp.length === 1 ? 'Bấm điểm cuối của cung' : 'Bấm một điểm nằm trên cung') : 'Bấm điểm đầu của cung' }[S.shape] + ' · Esc / chuột phải: hủy') : S.tool === 'wall' ? (S.draft ? 'Bấm điểm tiếp theo · gõ số (mm) + Enter đặt đúng chiều dài · Enter / chuột phải / Esc kết thúc · Shift: tự do góc' : 'Bấm để đặt điểm đầu của tường · Alt: tắt bắt điểm') : 'Bấm để chọn tường · Ctrl/Shift: chọn thêm · Delete: xóa · chuột phải kéo: xoay · chuột giữa kéo: dịch';
-    $('#hint').textContent = S.tool === 'dim' ? 'ĐẶT KÍCH THƯỚC' : S.tool === 'wall' ? 'ĐẶT TƯỜNG' : S.tool === 'grid' ? 'ĐẶT LƯỚI TRỤC' : '';
+    $('#hint').textContent = S.tool === 'move' ? 'DI CHUYỂN' : S.tool === 'copy' ? 'SAO CHÉP' : S.tool === 'paste' ? 'DÁN' : S.tool === 'dim' ? 'ĐẶT KÍCH THƯỚC' : S.tool === 'wall' ? 'ĐẶT TƯỜNG' : S.tool === 'grid' ? 'ĐẶT LƯỚI TRỤC' : '';
+    if (S.tool === 'move' || S.tool === 'copy') $('#stHint').textContent = (!hasSelection() ? 'Bấm chọn vật thể cần ' + (S.tool === 'move' ? 'di chuyển' : 'sao chép') : mv ? 'Bấm điểm đến · Shift: khóa trục · Alt: tắt bắt điểm' : 'Bấm điểm gốc') + ' · Esc / chuột phải: hủy';
+    if (S.tool === 'paste') $('#stHint').textContent = 'Bấm để dán (có thể dán nhiều lần) · Esc: xong';
     if (S.tool === 'dim') $('#stHint').textContent = (S.dr ? (S.dr.refs.length === 1 ? 'Bấm cạnh thứ hai' : 'Bấm vị trí đặt đường kích thước') : 'Rê chuột vào cạnh (cạnh sáng lên) rồi bấm để chọn cạnh thứ nhất') + ' · Esc / chuột phải: hủy';
     if (S.tool === 'grid') $('#stHint').textContent = (S.gshape === 'pick' ? 'Bấm vào một tường để tạo lưới trục theo đường tim' : S.gshape === 'arc' ? (S.gp ? (S.gp.length === 1 ? 'Bấm điểm cuối của cung' : 'Bấm một điểm nằm trên cung') : 'Bấm điểm đầu của cung') : S.gp ? 'Bấm điểm cuối của lưới trục' : 'Bấm điểm đầu của lưới trục') + ' · Esc / chuột phải: hủy';
     $('#docName').textContent = doc.name; $('[data-cmd=undo]').disabled = !S.undo.length; $('[data-cmd=redo]').disabled = !S.redo.length;
