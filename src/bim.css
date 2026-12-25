@@ -204,3 +204,4 @@ table.sch{border-collapse:collapse;width:100%;background:#fff}table.sch th,table
 
 #planSvg .und .ufr{fill:none;stroke:none}#planSvg .und.sel .ufr,#planSvg .und.hv .ufr{stroke:#6aa6ff;stroke-width:1.6;stroke-dasharray:6 3}
 #planSvg .und.cad path{fill:none;stroke:#8d98ad;stroke-width:.7}#planSvg .und.cad.sel path,#planSvg .und.cad.hv path{stroke:#6aa6ff}
+#planSvg .gpl path{fill:none;stroke:#ffb454;stroke-width:3;opacity:.85}#planSvg .gpl circle{fill:rgba(255,180,84,.25);stroke:#ffb454;stroke-width:1.5}

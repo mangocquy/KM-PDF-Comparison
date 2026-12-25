@@ -279,3 +279,19 @@ test('Nền hình ảnh / CAD, đọc DXF', () => {
   assert.ok(d.setUnder(u.id, { opacity: 5 })); assert.equal(d.under(u.id).opacity, 1);
   const j = M.BimDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON()))); assert.equal(j.unders.length, 2);
 });
+
+test('Nhóm mô hình', () => {
+  const d = new M.BimDoc(); const g = d.addMGroup(['w1', 'k2', 'k2', 'f3']); assert.equal(g.members.length, 3);
+  assert.equal(d.addMGroup(['w1', 'k9']), null); assert.equal(d.mgroupOf('k2').id, g.id);
+  assert.ok(d.setMGroup(g.id, { name: 'Phòng ngủ' })); const j = M.BimDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON()))); assert.equal(j.mgroups[0].name, 'Phòng ngủ');
+  assert.ok(d.removeMGroup(g.id)); assert.equal(d.mgroups.length, 0);
+});
+
+test('Lưới vách tùy chỉnh, lỗ theo mặt', () => {
+  const d = new M.BimDoc(); const c = d.addCurtain([0, 0], [3000, 0]); const n0 = d.curtainBoxes(c).boxes.length;
+  assert.ok(d.addCurtainCut(c.id, 'u', 700)); assert.ok(!d.addCurtainCut(c.id, 'u', 710)); assert.equal(d.curtainBoxes(c).boxes.length, n0 + 1);
+  assert.ok(d.toggleCurtainMull(c.id, 700)); assert.equal(d.curtainBoxes(c).boxes.length, n0); assert.ok(d.addCurtainCut(c.id, 'v', 1500)); assert.equal(d.curtainBoxes(c).boxes.length, n0 + 1);
+  assert.ok(d.resetCurtainGrid(c.id)); assert.equal(d.curtainBoxes(c).boxes.length, n0);
+  const f = d.addFloor([[0, 0], [4000, 0], [4000, 4000], [0, 4000]]), f2 = d.addFloor([[0, 0], [4000, 0], [4000, 4000], [0, 4000]]);
+  if (f && f2) { d.addShaft([[1000, 1000], [2000, 1000], [2000, 2000], [1000, 2000]], { floor: f.id }); assert.equal(d.holesFor(f).length, 1); assert.equal(d.holesFor(f2).length, 0); }
+});
