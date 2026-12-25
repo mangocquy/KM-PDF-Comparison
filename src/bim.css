@@ -179,3 +179,5 @@ table.pt{width:100%;border-collapse:collapse}
 #planSvg g.sec.sel .sl{stroke:#6ab0ff;stroke-width:2.4}#planSvg g.sec.sel .sa,#planSvg g.sec.sel text{fill:#6ab0ff}
 #planSvg g.sec.hv .sl{stroke:#ffd27a}
 #planSvg g.sec.ghostok .sl{stroke:#5fd18a}
+
+#planSvg g.dem .pl{stroke-dasharray:7 4}#planSvg g.dem .pf{fill-opacity:.35}

@@ -365,7 +365,26 @@
       Object.assign(elem, pr); return true;
     }
   });
-  Object.assign(BimDoc.prototype, { phaseOk(e, pf) { if (!pf || pf === 'all') return true; return (e.phase || 'new') === pf; } });
+  Object.assign(BimDoc.prototype, {
+    /* sàn gắn với tường (bound): biên sàn tự theo tường khi tường dời */
+    syncFloors() { for (const f of this.floors) if (f.bound && f.bound.length) { const lp = this.loopFromWalls(f.bound); if (lp) f.pts = lp; } },
+    demolished(e) { return !!e.phaseDem && e.phaseDem !== 'none'; },
+    /* xoay quanh tâm / đối xứng qua trục dọc đi qua tâm — cho sàn, cột, cửa, mặt cắt */
+    rotateElem(kind, e, deg) {
+      if (kind === 'c') { e.rot = ((e.rot || 0) + deg) % 360; return true; }
+      if (kind === 'f') { const c = this._centroid(e.pts), a = deg * Math.PI / 180, co = Math.cos(a), si = Math.sin(a); e.pts = e.pts.map((p) => [c[0] + (p[0] - c[0]) * co - (p[1] - c[1]) * si, c[1] + (p[0] - c[0]) * si + (p[1] - c[1]) * co]); delete e.bound; return true; }
+      if (kind === 's') { const c = [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2], a = deg * Math.PI / 180, co = Math.cos(a), si = Math.sin(a), R = (p) => [c[0] + (p[0] - c[0]) * co - (p[1] - c[1]) * si, c[1] + (p[0] - c[0]) * si + (p[1] - c[1]) * co]; e.a = R(e.a); e.b = R(e.b); return true; }
+      return false;
+    },
+    mirrorElem(kind, e) {
+      if (kind === 'c') { e.rot = -(e.rot || 0); return true; }
+      if (kind === 'f') { const c = this._centroid(e.pts); e.pts = e.pts.map((p) => [2 * c[0] - p[0], p[1]]).reverse(); delete e.bound; return true; }
+      if (kind === 'o') { e.hand = -(e.hand || 1); return true; }
+      if (kind === 's') { e.flip = !e.flip; return true; }
+      return false;
+    },
+    _centroid(pts) { const n = pts.length; return [pts.reduce((s, p) => s + p[0], 0) / n, pts.reduce((s, p) => s + p[1], 0) / n]; },
+    phaseOk(e, pf) { if (!pf || pf === 'all') return true; return (e.phase || 'new') === pf; } });
   const SHEET_SIZES = { A0: [1189, 841], A1: [841, 594], A2: [594, 420], A3: [420, 297], A4: [297, 210] };
   Object.assign(BimDoc.prototype, {
     sheet(id) { return this.sheets.find((s) => s.id === id); },

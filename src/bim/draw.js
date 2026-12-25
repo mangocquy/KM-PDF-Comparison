@@ -44,12 +44,12 @@
     const items = [], z = doc.vrZ(lvId), cutPolys = [];
     const add = (it) => items.push(it);
     if (vis('floors')) for (const f of doc.floors.filter(ph)) { const c = doc.classZ(doc.floorZ(f), lvId, z); if (c && c !== 'beyond') add({ k: 'poly', pts: f.pts, fill: 'none', lw: 'thin' }); }
-    const consider = (poly, t, cls) => { const c = doc.classZ(t, lvId, z); if (c === 'cut') cutPolys.push(poly); else if (c === 'proj') add({ k: 'poly', pts: poly, fill: 'none', lw: 'proj' }); };
-    if (vis('walls')) for (const w of doc.walls.filter(ph)) for (const s of doc.wallPieces(w)) consider(s.poly, s, 'wall');
-    if (vis('columns')) for (const c of doc.columns.filter(ph)) consider(doc.columnPolygon(c), doc.columnZ(c), 'col');
+    const consider = (poly, t, cls, dem) => { const c = doc.classZ(t, lvId, z); if (c === 'cut') cutPolys.push(dem ? { pts: poly, dem: true } : poly); else if (c === 'proj') add({ k: 'poly', pts: poly, fill: 'none', lw: 'proj', dash: dem ? '1.5 1' : undefined }); };
+    if (vis('walls')) for (const w of doc.walls.filter(ph)) for (const s of doc.wallPieces(w)) consider(s.poly, s, 'wall', doc.demolished(w));
+    if (vis('columns')) for (const c of doc.columns.filter(ph)) consider(doc.columnPolygon(c), doc.columnZ(c), 'col', doc.demolished(c));
     // viền ngoài của phần cắt: vẽ nét dày gấp đôi rồi phủ nền lên → chỉ còn viền ở biên hợp
-    for (const p of cutPolys) add({ k: 'poly', pts: p, fill: 'none', lw: 'cut', mul: 2 });
-    for (const p of cutPolys) add({ k: 'poly', pts: p, fill: 'hatch', lw: null });
+    for (const q of cutPolys) { const p = q.pts || q; add({ k: 'poly', pts: p, fill: 'none', lw: 'cut', mul: 2, dash: q.dem ? '1.5 1' : undefined }); }
+    for (const q of cutPolys) add({ k: 'poly', pts: q.pts || q, fill: q.dem ? 'white' : 'hatch', lw: null });
     for (const o of doc.openings.filter(ph)) {
       if (!vis(o.kind === 'door' ? 'doors' : 'windows')) continue; const w = doc.wall(o.wall), g = doc.openingGeom(o); if (!w || !g) continue;
       const wz = doc.wallZ(w), oz = { z0: wz.z0 + o.sill, z1: wz.z0 + o.sill + o.h }; if (doc.classZ(wz, lvId, z) !== 'cut') continue;

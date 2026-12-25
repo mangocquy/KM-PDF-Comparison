@@ -168,3 +168,14 @@ test('Type kiểu Revit: đổi Type cập nhật mọi instance, cửa phải v
   const r = M.BimDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON()))); assert.equal(r.typesOf('door').length, 3); assert.equal(r.opening(a.id).type, 3);
   assert.equal(d.phaseOk({ phase: 'exist' }, 'new'), false); assert.equal(d.phaseOk({}, 'new'), true);
 });
+
+test('Sàn gắn tường tự theo tường; xoay/đối xứng; giai đoạn phá dỡ', () => {
+  const d = new M.BimDoc(); const P = [[0, 0], [4000, 0], [4000, 3000], [0, 3000]]; const ws = P.map((p, i) => d.addWall(p, P[(i + 1) % 4], 1));
+  const lp = d.loopFromWalls(ws.map((w) => w.id)); const f = d.addFloor(lp, { bound: ws.map((w) => w.id) });
+  ws[1].a = [5000, 0]; ws[1].b = [5000, 3000]; ws[0].b = [5000, 0]; ws[2].a = [5000, 3000]; d.syncFloors();
+  assert.ok(f.pts.some((p) => Math.abs(p[0] - 5000) < 1e-6));
+  const c = d.addColumn([100, 100]); d.rotateElem('c', c, 90); assert.equal(c.rot, 90); d.mirrorElem('c', c); assert.equal(c.rot, -90);
+  const o = d.addOpening('door', ws[0].id, 1500); d.mirrorElem('o', o); assert.equal(o.hand, -1);
+  d.rotateElem('f', f, 90); assert.equal(f.bound, undefined);
+  assert.equal(d.demolished({ phaseDem: 'new' }), true); assert.equal(d.demolished({}), false);
+});
