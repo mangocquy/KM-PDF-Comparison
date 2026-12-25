@@ -342,8 +342,14 @@
     }
     if (k === 'Escape') { if (S.sel.length) setSel([]); else setTool('select'); return; }
     if (k === 'Delete') { delSel(); return; }
-    const lk = k.toLowerCase(); if (lk === 'v') setTool('select'); else if (lk === 'w') setTool('wall'); else if (lk === 'f') fit();
+    if (k.length !== 1 || e.altKey) return; const lk = k.toLowerCase(), now = Date.now();
+    /* phím tắt kiểu Revit: hai chữ bấm liền nhau (GR = lưới trục, WA = tường, ZF = vừa khung, SL = chọn); chữ đơn: V, W, F */
+    const SEQ = { gr: () => setTool('grid'), wa: () => setTool('wall'), zf: fit, sl: () => setTool('select') };
+    if (seqKey && now - seqAt < 1200 && SEQ[seqKey + lk]) { const fn = SEQ[seqKey + lk]; seqKey = ''; e.preventDefault(); fn(); return; }
+    seqKey = lk; seqAt = now;
+    if (lk === 'v') setTool('select'); else if (lk === 'w') setTool('wall'); else if (lk === 'f') fit();
   });
+  let seqKey = '', seqAt = 0;
 
   /* ---------- lệnh ---------- */
   function setTool(t) { if (S.tool !== t) endDraft(); S.tool = t; if (t !== 'wall' && t !== 'grid') { ghost(null); hideMarks(); S.snap = null; } if (t !== 'select') S.gsel = null; canvas.style.cursor = t === 'wall' || t === 'grid' ? 'crosshair' : 'default'; if (t === 'grid') { S.sel = []; rebuild(); } syncTools(); renderAll(); }
@@ -374,12 +380,12 @@
   const RIB = [
     { id: 'arch', label: 'Kiến trúc', panels: [
       { label: 'Chọn', btns: [{ label: 'Chỉnh sửa', ico: 'select', cmd: 'select', tool: 'select', big: true, title: 'Chỉnh sửa / chọn đối tượng (V)' }], foot: 'Chọn ▾' },
-      { label: 'Xây dựng', btns: [{ label: 'Tường', ico: 'wall', cmd: 'wall', tool: 'wall', title: 'Vẽ tường (W)' }, so('Cửa đi', 'door'), so('Cửa sổ', 'window'), so('Cấu kiện', 'component'), so('Cột', 'column'), so('Mái', 'roof'), so('Trần', 'ceiling'), so('Sàn', 'floor'), so('Hệ vách kính', 'curtain'), so('Lưới vách', 'curtgrid'), so('Nẹp đứng', 'mullion')] },
+      { label: 'Xây dựng', btns: [{ label: 'Tường', ico: 'wall', cmd: 'wall', tool: 'wall', title: 'Vẽ tường (WA hoặc W)' }, so('Cửa đi', 'door'), so('Cửa sổ', 'window'), so('Cấu kiện', 'component'), so('Cột', 'column'), so('Mái', 'roof'), so('Trần', 'ceiling'), so('Sàn', 'floor'), so('Hệ vách kính', 'curtain'), so('Lưới vách', 'curtgrid'), so('Nẹp đứng', 'mullion')] },
       { label: 'Giao thông', btns: [so('Lan can', 'railing'), so('Dốc', 'ramp'), so('Cầu thang', 'stair')] },
       { label: 'Mô hình', btns: [so('Chữ 3D', 'text3d'), so('Đường mô hình', 'mline'), so('Nhóm mô hình', 'group')] },
       { label: 'Phòng & Diện tích', btns: [so('Phòng', 'room'), so('Phân chia phòng', 'roomsep'), so('Nhãn phòng', 'tag'), so('Diện tích', 'area'), so('Biên diện tích', 'areabnd'), so('Nhãn diện tích', 'tag')] },
       { label: 'Lỗ mở', btns: [so('Theo mặt', 'byface'), so('Giếng', 'shaft'), so('Tường', 'wallop'), so('Đứng', 'vertical'), so('Mái dốc', 'dormer')] },
-      { label: 'Datum', btns: [so('Cao độ', 'level'), { label: 'Lưới trục', ico: 'axis', cmd: 'gridtool', tool: 'grid', title: 'Vẽ lưới trục' }] },
+      { label: 'Datum', btns: [so('Cao độ', 'level'), { label: 'Lưới trục', ico: 'axis', cmd: 'gridtool', tool: 'grid', title: 'Vẽ lưới trục (GR)' }] },
       { label: 'Mặt phẳng làm việc', btns: [so('Đặt', 'wp'), so('Hiện', 'wpshow'), so('Mặt phẳng tham chiếu', 'refplane'), so('Viewer', 'viewer')] }
     ] },
     { id: 'struct', label: 'Kết cấu', panels: [
@@ -501,7 +507,7 @@
       h += '<div class="ptype"><div class="pico"><svg viewBox="0 0 24 24">' + ICONS[S.view === '3d' ? 'cube' : S.view === 'plan' ? 'plan' : 'elev'] + '</svg></div><div class="psel"><div class="pk">Hướng nhìn</div><b>' + VIEWS[S.view] + '</b></div></div>'
         + psec('Hiển thị', prow('Lưới', S.showGrid ? 'Bật' : 'Tắt', 'ro') + prow('Viền cạnh', S.showEdges ? 'Bật' : 'Tắt', 'ro') + prow('Khung dây', S.wire ? 'Bật' : 'Tắt', 'ro') + prow('Bước lưới bắt điểm', S.gridMm + ' mm', 'ro'))
         + psec('Dự án', prow('Số tường', st.count, 'ro') + prow('Tổng chiều dài', fmtM(st.lengthMm), 'ro') + prow('Tổng diện tích mặt tường', f2(st.areaM2) + ' m²', 'ro') + prow('Tổng thể tích', f2(st.volM3) + ' m³', 'ro'))
-        + '<p class="hintp">Chọn <b>Tường</b> (phím W) ở thẻ Kiến trúc để bắt đầu vẽ. Các cấu kiện khác sẽ được thêm lần lượt, xong tường mới sang cấu kiện tiếp theo.</p>';
+        + '<p class="hintp">Chọn <b>Tường</b> (phím WA hoặc W) hoặc <b>Lưới trục</b> (GR) ở thẻ Kiến trúc để bắt đầu vẽ. Các cấu kiện khác sẽ được thêm lần lượt, xong tường mới sang cấu kiện tiếp theo.</p>';
     }
     props.innerHTML = h;
   }

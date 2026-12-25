@@ -7192,8 +7192,14 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     }
     if (k === &#39;Escape&#39;) { if (S.sel.length) setSel([]); else setTool(&#39;select&#39;); return; }
     if (k === &#39;Delete&#39;) { delSel(); return; }
-    const lk = k.toLowerCase(); if (lk === &#39;v&#39;) setTool(&#39;select&#39;); else if (lk === &#39;w&#39;) setTool(&#39;wall&#39;); else if (lk === &#39;f&#39;) fit();
+    if (k.length !== 1 || e.altKey) return; const lk = k.toLowerCase(), now = Date.now();
+    /* phím tắt kiểu Revit: hai chữ bấm liền nhau (GR = lưới trục, WA = tường, ZF = vừa khung, SL = chọn); chữ đơn: V, W, F */
+    const SEQ = { gr: () =&gt; setTool(&#39;grid&#39;), wa: () =&gt; setTool(&#39;wall&#39;), zf: fit, sl: () =&gt; setTool(&#39;select&#39;) };
+    if (seqKey &amp;&amp; now - seqAt &lt; 1200 &amp;&amp; SEQ[seqKey + lk]) { const fn = SEQ[seqKey + lk]; seqKey = &#39;&#39;; e.preventDefault(); fn(); return; }
+    seqKey = lk; seqAt = now;
+    if (lk === &#39;v&#39;) setTool(&#39;select&#39;); else if (lk === &#39;w&#39;) setTool(&#39;wall&#39;); else if (lk === &#39;f&#39;) fit();
   });
+  let seqKey = &#39;&#39;, seqAt = 0;
 
   /* ---------- lệnh ---------- */
   function setTool(t) { if (S.tool !== t) endDraft(); S.tool = t; if (t !== &#39;wall&#39; &amp;&amp; t !== &#39;grid&#39;) { ghost(null); hideMarks(); S.snap = null; } if (t !== &#39;select&#39;) S.gsel = null; canvas.style.cursor = t === &#39;wall&#39; || t === &#39;grid&#39; ? &#39;crosshair&#39; : &#39;default&#39;; if (t === &#39;grid&#39;) { S.sel = []; rebuild(); } syncTools(); renderAll(); }
@@ -7224,12 +7230,12 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
   const RIB = [
     { id: &#39;arch&#39;, label: &#39;Kiến trúc&#39;, panels: [
       { label: &#39;Chọn&#39;, btns: [{ label: &#39;Chỉnh sửa&#39;, ico: &#39;select&#39;, cmd: &#39;select&#39;, tool: &#39;select&#39;, big: true, title: &#39;Chỉnh sửa / chọn đối tượng (V)&#39; }], foot: &#39;Chọn ▾&#39; },
-      { label: &#39;Xây dựng&#39;, btns: [{ label: &#39;Tường&#39;, ico: &#39;wall&#39;, cmd: &#39;wall&#39;, tool: &#39;wall&#39;, title: &#39;Vẽ tường (W)&#39; }, so(&#39;Cửa đi&#39;, &#39;door&#39;), so(&#39;Cửa sổ&#39;, &#39;window&#39;), so(&#39;Cấu kiện&#39;, &#39;component&#39;), so(&#39;Cột&#39;, &#39;column&#39;), so(&#39;Mái&#39;, &#39;roof&#39;), so(&#39;Trần&#39;, &#39;ceiling&#39;), so(&#39;Sàn&#39;, &#39;floor&#39;), so(&#39;Hệ vách kính&#39;, &#39;curtain&#39;), so(&#39;Lưới vách&#39;, &#39;curtgrid&#39;), so(&#39;Nẹp đứng&#39;, &#39;mullion&#39;)] },
+      { label: &#39;Xây dựng&#39;, btns: [{ label: &#39;Tường&#39;, ico: &#39;wall&#39;, cmd: &#39;wall&#39;, tool: &#39;wall&#39;, title: &#39;Vẽ tường (WA hoặc W)&#39; }, so(&#39;Cửa đi&#39;, &#39;door&#39;), so(&#39;Cửa sổ&#39;, &#39;window&#39;), so(&#39;Cấu kiện&#39;, &#39;component&#39;), so(&#39;Cột&#39;, &#39;column&#39;), so(&#39;Mái&#39;, &#39;roof&#39;), so(&#39;Trần&#39;, &#39;ceiling&#39;), so(&#39;Sàn&#39;, &#39;floor&#39;), so(&#39;Hệ vách kính&#39;, &#39;curtain&#39;), so(&#39;Lưới vách&#39;, &#39;curtgrid&#39;), so(&#39;Nẹp đứng&#39;, &#39;mullion&#39;)] },
       { label: &#39;Giao thông&#39;, btns: [so(&#39;Lan can&#39;, &#39;railing&#39;), so(&#39;Dốc&#39;, &#39;ramp&#39;), so(&#39;Cầu thang&#39;, &#39;stair&#39;)] },
       { label: &#39;Mô hình&#39;, btns: [so(&#39;Chữ 3D&#39;, &#39;text3d&#39;), so(&#39;Đường mô hình&#39;, &#39;mline&#39;), so(&#39;Nhóm mô hình&#39;, &#39;group&#39;)] },
       { label: &#39;Phòng &amp; Diện tích&#39;, btns: [so(&#39;Phòng&#39;, &#39;room&#39;), so(&#39;Phân chia phòng&#39;, &#39;roomsep&#39;), so(&#39;Nhãn phòng&#39;, &#39;tag&#39;), so(&#39;Diện tích&#39;, &#39;area&#39;), so(&#39;Biên diện tích&#39;, &#39;areabnd&#39;), so(&#39;Nhãn diện tích&#39;, &#39;tag&#39;)] },
       { label: &#39;Lỗ mở&#39;, btns: [so(&#39;Theo mặt&#39;, &#39;byface&#39;), so(&#39;Giếng&#39;, &#39;shaft&#39;), so(&#39;Tường&#39;, &#39;wallop&#39;), so(&#39;Đứng&#39;, &#39;vertical&#39;), so(&#39;Mái dốc&#39;, &#39;dormer&#39;)] },
-      { label: &#39;Datum&#39;, btns: [so(&#39;Cao độ&#39;, &#39;level&#39;), { label: &#39;Lưới trục&#39;, ico: &#39;axis&#39;, cmd: &#39;gridtool&#39;, tool: &#39;grid&#39;, title: &#39;Vẽ lưới trục&#39; }] },
+      { label: &#39;Datum&#39;, btns: [so(&#39;Cao độ&#39;, &#39;level&#39;), { label: &#39;Lưới trục&#39;, ico: &#39;axis&#39;, cmd: &#39;gridtool&#39;, tool: &#39;grid&#39;, title: &#39;Vẽ lưới trục (GR)&#39; }] },
       { label: &#39;Mặt phẳng làm việc&#39;, btns: [so(&#39;Đặt&#39;, &#39;wp&#39;), so(&#39;Hiện&#39;, &#39;wpshow&#39;), so(&#39;Mặt phẳng tham chiếu&#39;, &#39;refplane&#39;), so(&#39;Viewer&#39;, &#39;viewer&#39;)] }
     ] },
     { id: &#39;struct&#39;, label: &#39;Kết cấu&#39;, panels: [
@@ -7351,7 +7357,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
       h += &#39;&lt;div class=&quot;ptype&quot;&gt;&lt;div class=&quot;pico&quot;&gt;&lt;svg viewBox=&quot;0 0 24 24&quot;&gt;&#39; + ICONS[S.view === &#39;3d&#39; ? &#39;cube&#39; : S.view === &#39;plan&#39; ? &#39;plan&#39; : &#39;elev&#39;] + &#39;&lt;/svg&gt;&lt;/div&gt;&lt;div class=&quot;psel&quot;&gt;&lt;div class=&quot;pk&quot;&gt;Hướng nhìn&lt;/div&gt;&lt;b&gt;&#39; + VIEWS[S.view] + &#39;&lt;/b&gt;&lt;/div&gt;&lt;/div&gt;&#39;
         + psec(&#39;Hiển thị&#39;, prow(&#39;Lưới&#39;, S.showGrid ? &#39;Bật&#39; : &#39;Tắt&#39;, &#39;ro&#39;) + prow(&#39;Viền cạnh&#39;, S.showEdges ? &#39;Bật&#39; : &#39;Tắt&#39;, &#39;ro&#39;) + prow(&#39;Khung dây&#39;, S.wire ? &#39;Bật&#39; : &#39;Tắt&#39;, &#39;ro&#39;) + prow(&#39;Bước lưới bắt điểm&#39;, S.gridMm + &#39; mm&#39;, &#39;ro&#39;))
         + psec(&#39;Dự án&#39;, prow(&#39;Số tường&#39;, st.count, &#39;ro&#39;) + prow(&#39;Tổng chiều dài&#39;, fmtM(st.lengthMm), &#39;ro&#39;) + prow(&#39;Tổng diện tích mặt tường&#39;, f2(st.areaM2) + &#39; m²&#39;, &#39;ro&#39;) + prow(&#39;Tổng thể tích&#39;, f2(st.volM3) + &#39; m³&#39;, &#39;ro&#39;))
-        + &#39;&lt;p class=&quot;hintp&quot;&gt;Chọn &lt;b&gt;Tường&lt;/b&gt; (phím W) ở thẻ Kiến trúc để bắt đầu vẽ. Các cấu kiện khác sẽ được thêm lần lượt, xong tường mới sang cấu kiện tiếp theo.&lt;/p&gt;&#39;;
+        + &#39;&lt;p class=&quot;hintp&quot;&gt;Chọn &lt;b&gt;Tường&lt;/b&gt; (phím WA hoặc W) hoặc &lt;b&gt;Lưới trục&lt;/b&gt; (GR) ở thẻ Kiến trúc để bắt đầu vẽ. Các cấu kiện khác sẽ được thêm lần lượt, xong tường mới sang cấu kiện tiếp theo.&lt;/p&gt;&#39;;
     }
     props.innerHTML = h;
   }
