@@ -1,0 +1,51 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const M = require('../../src/bim/model.js');
+const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) <= e, `expected ${a} ≈ ${b}`);
+const nearP = (p, q) => { near(p[0], q[0], 1e-6); near(p[1], q[1], 1e-6); };
+
+test('nhóm tường mặc định 220/3000, tên chạy theo độ dày, tự gõ tên thì giữ nguyên', () => {
+  const d = new M.BimDoc(); const g = d.groups[0];
+  assert.equal(g.name, 'Tường 220'); d.setGroup(g.id, { thickMm: 140 }); assert.equal(g.name, 'Tường 140');
+  d.setGroup(g.id, { name: 'Tường gạch' }); d.setGroup(g.id, { thickMm: 200 }); assert.equal(g.name, 'Tường gạch');
+  const g2 = d.addGroup({ thickMm: 200 }); assert.equal(d.duplicateName(g2.id), false); d.setGroup(g2.id, { name: 'tường gạch ' }); assert.equal(d.duplicateName(g2.id), true);
+});
+test('thêm/xóa tường, xóa nhóm chỉ khi không còn tường, thống kê', () => {
+  const d = new M.BimDoc(), g = d.groups[0];
+  assert.equal(d.addWall([0, 0], [0, 0], g.id), null);
+  const w = d.addWall([0, 0], [4000, 0], g.id); assert.ok(w); const g2 = d.addGroup({ thickMm: 100, heightMm: 2000 });
+  assert.equal(d.removeGroup(g.id), false); assert.equal(d.removeGroup(g2.id), true);
+  const s = d.stats(); near(s.lengthMm, 4000); near(s.areaM2, 12); near(s.volM3, 12 * 0.22);
+  assert.equal(d.removeWalls([w.id]), 1); assert.equal(d.walls.length, 0);
+});
+test('tường lẻ: hình bao chữ nhật dày đúng, tường chữ L: góc ngoài kín, góc trong khớp', () => {
+  const d = new M.BimDoc(); d.setGroup(d.groups[0].id, { thickMm: 200 }); const g = d.groups[0].id;
+  const a = d.addWall([0, 0], [1000, 0], g);
+  const lone = d.wallPolygon(a); nearP(lone[0], [0, 100]); nearP(lone[1], [1000, 100]); nearP(lone[2], [1000, -100]); nearP(lone[3], [0, -100]);
+  const b = d.addWall([1000, 0], [1000, 1000], g);
+  const pa = d.wallPolygon(a), pb = d.wallPolygon(b);
+  nearP(pa[1], [900, 100]); nearP(pa[2], [1100, -100]);   // đầu b của A: góc trong / góc ngoài
+  nearP(pb[0], [900, 100]); nearP(pb[3], [1100, -100]);   // đầu a của B dùng chung hai điểm đó
+  nearP(pa[0], [0, 100]);                                  // đầu tự do của A không bị kéo dài
+});
+test('ba tường gặp một điểm hoặc góc quá nhọn thì để cụt', () => {
+  const d = new M.BimDoc(), g = d.groups[0].id;
+  const a = d.addWall([0, 0], [1000, 0], g); d.addWall([1000, 0], [2000, 0], g); d.addWall([1000, 0], [1000, 800], g);
+  const p = d.wallPolygon(a); nearP(p[1], [1000, 110]); nearP(p[2], [1000, -110]);
+  const e = new M.BimDoc(), ge = e.groups[0].id, w1 = e.addWall([0, 0], [1000, 0], ge); e.addWall([1000, 0], [0, 5], ge);
+  const q = e.wallPolygon(w1); nearP(q[1], [1000, 110]);
+});
+test('hai tường thẳng hàng nối tiếp: không cắt vát', () => {
+  const d = new M.BimDoc(), g = d.groups[0].id, a = d.addWall([0, 0], [1000, 0], g); d.addWall([1000, 0], [2000, 0], g);
+  const p = d.wallPolygon(a); nearP(p[1], [1000, 110]); nearP(p[2], [1000, -110]);
+});
+test('toJSON/fromJSON giữ nhóm và tường, nhóm lạ được đưa về nhóm đầu', () => {
+  const d = new M.BimDoc(), g2 = d.addGroup({ thickMm: 100, name: 'Vách' }); d.addWall([0, 0], [10, 0], g2.id); d.addWall([0, 0], [0, 10], d.groups[0].id);
+  const r = M.BimDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON()))); assert.equal(r.walls.length, 2); assert.equal(r.groups.length, 2); assert.equal(r.group(g2.id).name, 'Vách');
+  const j = d.toJSON(); j.walls[0].grp = 999; assert.equal(M.BimDoc.fromJSON(j).walls[0].grp, d.groups[0].id);
+  assert.equal(r.addWall([5, 5], [50, 5]).id, d.nextId);
+});
+test('nearestOnSeg và rayHitSeg', () => {
+  nearP(M.nearestOnSeg([50, 30], [0, 0], [100, 0]), [50, 0]); nearP(M.nearestOnSeg([-20, 5], [0, 0], [100, 0]), [0, 0]);
+  const h = M.rayHitSeg([0, 50], [1, 0], [100, 0], [100, 100]); nearP(h.p, [100, 50]); assert.equal(M.rayHitSeg([0, 50], [-1, 0], [100, 0], [100, 100]), null);
+});

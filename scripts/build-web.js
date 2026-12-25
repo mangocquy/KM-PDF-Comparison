@@ -111,9 +111,16 @@ function readAny(f) {
 function findVendor(f) {
   const map = {
     'vendor/pdf-lib.min.js': path.join(nm, 'pdf-lib', 'dist', 'pdf-lib.min.js'),
+    'vendor/three.min.js': path.join(nm, 'three', 'build', 'three.min.js'),
   };
   if (!map[f]) throw new Error('Không biết file vendor ' + f);
   return map[f];
+}
+
+function buildBim(html) {
+  let doc = allowInlineAndBlob(inlineStyles(html));
+  doc = doc.replace(/<script src="([^"]+)"><\/script>\n?/g, (m, f) => `<script>${readAny(f)}</script>\n`);
+  return doc.replace('</body>', () => '<script>' + ERR_BANNER + '</script>\n</body>');
 }
 
 function buildOuter() {
@@ -121,6 +128,7 @@ function buildOuter() {
   const cmp = buildCmp(read(path.join(src, 'index.html')));
   const riot = buildRiot(read(path.join(src, 'riot.html')));
   const feng = buildPlain(read(path.join(src, 'fengshui.html')));
+  const bim = buildBim(read(path.join(src, 'bim.html')));
   const libs = `<script>
 const b=(s)=>{const a=atob(s),u=new Uint8Array(a.length);for(let i=0;i<a.length;i++)u[i]=a.charCodeAt(i);return URL.createObjectURL(new Blob([u],{type:"text/javascript"}));};
 window.__KMLIB={pdf:b("${b64(path.join(nm, 'pdfjs-dist', 'build', 'pdf.min.js'))}"),worker:b("${b64(path.join(nm, 'pdfjs-dist', 'build', 'pdf.worker.min.js'))}")};
@@ -132,8 +140,10 @@ window.__KMLIB={pdf:b("${b64(path.join(nm, 'pdfjs-dist', 'build', 'pdf.min.js'))
     () => `<iframe id="frRiot" class="fr" title="KM riot" data-srcdoc="${esc(riot)}"></iframe>`);
   html = html.replace('<iframe id="frFeng" class="fr" title="PDF feng shui" data-src="fengshui.html"></iframe>',
     () => `<iframe id="frFeng" class="fr" title="PDF feng shui" data-srcdoc="${esc(feng)}"></iframe>`);
+  html = html.replace('<iframe id="frBim" class="fr" title="BIM tool 3D" data-src="bim.html"></iframe>',
+    () => `<iframe id="frBim" class="fr" title="BIM tool 3D" data-srcdoc="${esc(bim)}"></iframe>`);
   html = html.replace('<script src="shell.js"></script>', () => libs + `\n<script>${read(path.join(src, 'shell.js'))}</script>`);
-  if (html.includes('src="index.html"') || html.includes('data-src="riot.html"') || html.includes('data-src="fengshui.html"')) throw new Error('Thiếu iframe trong shell.html');
+  if (html.includes('src="index.html"') || html.includes('data-src="riot.html"') || html.includes('data-src="fengshui.html"') || html.includes('data-src="bim.html"')) throw new Error('Thiếu iframe trong shell.html');
   return html;
 }
 

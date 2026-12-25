@@ -7,7 +7,7 @@
   "scripts": {
     "prepare-vendor": "node scripts/copy-vendor.js",
     "build-web": "node scripts/build-web.js",
-    "test": "node test/engine.test.js && node test/riot/run-all.js"
+    "test": "node test/engine.test.js && node test/riot/run-all.js && node test/bim/run-all.js"
   },
   "devDependencies": {
     "jspdf": "^2.5.1",

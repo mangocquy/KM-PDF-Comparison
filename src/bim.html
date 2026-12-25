@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:">
+<title>BIM tool 3D</title>
+<link rel="stylesheet" href="bim.css">
+</head>
+<body>
+<div id="app">
+  <header class="qa">
+    <div class="ttl"><b>BIM tool 3D</b><span id="docName">Dự án BIM</span></div>
+    <button class="qb" data-cmd="open" data-ico="open" title="Mở dự án (.json)"></button>
+    <button class="qb" data-cmd="save" data-ico="save" title="Lưu dự án (.json)"></button>
+    <span class="qsep"></span>
+    <button class="qb" data-cmd="undo" data-ico="undo" title="Hoàn tác (Ctrl+Z)"></button>
+    <button class="qb" data-cmd="redo" data-ico="redo" title="Làm lại (Ctrl+Y)"></button>
+    <span class="qsep"></span>
+    <button class="qb" data-cmd="v3d" data-ico="cube" title="Hướng nhìn 3D mặc định"></button>
+    <input type="file" id="fileIn" accept=".json,application/json" hidden>
+  </header>
+  <nav class="rtabs" id="rtabs" role="tablist"></nav>
+  <div class="ribbon" id="ribbon"></div>
+  <div id="optbar" hidden></div>
+  <div class="main">
+    <aside id="props" class="side left"></aside>
+    <section class="vp" id="vp">
+      <canvas id="gl" tabindex="0"></canvas>
+      <div id="noGl" hidden>Trình duyệt không bật được WebGL nên chưa dựng được 3D. Hãy thử Chrome hoặc Edge bản mới.</div>
+      <div class="vctl">
+        <button data-view="plan" title="Mặt bằng">Top</button><button data-view="front" title="Mặt đứng trước">Trước</button><button data-view="right" title="Mặt đứng phải">Phải</button><button data-view="3d" title="Góc nhìn 3D">3D</button>
+      </div>
+      <div id="snapMark" hidden></div>
+      <div id="dimLbl" hidden></div>
+      <div id="hint"></div>
+    </section>
+    <aside id="browser" class="side right"></aside>
+  </div>
+  <footer class="status"><span id="stHint"></span><span class="sp"></span><span id="stSnap"></span><span id="stPos">X: – Y: –</span><span id="stView">3D</span></footer>
+  <div id="toasts"></div>
+</div>
+<script src="vendor/three.min.js"></script>
+<script src="bim/model.js"></script>
+<script src="bim-app.js"></script>
+</body>
+</html>
