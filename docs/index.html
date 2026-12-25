@@ -8862,7 +8862,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
   function moveElemUI(key, d, copy) {
     const run = elemMoveRun(key, d, copy);
     const snap = snapshot(), ok = run(); restore(snap); if (!ok) { toast(&#39;Không thực hiện được (cửa phải nằm trên tường, đủ chỗ).&#39;, &#39;err&#39;); S.emv = null; redraw(); return; }
-    commit(run); setTool(&#39;select&#39;); renderAll();
+    commit(run); S.esel = null; S.emv = null; renderAll();
   }
   function hasSelection() { return S.sel.length &gt; 0 || !!S.gsel; }
   function copyToClip() {
@@ -8996,7 +8996,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
       const raw = groundAt(e); if (!raw) return; S.gripRef = S.secp || null; const sn = snapPlan(e, raw);
       if (!S.secp) { S.secp = sn.p; redraw(); return; }
       const a = S.secp; S.secp = null; if (MD.dist(a, sn.p) &lt; 200) { redraw(); return toast(&#39;Đường cắt quá ngắn.&#39;, &#39;err&#39;); }
-      let ns; commit(() =&gt; { ns = doc.addSection(a, sn.p); }); setTool(&#39;select&#39;); setE(&#39;s&#39; + ns.id); toast(&#39;Đã tạo &#39; + ns.name + &#39;. Bấm đúp đường cắt hoặc chọn trong Trình duyệt dự án để mở.&#39;, &#39;ok&#39;); return;
+      let ns; commit(() =&gt; { ns = doc.addSection(a, sn.p); }); toast(&#39;Đã tạo &#39; + ns.name + &#39;. Esc để kết thúc; mở mặt cắt bằng cách chọn trong Trình duyệt dự án.&#39;, &#39;ok&#39;); return;
     }
     if (S.tool === &#39;level&#39;) {
       if (S.view === &#39;plan&#39; || S.view === &#39;3d&#39;) return toast(&#39;Vẽ cao độ tầng trong Mặt đứng (Trước / Phải / Sau / Trái).&#39;, &#39;err&#39;);
@@ -9047,7 +9047,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
       if (S.tool === &#39;offset&#39;) { const L = doc.length(w), side = ((raw[0] - w.a[0]) * -(w.b[1] - w.a[1]) + (raw[1] - w.a[1]) * (w.b[0] - w.a[0])) / L &gt;= 0 ? 1 : -1; commit(() =&gt; { doc.offsetWall(w.id, side * S.offd); }); return; }
       if (S.tool === &#39;split&#39;) { let ok = false; commit(() =&gt; { ok = !!doc.splitWall(w.id, raw); }); if (!ok) toast(&#39;Không tách được tại đây (sát đầu mút hoặc nằm trong cửa).&#39;, &#39;err&#39;); return; }
       if (!S.mp) { S.mp = { id: w.id, p: raw }; S.sel = [w.id]; rebuild(); renderAll(); toast(S.tool === &#39;align&#39; ? &#39;Bấm tường cần căn chỉnh theo tường vừa chọn.&#39; : &#39;Bấm tường thứ hai (phía cần giữ).&#39;); return; }
-      const m = S.mp; S.mp = null; S.sel = []; let ok = false; commit(() =&gt; { ok = S.tool === &#39;align&#39; ? doc.alignWall(m.id, w.id) : doc.trimCorner(m.id, m.p, w.id, raw); }); if (!ok) toast(S.tool === &#39;align&#39; ? &#39;Hai tường phải song song.&#39; : &#39;Hai tường song song hoặc không thể nối (cửa không còn đủ chỗ).&#39;, &#39;err&#39;); else if (S.tool === &#39;trim&#39;) { S.pvP = null; setTool(&#39;select&#39;); } return;
+      const m = S.mp; S.mp = null; S.sel = []; let ok = false; commit(() =&gt; { ok = S.tool === &#39;align&#39; ? doc.alignWall(m.id, w.id) : doc.trimCorner(m.id, m.p, w.id, raw); }); if (!ok) toast(S.tool === &#39;align&#39; ? &#39;Hai tường phải song song.&#39; : &#39;Hai tường song song hoặc không thể nối (cửa không còn đủ chỗ).&#39;, &#39;err&#39;); S.pvP = null; return;
     }
     if (MT2.includes(S.tool)) { tool2Click(e); return; }
     if (NOTE_T[S.tool]) {
@@ -9085,7 +9085,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
       if (!hasSelection()) { pickWall(e); if (hasSelection()) syncTools(); return; }
       const raw = groundAt(e); if (!raw) return;
       if (!mv) { const sn = snapPlan(e, raw); S.curP = sn.p; if (!startMove(sn.p, S.tool === &#39;copy&#39; || e.ctrlKey || e.metaKey, &#39;tool&#39;)) return toast(&#39;Chọn tường hoặc lưới trục để di chuyển.&#39;, &#39;err&#39;); syncTools(); redraw(); return; }
-      updateMove(e); const wasCopy = mv.copy; finishMove(S.tool === &#39;move&#39;); if (S.tool === &#39;move&#39;) setTool(&#39;select&#39;); else if (wasCopy) { renderAll(); } return;
+      updateMove(e); const wasCopy = mv.copy; finishMove(false); if (S.tool === &#39;move&#39;) { setSel([]); } else if (wasCopy) { renderAll(); } return;
     }
     if (S.tool === &#39;paste&#39;) { const raw = groundAt(e); if (!raw || !S.clip) return; pasteAt(snapPlan(e, raw).p); return; }
     if (S.tool === &#39;dim&#39;) {
@@ -9402,7 +9402,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
       if (k === &#39;Enter&#39;) { e.preventDefault(); if (S.num) placeTyped(); else endDraft(); return; }
       if (k === &#39;Escape&#39;) { e.preventDefault(); if (S.num) { S.num = &#39;&#39;; redraw(); } else endDraft(); return; }
     }
-    if (k === &#39;Escape&#39;) { if (S.sel.length) setSel([]); else setTool(&#39;select&#39;); return; }
+    if (k === &#39;Escape&#39;) { if (S.tool !== &#39;select&#39;) setTool(&#39;select&#39;); else if (S.sel.length) setSel([]); return; }
     if (k === &#39;Delete&#39;) { delSel(); return; }
     if (k.length !== 1 || e.altKey) return; const lk = k.toLowerCase(), now = Date.now();
     /* phím tắt kiểu Revit: hai chữ bấm liền nhau (GR = lưới trục, WA = tường, ZF = vừa khung, SL = chọn); chữ đơn: V, W, F */
@@ -9577,7 +9577,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     if (t === &#39;measure&#39;) { const sn = snapPlan(e, raw); if (!S.tk) { S.tk = sn.p; S.msr = null; redraw(); return; } const a = S.tk, b = sn.p; S.tk = null; S.msr = { a, b }; const dx = b[0] - a[0], dy = b[1] - a[1]; toast(&#39;Khoảng cách &#39; + Math.round(Math.hypot(dx, dy)) + &#39; mm  (ΔX &#39; + Math.round(dx) + &#39;, ΔY &#39; + Math.round(dy) + &#39;, góc &#39; + (Math.atan2(dy, dx) * 180 / Math.PI).toFixed(1) + &#39;°)&#39;, &#39;ok&#39;); redraw(); return; }
     if (t === &#39;mirpick&#39; || t === &#39;mirdraw&#39;) { const ids = S.sel.slice(); if (!ids.length) return toast(&#39;Chọn tường cần đối xứng trước (Chỉnh sửa → chọn tường), rồi dùng công cụ này.&#39;, &#39;err&#39;); let a, b;
       if (t === &#39;mirpick&#39;) { const og = wallUnder(e), w = og &amp;&amp; og.w; if (!w) return toast(&#39;Bấm vào tường dùng làm trục đối xứng.&#39;, &#39;err&#39;); a = w.a; b = w.b; } else { const sn = snapPlan(e, raw); if (!S.tk) { S.tk = sn.p; redraw(); return; } a = S.tk; b = sn.p; S.tk = null; }
-      let ok = false; commit(() =&gt; { ok = !!doc.mirrorWallsAxis(ids, a, b, S.mirCopy !== false); }); if (!ok) toast(&#39;Không đối xứng được.&#39;, &#39;err&#39;); else S.sel = []; renderAll(); }
+      let ok = false; commit(() =&gt; { ok = !!doc.mirrorWallsAxis(ids, a, b, S.mirCopy !== false); }); if (!ok) toast(&#39;Không đối xứng được.&#39;, &#39;err&#39;); renderAll(); }
   }
   function attachDlg(kind) {
     if (!S.sel.length) return toast(&#39;Chọn tường cần gắn &#39; + (kind === &#39;top&#39; ? &#39;đỉnh&#39; : &#39;đáy&#39;) + &#39; trước.&#39;, &#39;err&#39;);
