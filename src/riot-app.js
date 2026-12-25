@@ -11,7 +11,7 @@
     ['calib', 'K', 'Tỉ lệ', 'Chỉnh tỉ lệ: bấm 2 điểm của một kích thước đã biết (con trỏ tự hút vào đầu mút/nét của bản vẽ; giữ Alt để tắt hút), rồi nhập số thật.'],
     ['length', 'L', 'Đường line', 'Vẽ đường line (đơn hoặc nối tiếp): bấm từng điểm, mỗi đường tự đặt tên Line 1, 2… và vào bảng thống kê chiều dài; bấm Esc để kết thúc đường đang vẽ (Esc lần nữa để thoát lệnh); phím A bật/tắt cung (bấm điểm giữa cung rồi điểm cuối); Enter hoặc nhấp đúp để kết thúc; Shift giữ thẳng góc; Backspace lùi một điểm.'],
     ['wall', 'W', 'Tường', 'Vẽ tường: bấm từng điểm như đường line (Esc kết thúc). Chọn nhóm tường ở cột phải; mỗi nhóm có độ dày và chiều cao, diện tích tường = chiều dài × chiều cao.'],
-    ['opening', 'O', 'Cửa', 'Lỗ mở tường (cửa đi / cửa sổ): chọn Cửa đi hoặc Cửa sổ ở cột phải, rồi bấm vào nét tường để gắn (tự trừ diện tích tường). Chọn cửa rồi kéo để trượt dọc tường.'],
+    ['opening', 'O', 'Lỗ mở tường', 'Lỗ mở tường (cửa đi / cửa sổ): chọn Cửa đi hoặc Cửa sổ ở cột phải, rồi bấm vào nét tường để gắn (tự trừ diện tích tường). Chọn cửa rồi kéo để trượt dọc tường.'],
     ['zone', 'Z', 'Zone', 'Vẽ Zone: mặc định kéo chuột để được hình chữ nhật. Giữ chuột trái khoảng 2 giây để chọn Zigzag hoặc Tròn. Khi đang bo zigzag, giữ Ctrl để chọn cạnh thẳng / cung. Enter hoặc bấm lại điểm đầu để khép kín.'],
     ['hole', 'H', 'Lỗ', 'Khoét lỗ: vẽ phần cần trừ ngay trong Zone (tự nhận Zone chứa nó) (cách vẽ giống Zone: kéo chữ nhật, giữ 2 giây để chọn Zigzag/Tròn, giữ Ctrl để đổi cạnh).'],
     ['dim', 'D', 'Kích thước', 'Thước kích thước: bấm điểm đầu, điểm cuối (giữ Shift để khoá góc 0/45/90/135/180°), rồi bấm vị trí đặt đường kích thước. Có số mm và tích 2 đầu.'],
@@ -1332,7 +1332,7 @@
   const ICONS = {
     select: '<path d="M5 3v16l4.5-4.5L13 21l2.5-1.2-3.5-6.5h6.5z"/>',
     calib: '<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>',
-    opening: '<path d="M3 20V6h6v14M15 20V6h6v14"/><path d="M9 10h6M9 16h6" stroke-dasharray="2 2"/>',
+    opening: '<path stroke-width="1.5" d="M1 8H3M10 8H14M21 8H23M1 14H3M10 14H14M21 14H23M3 8V14M10 8V14M14 8V14M21 8V14M3 11H10"/><path stroke-width="1.5" d="M14 14V21M14 21A7 7 0 0 0 21 14"/>',
     wall: '<path d="M3 20V8l9-4 9 4v12"/><path d="M3 12h18M3 16h18M9 8v4M15 12v4M9 16v4"/>',
     length: '<path d="M3 18l5-8 5 6 8-11"/><circle cx="3" cy="18" r="1.5"/><circle cx="21" cy="5" r="1.5"/>',
     zone: '<path d="M4 8l8-4 8 5-2 10-10 1z" fill="currentColor" fill-opacity=".22"/>',

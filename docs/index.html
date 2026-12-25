@@ -2381,6 +2381,7 @@ a.btn{text-decoration:none;color:var(--text)}
 .opdef{flex-wrap:nowrap!important}.opdef label{white-space:nowrap}.opdef input{width:60px!important}.opdef b{min-width:54px}
 .opdef[hidden]{display:none!important}
 .optb{width:100%;border-collapse:collapse;font-size:12px;margin-top:4px}.optb th,.optb td{border:1px solid var(--line);padding:5px 6px;text-align:left}.optb th{background:var(--bg2);color:var(--muted);font-weight:600}.optb td:first-child,.optb th:first-child,.optb td:last-child,.optb th:last-child{text-align:center;width:36px}
+.tools .tb span{text-align:center;line-height:1.15;white-space:normal}
 
 &lt;/style&gt;
 &lt;/head&gt;
@@ -3549,7 +3550,7 @@ a.btn{text-decoration:none;color:var(--text)}
     [&#39;calib&#39;, &#39;K&#39;, &#39;Tỉ lệ&#39;, &#39;Chỉnh tỉ lệ: bấm 2 điểm của một kích thước đã biết (con trỏ tự hút vào đầu mút/nét của bản vẽ; giữ Alt để tắt hút), rồi nhập số thật.&#39;],
     [&#39;length&#39;, &#39;L&#39;, &#39;Đường line&#39;, &#39;Vẽ đường line (đơn hoặc nối tiếp): bấm từng điểm, mỗi đường tự đặt tên Line 1, 2… và vào bảng thống kê chiều dài; bấm Esc để kết thúc đường đang vẽ (Esc lần nữa để thoát lệnh); phím A bật/tắt cung (bấm điểm giữa cung rồi điểm cuối); Enter hoặc nhấp đúp để kết thúc; Shift giữ thẳng góc; Backspace lùi một điểm.&#39;],
     [&#39;wall&#39;, &#39;W&#39;, &#39;Tường&#39;, &#39;Vẽ tường: bấm từng điểm như đường line (Esc kết thúc). Chọn nhóm tường ở cột phải; mỗi nhóm có độ dày và chiều cao, diện tích tường = chiều dài × chiều cao.&#39;],
-    [&#39;opening&#39;, &#39;O&#39;, &#39;Cửa&#39;, &#39;Lỗ mở tường (cửa đi / cửa sổ): chọn Cửa đi hoặc Cửa sổ ở cột phải, rồi bấm vào nét tường để gắn (tự trừ diện tích tường). Chọn cửa rồi kéo để trượt dọc tường.&#39;],
+    [&#39;opening&#39;, &#39;O&#39;, &#39;Lỗ mở tường&#39;, &#39;Lỗ mở tường (cửa đi / cửa sổ): chọn Cửa đi hoặc Cửa sổ ở cột phải, rồi bấm vào nét tường để gắn (tự trừ diện tích tường). Chọn cửa rồi kéo để trượt dọc tường.&#39;],
     [&#39;zone&#39;, &#39;Z&#39;, &#39;Zone&#39;, &#39;Vẽ Zone: mặc định kéo chuột để được hình chữ nhật. Giữ chuột trái khoảng 2 giây để chọn Zigzag hoặc Tròn. Khi đang bo zigzag, giữ Ctrl để chọn cạnh thẳng / cung. Enter hoặc bấm lại điểm đầu để khép kín.&#39;],
     [&#39;hole&#39;, &#39;H&#39;, &#39;Lỗ&#39;, &#39;Khoét lỗ: vẽ phần cần trừ ngay trong Zone (tự nhận Zone chứa nó) (cách vẽ giống Zone: kéo chữ nhật, giữ 2 giây để chọn Zigzag/Tròn, giữ Ctrl để đổi cạnh).&#39;],
     [&#39;dim&#39;, &#39;D&#39;, &#39;Kích thước&#39;, &#39;Thước kích thước: bấm điểm đầu, điểm cuối (giữ Shift để khoá góc 0/45/90/135/180°), rồi bấm vị trí đặt đường kích thước. Có số mm và tích 2 đầu.&#39;],
@@ -4870,7 +4871,7 @@ a.btn{text-decoration:none;color:var(--text)}
   const ICONS = {
     select: &#39;&lt;path d=&quot;M5 3v16l4.5-4.5L13 21l2.5-1.2-3.5-6.5h6.5z&quot;/&gt;&#39;,
     calib: &#39;&lt;path d=&quot;M3 17L17 3l4 4L7 21z&quot;/&gt;&lt;path d=&quot;M7 13l2 2M10 10l2 2M13 7l2 2&quot;/&gt;&#39;,
-    opening: &#39;&lt;path d=&quot;M3 20V6h6v14M15 20V6h6v14&quot;/&gt;&lt;path d=&quot;M9 10h6M9 16h6&quot; stroke-dasharray=&quot;2 2&quot;/&gt;&#39;,
+    opening: &#39;&lt;path stroke-width=&quot;1.5&quot; d=&quot;M1 8H3M10 8H14M21 8H23M1 14H3M10 14H14M21 14H23M3 8V14M10 8V14M14 8V14M21 8V14M3 11H10&quot;/&gt;&lt;path stroke-width=&quot;1.5&quot; d=&quot;M14 14V21M14 21A7 7 0 0 0 21 14&quot;/&gt;&#39;,
     wall: &#39;&lt;path d=&quot;M3 20V8l9-4 9 4v12&quot;/&gt;&lt;path d=&quot;M3 12h18M3 16h18M9 8v4M15 12v4M9 16v4&quot;/&gt;&#39;,
     length: &#39;&lt;path d=&quot;M3 18l5-8 5 6 8-11&quot;/&gt;&lt;circle cx=&quot;3&quot; cy=&quot;18&quot; r=&quot;1.5&quot;/&gt;&lt;circle cx=&quot;21&quot; cy=&quot;5&quot; r=&quot;1.5&quot;/&gt;&#39;,
     zone: &#39;&lt;path d=&quot;M4 8l8-4 8 5-2 10-10 1z&quot; fill=&quot;currentColor&quot; fill-opacity=&quot;.22&quot;/&gt;&#39;,
