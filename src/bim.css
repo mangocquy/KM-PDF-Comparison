@@ -148,3 +148,4 @@ table.pt{width:100%;border-collapse:collapse}
 .dlg .vrf select,.dlg .vrf input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:3px 5px;color:var(--text)}
 .dlg .vrerr{color:#ff8f8f;min-height:16px;font-size:12px;margin:0}
 .dlg .df{display:flex;justify-content:flex-end;gap:8px;padding:10px 14px;border-top:1px solid var(--line)}
+#vrErr2{color:#ff8f8f;font-size:11px;padding:0 6px}.pt td select,.pt td input[type=number]{width:100%;box-sizing:border-box}#props [data-vr2$=".off"]{margin-top:2px}

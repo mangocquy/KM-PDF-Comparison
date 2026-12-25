@@ -6692,6 +6692,7 @@ table.pt{width:100%;border-collapse:collapse}
 .dlg .vrf select,.dlg .vrf input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:3px 5px;color:var(--text)}
 .dlg .vrerr{color:#ff8f8f;min-height:16px;font-size:12px;margin:0}
 .dlg .df{display:flex;justify-content:flex-end;gap:8px;padding:10px 14px;border-top:1px solid var(--line)}
+#vrErr2{color:#ff8f8f;font-size:11px;padding:0 6px}.pt td select,.pt td input[type=number]{width:100%;box-sizing:border-box}#props [data-vr2$=&quot;.off&quot;]{margin-top:2px}
 
 &lt;/style&gt;
 &lt;/head&gt;
@@ -7728,7 +7729,12 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
           + prow(&#39;Hiển thị lưới nền&#39;, vchk(&#39;showGrid&#39;, S.showGrid)) + prow(&#39;Hiển thị viền cạnh&#39;, vchk(&#39;showEdges&#39;, S.showEdges)) + prow(&#39;Bước lưới bắt điểm (mm)&#39;, &#39;&lt;input type=&quot;number&quot; data-vp=&quot;gridMm&quot; min=&quot;1&quot; step=&quot;50&quot; value=&quot;&#39; + S.gridMm + &#39;&quot;&gt;&#39;)
           + prow(&#39;Bộ môn&#39;, vsel(&#39;discipline&#39;, [[&#39;Kiến trúc&#39;, &#39;Kiến trúc&#39;], [&#39;Kết cấu&#39;, &#39;Kết cấu&#39;], [&#39;Phối hợp&#39;, &#39;Phối hợp&#39;]], vp.discipline)) + prow(&#39;Hiển thị nối tường&#39;, &#39;Dọn sạch mọi chỗ nối&#39;, &#39;ro&#39;))
         + (plan ? psec(&#39;Nền (Underlay)&#39;, prow(&#39;Phạm vi: Mức cơ sở&#39;, &#39;Không&#39;, &#39;ro&#39;) + prow(&#39;Phạm vi: Mức trên&#39;, &#39;Không giới hạn&#39;, &#39;ro&#39;) + prow(&#39;Hướng nền&#39;, &#39;Nhìn xuống&#39;, &#39;ro&#39;)) : &#39;&#39;)
-        + psec(&#39;Phạm vi hiển thị&#39;, (plan ? prow(&#39;Phạm vi nhìn&#39;, &#39;&lt;button class=&quot;btn&quot; id=&quot;vrEdit&quot;&gt;Sửa…&lt;/button&gt;&#39;) + prow(&#39;Mức liên kết&#39;, esc(lvN), &#39;ro&#39;) + prow(&#39;Cắt theo độ sâu&#39;, &#39;Không cắt&#39;, &#39;ro&#39;) : prow(&#39;Hộp phạm vi&#39;, &#39;Toàn bộ mô hình&#39;, &#39;ro&#39;) + prow(&#39;Cắt theo độ sâu&#39;, &#39;Không cắt&#39;, &#39;ro&#39;)))
+        + (plan ? (() =&gt; {
+          const vr = doc.viewRange(S.planLevel), lo = (sel) =&gt; &#39;&lt;option value=&quot;assoc&quot;&#39; + (sel === &#39;assoc&#39; ? &#39; selected&#39; : &#39;&#39;) + &#39;&gt;Mức liên kết (&#39; + esc(lvN) + &#39;)&lt;/option&gt;&#39; + doc.levels.map((l) =&gt; &#39;&lt;option value=&quot;&#39; + l.id + &#39;&quot;&#39; + (String(sel) === String(l.id) ? &#39; selected&#39; : &#39;&#39;) + &#39;&gt;&#39; + esc(l.name) + &#39; (&#39; + l.elev + &#39;)&lt;/option&gt;&#39;).join(&#39;&#39;);
+          const row = (t, k, hasLv) =&gt; prow(t, (hasLv ? &#39;&lt;select data-vr2=&quot;&#39; + k + &#39;.lv&quot;&gt;&#39; + lo(vr[k].lv) + &#39;&lt;/select&gt;&#39; : &#39;&#39;) + &#39;&lt;input type=&quot;number&quot; data-vr2=&quot;&#39; + k + &#39;.off&quot; step=&quot;50&quot; value=&quot;&#39; + vr[k].off + &#39;&quot; title=&quot;Độ lệch (mm)&quot;&gt;&#39;);
+          return psec(&#39;Phạm vi nhìn (View Range)&#39;, row(&#39;Mặt trên (Top)&#39;, &#39;top&#39;, 1) + row(&#39;Mặt cắt (Cut plane)&#39;, &#39;cut&#39;, 0) + row(&#39;Mặt dưới (Bottom)&#39;, &#39;bot&#39;, 1) + row(&#39;Độ sâu nhìn (View depth)&#39;, &#39;depth&#39;, 1) + &#39;&lt;tr&gt;&lt;td colspan=&quot;2&quot; class=&quot;vrerr&quot; id=&quot;vrErr2&quot;&gt;&lt;/td&gt;&lt;/tr&gt;&#39;);
+        })() : &#39;&#39;)
+        + psec(&#39;Phạm vi hiển thị&#39;, (plan ? prow(&#39;Mức liên kết&#39;, esc(lvN), &#39;ro&#39;) + prow(&#39;Cắt theo độ sâu&#39;, &#39;Không cắt&#39;, &#39;ro&#39;) : prow(&#39;Hộp phạm vi&#39;, &#39;Toàn bộ mô hình&#39;, &#39;ro&#39;) + prow(&#39;Cắt theo độ sâu&#39;, &#39;Không cắt&#39;, &#39;ro&#39;)))
         + psec(&#39;Dữ liệu nhận dạng&#39;, prow(&#39;Tên view&#39;, plan ? &#39;&lt;input type=&quot;text&quot; data-vp=&quot;name&quot; value=&quot;&#39; + esc(lvN) + &#39;&quot;&gt;&#39; : esc(VIEWS[S.view]), plan ? &#39;&#39; : &#39;ro&#39;) + prow(&#39;Phụ thuộc&#39;, &#39;Độc lập&#39;, &#39;ro&#39;) + prow(&#39;Ghi chú view&#39;, &#39;&lt;input type=&quot;text&quot; data-vp=&quot;comments&quot; value=&quot;&#39; + esc(vp.comments) + &#39;&quot;&gt;&#39;))
         + psec(&#39;Giai đoạn&#39;, prow(&#39;Bộ lọc giai đoạn&#39;, vsel(&#39;phaseFilter&#39;, [[&#39;all&#39;, &#39;Hiện tất cả&#39;], [&#39;new&#39;, &#39;Chỉ xây mới&#39;], [&#39;exist&#39;, &#39;Chỉ hiện trạng&#39;]], vp.phaseFilter)) + prow(&#39;Giai đoạn&#39;, &#39;Xây mới&#39;, &#39;ro&#39;))
         + psec(&#39;Dự án&#39;, prow(&#39;Số tường&#39;, st.count, &#39;ro&#39;) + prow(&#39;Tổng chiều dài&#39;, fmtM(st.lengthMm), &#39;ro&#39;) + prow(&#39;Tổng diện tích mặt tường&#39;, f2(st.areaM2) + &#39; m²&#39;, &#39;ro&#39;) + prow(&#39;Tổng thể tích&#39;, f2(st.volM3) + &#39; m³&#39;, &#39;ro&#39;))
@@ -7769,6 +7775,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     if (t.id === &#39;curGrp&#39;) { S.cur = +t.value; renderAll(); return; }
     if (t.id === &#39;selGrp&#39;) { if (t.value) commit(() =&gt; doc.setWallsGroup(S.sel, +t.value)); return; }
     if (t.dataset.vp) { applyViewProp(t); return; }
+    if (t.dataset.vr2) { const lv = S.planLevel, o = doc.viewRange(lv); for (const el of $$(&#39;[data-vr2]&#39;, props)) { const [k, f] = el.dataset.vr2.split(&#39;.&#39;); o[k][f] = f === &#39;off&#39; ? (parseFloat(el.value) || 0) : (el.value === &#39;assoc&#39; ? &#39;assoc&#39; : +el.value); } const err = doc.vrError(lv, o); if (err) { $(&#39;#vrErr2&#39;).textContent = err; return; } commit(() =&gt; doc.setViewRange(lv, o)); return; }
     if (t.dataset.p) { applyProp(t); return; }
     if (t.dataset.gp) { applyGridProp(t); return; }
     if (!t.closest(&#39;[data-g]&#39;)) return; const id = gid(e);
