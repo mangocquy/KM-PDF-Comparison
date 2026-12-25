@@ -453,7 +453,13 @@
   const edgeBase = () => { const s = styleOf(); return s === 'shaded' || s === 'consistent' ? 0x1b1f27 : 0xeef2f8; };
   const CATS = [['walls', 'Tường'], ['floors', 'Sàn'], ['columns', 'Cột'], ['stairs', 'Cầu thang'], ['railings', 'Lan can'], ['rooms', 'Phòng'], ['areas', 'Diện tích'], ['notes', 'Chú thích'], ['comps', 'Cấu kiện'], ['shafts', 'Giếng'], ['unders', 'Nền ảnh/CAD'], ['curtains', 'Hệ vách kính'], ['mlines', 'Đường mô hình'], ['t3d', 'Chữ 3D'], ['doors', 'Cửa đi'], ['windows', 'Cửa sổ'], ['grids', 'Lưới trục'], ['dims', 'Kích thước'], ['levels', 'Cao độ (Tầng)'], ['sections', 'Mặt cắt']];
   const vis = (cat) => { const v = doc.viewProp(vkey()).vis; return !v || v[cat] !== false; };
-  function prismGeo(poly, hMm, rise, holes) { const shp = new T.Shape(poly.map((p) => new T.Vector2(p[0] * MM, p[1] * MM))); for (const h of holes || []) shp.holes.push(new T.Path(h.map((p) => new T.Vector2(p[0] * MM, p[1] * MM)))); const geo = new T.ExtrudeGeometry(shp, { depth: hMm * MM, bevelEnabled: false }); geo.rotateX(-Math.PI / 2); if (rise) { const ps = geo.attributes.position; for (let i = 0; i < ps.count; i++) ps.setY(i, ps.getY(i) + rise(ps.getX(i) / MM, -ps.getZ(i) / MM) * MM); geo.computeVertexNormals(); } return geo; }
+  function bandGeo(shp, hMm, cuts) {
+    if (!cuts || !cuts.length) { const g = new T.ExtrudeGeometry(shp, { depth: hMm * MM, bevelEnabled: false }); g.rotateX(-Math.PI / 2); return g; }
+    const eds = [0].concat(cuts, [hMm]), P = [], N = [], U = [];
+    for (let i = 0; i + 1 < eds.length; i++) { const g = new T.ExtrudeGeometry(shp, { depth: (eds[i + 1] - eds[i]) * MM, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.translate(0, eds[i] * MM, 0); P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); U.push(...g.attributes.uv.array); g.dispose(); }
+    const out = new T.BufferGeometry(); out.setAttribute('position', new T.Float32BufferAttribute(P, 3)); out.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); out.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); return out;
+  }
+  function prismGeo(poly, hMm, rise, holes, cuts) { const shp = new T.Shape(poly.map((p) => new T.Vector2(p[0] * MM, p[1] * MM))); for (const h of holes || []) shp.holes.push(new T.Path(h.map((p) => new T.Vector2(p[0] * MM, p[1] * MM)))); const geo = bandGeo(shp, hMm, cuts); if (rise) { const ps = geo.attributes.position; for (let i = 0; i < ps.count; i++) ps.setY(i, ps.getY(i) + rise(ps.getX(i) / MM, -ps.getZ(i) / MM) * MM); geo.computeVertexNormals(); } return geo; }
   function solidMat(color) {
     const st = styleOf(), flat = S.view !== '3d';
     if (st === 'wire') return flat ? new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false }) : new T.MeshStandardMaterial({ color, wireframe: true });
@@ -473,8 +479,8 @@
     const keep = MD.flatFilterSegs(segs, fv.vols, fv.u), pos = []; for (const [a, b] of keep) pos.push(a[0] * MM, (a[2] - z0) * MM, -a[1] * MM, b[0] * MM, (b[2] - z0) * MM, -b[1] * MM);
     eg.dispose(); const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); return g;
   }
-  function addSolid(poly, z0, z1, color, mud, eud, on, rise, holes, fv) {
-    const geo = prismGeo(poly, z1 - z0, rise, holes), mesh = new T.Mesh(geo, solidMat(color)); mesh.position.y = z0 * MM; Object.assign(mesh.userData, mud, { on });
+  function addSolid(poly, z0, z1, color, mud, eud, on, rise, holes, fv, cuts) {
+    const geo = prismGeo(poly, z1 - z0, rise, holes, cuts), mesh = new T.Mesh(geo, solidMat(color)); mesh.position.y = z0 * MM; Object.assign(mesh.userData, mud, { on });
     if (on && mesh.material.emissive) mesh.material.emissive = new T.Color(0x1c4a9a); wallsGroup.add(mesh);
     const em = new T.LineBasicMaterial({ color: on ? 0x6aa6ff : edgeBase() }); if (styleOf() === 'wire' && S.view !== '3d') em.depthTest = false;
     let eg0 = new T.EdgesGeometry(geo, 25); if (fv) eg0 = flatEdges(eg0, fv, z0); const ed = new T.LineSegments(joinEdges(eg0, eud && (eud.ekey || (eud.wid ? 'w' + eud.wid : null)), z0), em); ed.visible = S.showEdges || S.view !== '3d'; Object.assign(ed.userData, eud); ed.position.y = z0 * MM; wallsGroup.add(ed); return mesh;
@@ -485,7 +491,7 @@
     if (vis('walls')) for (const w of doc.walls.filter(ph)) {
       const g = doc.group(w.grp), on = S.sel.includes(w.id);
       const pcs = doc.wallPieces(w), L0 = doc.length(w) || 1, fv = pcs.length > 1 ? { vols: pcs, u: [(w.b[0] - w.a[0]) / L0, (w.b[1] - w.a[1]) / L0] } : null;
-      for (const sl of pcs) addSolid(sl.poly, sl.z0, sl.z1, g.color, { id: w.id }, { wid: w.id }, on, undefined, undefined, fv); // chỗ giao tường vát góc, phần nhô ngoài chỗ giao cắt vuông góc, có khoét cửa
+      for (const sl of pcs) addSolid(sl.poly, sl.z0, sl.z1, g.color, { id: w.id }, { wid: w.id }, on, undefined, undefined, fv, fv ? [...new Set(pcs.flatMap((q) => [q.z0, q.z1]).filter((z) => z > sl.z0 + 0.5 && z < sl.z1 - 0.5))].sort((a, b) => a - b).map((z) => z - sl.z0) : null); // chỗ giao tường vát góc, phần nhô ngoài chỗ giao cắt vuông góc, có khoét cửa
     }
     if (vis('floors')) for (const f of doc.floors.filter(ph)) { const z = doc.floorZ(f), k = 'f' + f.id; addSolid(f.pts, z.z0, z.z1, f.color, { key: k }, { ekey: k }, S.esel === k, doc.roofRise(f), doc.holesFor(f)); }
     if (vis('railings')) for (const r of doc.railings.filter(ph)) { const z = doc.railZ(r), k = 'r' + r.id; addSolid(doc.railPoly(r), z.z0, z.z1, r.color, { key: k }, { ekey: k }, S.esel === k); }
