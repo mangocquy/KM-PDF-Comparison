@@ -7,7 +7,7 @@
   const S = { pdf: null, bytes: null, name: '', page: 1, num: 0, zoom: 1.25, vp: null, doc: new Model.RiotDoc(), tool: 'select', msel: [], zsel: [], box: null, draft: null, edge: 'seg', zmode: 'rect', anchor: null, press: null, sel: null, cursor: null, drag: null, task: null, undo: [], calPts: null, license: null };
 
   const TOOLS = [
-    ['select', 'V', 'Chọn', 'Chọn / sửa điểm. Kéo điểm để chỉnh; nhấp đúp lên cạnh để thêm điểm; Alt+nhấp điểm để xóa; chuột phải lên cạnh để đổi thẳng ↔ cong; Delete để xóa.'],
+    ['select', 'V', 'Chọn', 'Chọn / sửa điểm. Kéo điểm để chỉnh; nhấp đúp lên cạnh để thêm điểm; Alt+nhấp điểm để xóa; chuột phải lên vùng/đường để mở menu: Thêm điểm / Xóa điểm / Chuyển cung; Delete để xóa.'],
     ['calib', 'K', 'Tỉ lệ', 'Chỉnh tỉ lệ: bấm 2 điểm của một kích thước đã biết (con trỏ tự hút vào đầu mút/nét của bản vẽ; giữ Alt để tắt hút), rồi nhập số thật.'],
     ['length', 'L', 'Đường line', 'Vẽ đường line (đơn hoặc nối tiếp): bấm từng điểm, mỗi đường tự đặt tên Line 1, 2… và vào bảng thống kê chiều dài; bấm Esc để kết thúc đường đang vẽ (Esc lần nữa để thoát lệnh); phím A bật/tắt cung (bấm điểm giữa cung rồi điểm cuối); Enter hoặc nhấp đúp để kết thúc; Shift giữ thẳng góc; Backspace lùi một điểm.'],
     ['zone', 'Z', 'Zone', 'Vẽ Zone: mặc định kéo chuột để được hình chữ nhật. Giữ chuột trái khoảng 2 giây để chọn Zigzag hoặc Tròn. Khi đang bo zigzag, giữ Ctrl để chọn cạnh thẳng / cung. Enter hoặc bấm lại điểm đầu để khép kín.'],
@@ -492,12 +492,14 @@
     for (const s of P.segments) { if (same(s.a, old)) s.a = np.slice(); if (same(s.b, old)) s.b = np.slice(); }
   }
   function startDrag(e, P, i, key) {
+    if (e.button !== 0) return; // chuột phải dành cho menu sửa điểm
     e.stopPropagation(); e.preventDefault();
     S.undo.push(JSON.stringify(S.doc.toJSON()));
     const s = P.segments[i]; S.drag = { P, i, key, old: key === 'mid' ? null : (key === 'b' ? s.b.slice() : s.a.slice()) };
     $('#ov').setPointerCapture(e.pointerId);
   }
   function startEdgeDrag(e, P, i) {
+    if (e.button !== 0) return;
     e.stopPropagation(); e.preventDefault();
     const now = performance.now(), ld = S.lastDown; S.lastDown = { t: now, x: e.clientX, y: e.clientY };
     if (ld && now - ld.t < 380 && Math.hypot(e.clientX - ld.x, e.clientY - ld.y) < 6) { S.lastDown = null; return onDbl(e); }
@@ -524,7 +526,7 @@
     });
     return best && best.d <= 10 ? best : null;
   }
-  function insertVertex(P, hit) {
+  function insertVertex(P, hit) { 
     const s = P.segments[hit.i];
     if (s.type === 'seg') { P.segments.splice(hit.i, 1, Shp.seg(s.a, hit.q), Shp.seg(hit.q, s.b)); return; }
     const { c, ta, delta } = Shp.sweep(s); let d = Math.atan2(hit.q[1] - c[1], hit.q[0] - c[0]) - ta;
@@ -533,7 +535,7 @@
     P.segments.splice(hit.i, 1, arcBetween(s.a, arcPoint(s, u / 2), q), arcBetween(q, arcPoint(s, (1 + u) / 2), s.b));
   }
   function removeVertex(P, i) {
-    const segs = P.segments; if (segs.length <= 1) return toast('Đường chỉ còn một cạnh, không xóa thêm điểm được', 'err');
+    const segs = P.segments; if (segs.length <= 1 || (P.closed && segs.length <= 3)) return toast('Không xóa thêm điểm được: hình chỉ còn ' + (P.closed ? '3 điểm' : 'một cạnh'), 'err');
     mutate(() => {
       const prev = i > 0 ? i - 1 : (P.closed ? segs.length - 1 : -1);
       if (prev < 0) segs.splice(0, 1); else { const a = segs[prev].a, b = segs[i].b; segs.splice(Math.max(prev, i), 1); segs[Math.min(prev, i)] = Shp.seg(a, b); }
@@ -925,12 +927,60 @@
     ta.onkeydown = (ev) => { ev.stopPropagation(); if (ev.key === 'Escape') { ev.preventDefault(); finish(true); } /* Esc: kết thúc gõ chữ, giữ chữ đã gõ (không hủy) */ else if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); finish(true); } };
     ta.focus(); ta.select();
   }
-  function onCtx(e) {
-    e.preventDefault(); if (S.tool !== 'select') return;
-    const t = selTarget(); if (!t || !t.path) return;
-    const r = $('#ov').getBoundingClientRect(), hit = nearestEdge(t.path, e.clientX - r.left, e.clientY - r.top);
-    if (hit) toggleArc(t.path, hit);
+  /* ---------- sửa điểm của vùng/đường: chuột phải → menu 3 lựa chọn (Thêm điểm / Xóa điểm / Chuyển cung) ---------- */
+  const PE_TXT = { add: ['Thêm điểm', 'Thêm điểm: rê chuột vào cạnh muốn thêm điểm rồi bấm. Bấm nhiều lần để thêm nhiều điểm; Esc để thoát.'], remove: ['Xóa điểm', 'Xóa điểm: bấm vào điểm muốn xóa, 2 điểm kề bên sẽ nối thành đoạn thẳng. Esc để thoát.'], arc: ['Chuyển thành cung', 'Chuyển thành cung: bấm vào cạnh muốn uốn cong (bấm lại vào cạnh cong để trả về thẳng). Esc để thoát.'] };
+  function closeCtxMenu() { const m = document.getElementById('peMenu'); if (m) m.remove(); }
+  function exitPe() { S.pe = null; const b = document.getElementById('peBar'); if (b) b.remove(); const h = document.getElementById('peHover'); if (h) h.remove(); $('#ov').style.cursor = ''; }
+  function startPe(mode) {
+    closeCtxMenu(); S.pe = mode; $('#ov').style.cursor = 'crosshair';
+    let b = document.getElementById('peBar'); if (!b) { b = document.createElement('div'); b.id = 'peBar'; $('#pageWrap').parentNode.appendChild(b); }
+    b.innerHTML = '<b></b><span></span><button type="button">Xong (Esc)</button>'; b.firstChild.textContent = PE_TXT[mode][0]; b.children[1].textContent = PE_TXT[mode][1]; b.lastChild.onclick = exitPe;
   }
+  function nearestVertex(P, px, py) {
+    let best = null;
+    P.segments.forEach((sg, i) => { const q = toScr(sg.a), d = Math.hypot(px - q[0], py - q[1]); if (!best || d < best.d) best = { d, i, q }; });
+    if (!P.closed && P.segments.length) { const sg = P.segments[P.segments.length - 1], q = toScr(sg.b), d = Math.hypot(px - q[0], py - q[1]); if (!best || d < best.d) best = { d, i: P.segments.length, q, last: true }; }
+    return best && best.d <= 13 ? best : null;
+  }
+  function peHit(e) {
+    const t = selTarget(); if (!t || !t.path) return null; const r = $('#ov').getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+    return S.pe === 'remove' ? { P: t.path, v: nearestVertex(t.path, px, py) } : { P: t.path, h: nearestEdge(t.path, px, py) };
+  }
+  function peHover(e) {
+    const old = document.getElementById('peHover'); if (old) old.remove(); if (!S.pe) return;
+    const k = peHit(e); if (!k) return; const g = el('g', { id: 'peHover', style: 'pointer-events:none' }, $('#ov'));
+    if (S.pe === 'remove') { if (k.v) { el('circle', { cx: k.v.q[0], cy: k.v.q[1], r: 9, fill: 'rgba(229,56,59,.25)', stroke: '#e5383b', 'stroke-width': 2 }, g); } return; }
+    if (!k.h) return; const sg = k.P.segments[k.h.i], pts = sg.type === 'arc' ? Array.from({ length: 49 }, (_, j) => arcPoint(sg, j / 48)) : [sg.a, sg.b];
+    el('path', { d: pts.map((q, j) => { const c = toScr(q); return (j ? 'L' : 'M') + c[0] + ' ' + c[1]; }).join(' '), fill: 'none', stroke: S.pe === 'add' ? '#1fb36b' : '#ff9f1c', 'stroke-width': 4, 'stroke-linecap': 'round', opacity: 0.85 }, g);
+    if (S.pe === 'add') { const c = toScr(k.h.q); el('circle', { cx: c[0], cy: c[1], r: 6, fill: '#fff', stroke: '#1fb36b', 'stroke-width': 2.5 }, g); }
+  }
+  function peApply(e) { 
+    const k = peHit(e); if (!k) return toast('Hãy chọn một vùng / đường trước (bấm vào nó) rồi bấm chuột phải', 'err');
+    if (S.pe === 'add') { if (k.h) mutate(() => insertVertex(k.P, k.h)); }
+    else if (S.pe === 'arc') { if (k.h) toggleArc(k.P, k.h); }
+    else if (k.v) {
+      const P = k.P, segs = P.segments, n = segs.length;
+      if (k.v.last) { if (n <= 1) return toast('Đường chỉ còn một cạnh', 'err'); mutate(() => { segs.pop(); }); }
+      else if (P.closed && n <= 3) toast('Vùng kín cần ít nhất 3 điểm, không xóa thêm được', 'err');
+      else removeVertex(P, k.v.i);
+    }
+    peHover(e);
+  }
+  function onCtx(e) {
+    e.preventDefault(); closeCtxMenu(); if (S.tool !== 'select' || !S.pdf) return;
+    if (S.pe) return exitPe();
+    const els = document.elementsFromPoint(e.clientX, e.clientY), gz = els.map((x) => x.closest && x.closest('g[data-kind=zone]')).find(Boolean), gi = els.map((x) => x.closest && x.closest('g[data-kind=item]')).find(Boolean);
+    if (gz) { const id = +gz.dataset.id; if (!(S.sel && S.sel.kind === 'zone' && S.sel.id === id)) { S.msel = []; S.zsel = []; S.sel = { kind: 'zone', id }; refresh(); } }
+    else if (gi) { const id = +gi.dataset.id, it = S.doc.findItem(id); if (it && it.path) { if (!(S.sel && S.sel.kind === 'item' && S.sel.id === id)) { S.msel = []; S.zsel = []; S.sel = { kind: 'item', id }; refresh(); } } }
+    const t = selTarget(); if (!t || !t.path) return;
+    const m = document.createElement('div'); m.id = 'peMenu'; m.style.left = e.clientX + 'px'; m.style.top = e.clientY + 'px';
+    [['add', '＋', 'Add point', 'Thêm điểm lên cạnh'], ['remove', '−', 'Remove point', 'Xóa điểm'], ['arc', '⌒', 'Convert to arc', 'Chuyển cạnh thành cung']].forEach(([k, ic, en, vi]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.innerHTML = '<i>' + ic + '</i><span>' + en + '</span><small>' + vi + '</small>'; b.onclick = () => startPe(k); m.appendChild(b);
+    });
+    document.body.appendChild(m);
+    const off = (ev) => { if (!m.contains(ev.target)) { closeCtxMenu(); document.removeEventListener('pointerdown', off, true); } }; setTimeout(() => document.addEventListener('pointerdown', off, true), 0);
+  }
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (S.pe) { exitPe(); e.stopImmediatePropagation(); } closeCtxMenu(); } }, true);
 
   /* ---------- hộp thoại ---------- */
   function parseLen(str) {
@@ -1140,7 +1190,7 @@
     if (window.pdfjsLib && !pdfjsLib.GlobalWorkerOptions.workerSrc) pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';
     buildTools(); setTool('select'); initCollapse();
     const ov = $('#ov');
-    ov.addEventListener('pointerdown', onDown); ov.addEventListener('pointermove', onMove); ov.addEventListener('pointerup', onUp); ov.addEventListener('contextmenu', onCtx);
+    ov.addEventListener('pointerdown', (e) => { if (S.pe) { e.stopImmediatePropagation(); e.preventDefault(); if (e.button === 0) peApply(e); } }, true); ov.addEventListener('pointermove', (e) => { if (S.pe) peHover(e); }); ov.addEventListener('pointerdown', onDown); ov.addEventListener('pointermove', onMove); ov.addEventListener('pointerup', onUp); ov.addEventListener('contextmenu', onCtx);
     $('#btnClose').onclick = () => closeFile(false); $('#btnOpen').onclick = () => $('#fileIn').click(); $('#fileIn').onchange = (e) => { openFile(e.target.files[0]); e.target.value = ''; };
     $('#btnSave').onclick = savePdf; $('#btnCsv').onclick = exportCsv; $('#btnUndo').onclick = undo;
     $('#pgPrev').onclick = () => gotoPage(S.page - 1); $('#pgNext').onclick = () => gotoPage(S.page + 1); $('#pgNum').onchange = (e) => gotoPage(+e.target.value);
