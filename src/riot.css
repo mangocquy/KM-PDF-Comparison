@@ -156,3 +156,4 @@ a.btn{text-decoration:none;color:var(--text)}
 #calSec h4{display:flex;align-items:center;justify-content:space-between}
 .opdef{gap:8px;flex-wrap:wrap;align-items:center;font-size:12px}.opdef b{min-width:58px}.opdef input{width:64px}
 .seg{display:flex;gap:6px;margin:6px 0}.seg .btn{flex:1}.seg .btn.on{border-color:var(--accent);color:var(--accent)}.opdef.cur b{color:var(--accent)}
+.side input[type=number]{background:var(--bg2);border:1px solid var(--line);border-radius:7px;padding:4px 6px;color:var(--text);min-width:0}

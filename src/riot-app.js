@@ -11,7 +11,7 @@
     ['calib', 'K', 'Tỉ lệ', 'Chỉnh tỉ lệ: bấm 2 điểm của một kích thước đã biết (con trỏ tự hút vào đầu mút/nét của bản vẽ; giữ Alt để tắt hút), rồi nhập số thật.'],
     ['length', 'L', 'Đường line', 'Vẽ đường line (đơn hoặc nối tiếp): bấm từng điểm, mỗi đường tự đặt tên Line 1, 2… và vào bảng thống kê chiều dài; bấm Esc để kết thúc đường đang vẽ (Esc lần nữa để thoát lệnh); phím A bật/tắt cung (bấm điểm giữa cung rồi điểm cuối); Enter hoặc nhấp đúp để kết thúc; Shift giữ thẳng góc; Backspace lùi một điểm.'],
     ['wall', 'W', 'Tường', 'Vẽ tường: bấm từng điểm như đường line (Esc kết thúc). Chọn nhóm tường ở cột phải; mỗi nhóm có độ dày và chiều cao, diện tích tường = chiều dài × chiều cao.'],
-    ['opening', 'O', 'Lỗ mở', 'Lỗ mở tường: chọn Cửa đi hoặc Cửa sổ ở cột phải, rồi bấm vào nét tường để gắn (tự trừ diện tích tường). Chọn cửa rồi kéo để trượt dọc tường.'],
+    ['opening', 'O', 'Cửa', 'Lỗ mở tường (cửa đi / cửa sổ): chọn Cửa đi hoặc Cửa sổ ở cột phải, rồi bấm vào nét tường để gắn (tự trừ diện tích tường). Chọn cửa rồi kéo để trượt dọc tường.'],
     ['zone', 'Z', 'Zone', 'Vẽ Zone: mặc định kéo chuột để được hình chữ nhật. Giữ chuột trái khoảng 2 giây để chọn Zigzag hoặc Tròn. Khi đang bo zigzag, giữ Ctrl để chọn cạnh thẳng / cung. Enter hoặc bấm lại điểm đầu để khép kín.'],
     ['hole', 'H', 'Lỗ', 'Khoét lỗ: vẽ phần cần trừ ngay trong Zone (tự nhận Zone chứa nó) (cách vẽ giống Zone: kéo chữ nhật, giữ 2 giây để chọn Zigzag/Tròn, giữ Ctrl để đổi cạnh).'],
     ['dim', 'D', 'Kích thước', 'Thước kích thước: bấm điểm đầu, điểm cuối (giữ Shift để khoá góc 0/45/90/135/180°), rồi bấm vị trí đặt đường kích thước. Có số mm và tích 2 đầu.'],
@@ -1157,13 +1157,13 @@
   const penBtn = (title, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'pen'; b.textContent = '✎'; b.title = title; b.onclick = (e) => { e.stopPropagation(); fn(); }; return b; };
   // mỗi chức năng một phần cài đặt riêng: chỉ hiện phần của công cụ đang dùng hoặc của đối tượng đang chọn
   function applyFeatureVis() {
-    const f = new Set(), T = { length: ['line', 'grp'], wall: ['wall'], opening: ['opening', 'wall'], zone: ['zone'], hole: ['zone'], count: ['pt', 'grp'] };
+    const f = new Set(), T = { length: ['line', 'grp'], wall: ['wall'], opening: ['opening'], zone: ['zone'], hole: ['zone'], count: ['pt', 'grp'] };
     (T[S.tool] || []).forEach((x) => f.add(x));
     for (const k of (S.tool === 'select' ? curSet() : [])) { // đang dùng công cụ vẽ nào thì chỉ hiện cài đặt của công cụ đó; đối tượng đang chọn chỉ quyết định khi ở lệnh Chọn
       if (k.kind === 'zone') { f.add('zone'); continue; }
       const it = S.doc.findItem(k.id); if (!it || it.type !== 'measure') continue;
       if (it.kind === 'length') { f.add('line'); f.add('grp'); } else if (it.kind === 'count') { f.add('pt'); f.add('grp'); }
-      else if (it.kind === 'wall') f.add('wall'); else if (it.kind === 'opening') { f.add('opening'); f.add('wall'); } else if (it.kind === 'area') f.add('zone');
+      else if (it.kind === 'wall') f.add('wall'); else if (it.kind === 'opening') f.add('opening'); else if (it.kind === 'area') f.add('zone');
     }
     let any = false;
     document.querySelectorAll('#side > section[data-for]').forEach((sec) => { const on = f.has(sec.dataset.for); sec.classList.toggle('fh', !on); any = any || on; });
