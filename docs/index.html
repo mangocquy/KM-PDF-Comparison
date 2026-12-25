@@ -6573,7 +6573,8 @@ button,input,select{font:inherit;color:inherit}
 .main{display:flex;flex:1;min-height:0}
 .side{flex:none;background:var(--panel);overflow:auto}
 .side.left{width:272px;border-right:1px solid var(--line)}.side.right{width:250px;border-left:1px solid var(--line)}
-.vp{position:relative;flex:1;min-width:0;background:#1a2130}
+.vwrap{display:flex;flex-direction:column;flex:1;min-width:0;min-height:0}
+.vp{position:relative;flex:1;min-width:0;min-height:0;background:#1a2130}
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none;touch-action:none}
 #noGl[hidden]{display:none}
 #noGl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:40px;text-align:center;color:var(--warn)}
@@ -6755,6 +6756,13 @@ table.sch{border-collapse:collapse;width:100%;background:#fff}table.sch th,table
 .ctxm .cl{flex:1}.ctxm .ch{opacity:.55;font-size:11px}.ctxm .ca{opacity:.7}.ctxm .cs{height:1px;background:#33425e;margin:4px 0}
 .ctxm .sub{display:none;position:absolute;left:100%;top:-5px}.ctxm .ci.hs:hover&gt;.sub{display:block}.ctxm.flip .sub{left:auto;right:100%}
 
+.vtabs{display:flex;gap:2px;height:30px;flex:none;background:#151b28;border-bottom:1px solid #2a3550;padding:4px 6px 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.vtabs::-webkit-scrollbar{display:none}
+.vt{display:flex;align-items:center;gap:8px;flex:none;max-width:200px;padding:0 6px 0 12px;font-size:12px;color:#9aa6bd;background:#1d2636;border:1px solid #2a3550;border-bottom:0;border-radius:6px 6px 0 0;cursor:default;user-select:none}
+.vt:hover{background:#26324a;color:#d9dee8}.vt.on{background:#1a2130;color:#fff;box-shadow:inset 0 2px 0 #4c8dff}
+.vtl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vtx{width:16px;height:16px;line-height:15px;text-align:center;border-radius:3px;font-size:14px;opacity:.6}.vtx:hover{background:#3a4a6c;opacity:1}
+
 &lt;/style&gt;
 &lt;/head&gt;
 &lt;body&gt;
@@ -6775,6 +6783,7 @@ table.sch{border-collapse:collapse;width:100%;background:#fff}table.sch th,table
   &lt;div id=&quot;optbar&quot; hidden&gt;&lt;/div&gt;
   &lt;div class=&quot;main&quot;&gt;
     &lt;aside id=&quot;props&quot; class=&quot;side left&quot;&gt;&lt;/aside&gt;
+    &lt;div class=&quot;vwrap&quot;&gt;&lt;nav id=&quot;vtabs&quot; class=&quot;vtabs&quot;&gt;&lt;/nav&gt;
     &lt;section class=&quot;vp&quot; id=&quot;vp&quot;&gt;
       &lt;canvas id=&quot;gl&quot; tabindex=&quot;0&quot;&gt;&lt;/canvas&gt;
       &lt;div id=&quot;noGl&quot; hidden&gt;Trình duyệt không bật được WebGL nên chưa dựng được 3D. Hãy thử Chrome hoặc Edge bản mới.&lt;/div&gt;
@@ -6791,7 +6800,7 @@ table.sch{border-collapse:collapse;width:100%;background:#fff}table.sch th,table
       &lt;div class=&quot;zgrip&quot; id=&quot;zgripT&quot; hidden title=&quot;Kéo lên/xuống để đổi cao độ đỉnh&quot;&gt;▲&lt;/div&gt;&lt;div class=&quot;zgrip&quot; id=&quot;zgripB&quot; hidden title=&quot;Kéo lên/xuống để đổi cao độ chân&quot;&gt;▼&lt;/div&gt;
       &lt;div class=&quot;grip&quot; id=&quot;gripA&quot; hidden title=&quot;Kéo để dời điểm đầu&quot;&gt;&lt;/div&gt;&lt;div class=&quot;grip&quot; id=&quot;gripB&quot; hidden title=&quot;Kéo để dời điểm cuối&quot;&gt;&lt;/div&gt;
       &lt;div id=&quot;hint&quot;&gt;&lt;/div&gt;
-    &lt;/section&gt;
+    &lt;/section&gt;&lt;/div&gt;
     &lt;aside id=&quot;browser&quot; class=&quot;side right&quot;&gt;&lt;/aside&gt;
   &lt;/div&gt;
   &lt;footer class=&quot;status&quot;&gt;&lt;span id=&quot;stHint&quot;&gt;&lt;/span&gt;&lt;span class=&quot;sp&quot;&gt;&lt;/span&gt;&lt;span id=&quot;stSnap&quot;&gt;&lt;/span&gt;&lt;span id=&quot;stPos&quot;&gt;X: – Y: –&lt;/span&gt;&lt;span id=&quot;stView&quot;&gt;3D&lt;/span&gt;&lt;/footer&gt;
@@ -7975,7 +7984,36 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     box.addEventListener(&#39;pointermove&#39;, (e) =&gt; { if (drag) { const p = toDoc(e); drag.nx = Math.round((drag.ox + p.x - drag.sx) * 2) / 2; drag.ny = Math.round((drag.oy + p.y - drag.sy) * 2) / 2; drag.moved = true; const g = box.querySelector(&#39;[data-vp=&quot;&#39; + drag.id + &#39;&quot;]&#39;); if (g) g.setAttribute(&#39;transform&#39;, &#39;translate(&#39; + drag.nx + &#39;,&#39; + drag.ny + &#39;)&#39;); return; } if (!pan) return; S.vv.x = pan.v.x - (e.clientX - pan.x) / pan.k; S.vv.y = pan.v.y - (e.clientY - pan.y) / pan.k; apply(); });
     box.addEventListener(&#39;pointerup&#39;, () =&gt; { if (drag) { const d = drag; drag = null; if (d.moved) commit(() =&gt; doc.setViewport(curSheet().id, d.id, { x: d.nx, y: d.ny })); return; } pan = null; box.classList.remove(&#39;pan&#39;); });
   })();
-  function setView(v, noFit, lv) { if ((/^sec:/.test(v) &amp;&amp; !doc.section(+v.slice(4))) || (/^sheet:/.test(v) &amp;&amp; !doc.sheet(+v.slice(6))) || (/^sch:/.test(v) &amp;&amp; !doc.schedule(+v.slice(4)))) v = &#39;plan&#39;; S.view = v; vecSync(); if (lv) S.planLevel = lv; if (!noFit) fit(); rebuild(); syncView(); renderBrowser(); renderProps(); redraw(); }
+  /* ---------- tab view (kiểu Revit): mỗi view mở là một tab, nhớ camera ---------- */
+  S.tabs = []; S.tab = 0;
+  const tabKeyEq = (t, v, lv) =&gt; t.view === v &amp;&amp; (v !== &#39;plan&#39; || t.lv === lv);
+  const viewOk = (v) =&gt; !((/^sec:/.test(v) &amp;&amp; !doc.section(+v.slice(4))) || (/^sheet:/.test(v) &amp;&amp; !doc.sheet(+v.slice(6))) || (/^sch:/.test(v) &amp;&amp; !doc.schedule(+v.slice(4))));
+  function tabSave() { const t = S.tabs[S.tab]; if (!t || t.view !== S.view) return; t.cam = Object.assign({}, V); t.vv = S.vv ? Object.assign({}, S.vv) : null; if (S.view === &#39;plan&#39;) t.lv = S.planLevel; }
+  function pruneTabs() {
+    const act = S.tabs[S.tab]; if (act &amp;&amp; act.view === S.view &amp;&amp; S.view === &#39;plan&#39;) act.lv = S.planLevel;
+    const seen = [], list = (act ? [act] : []).concat(S.tabs.filter((t) =&gt; t !== act));
+    for (const t of list) { if (!viewOk(t.view)) continue; if (!doc.levels.some((l) =&gt; l.id === t.lv)) t.lv = doc.levels[0].id; if (seen.some((q) =&gt; tabKeyEq(q, t.view, t.lv))) continue; seen.push(t); }
+    S.tabs = S.tabs.filter((t) =&gt; seen.includes(t)); let i = S.tabs.findIndex((t) =&gt; tabKeyEq(t, S.view, S.planLevel));
+    if (i &lt; 0) { S.tabs.push({ view: S.view, lv: S.planLevel, cam: null, vv: null }); i = S.tabs.length - 1; } S.tab = i;
+  }
+  function tabLabel(t) { const base = VIEWS[t.view] || t.view; if (t.view !== &#39;plan&#39;) return base; const l = doc.levels.find((q) =&gt; q.id === t.lv); return base + (l ? &#39; – &#39; + l.name : &#39;&#39;); }
+  function renderTabs() {
+    const el = $(&#39;#vtabs&#39;); if (!el) return;
+    el.innerHTML = S.tabs.map((t, i) =&gt; &#39;&lt;div class=&quot;vt&#39; + (i === S.tab ? &#39; on&#39; : &#39;&#39;) + &#39;&quot; data-vt=&quot;&#39; + i + &#39;&quot; title=&quot;&#39; + esc(tabLabel(t)) + &#39;&quot;&gt;&lt;span class=&quot;vtl&quot;&gt;&#39; + esc(tabLabel(t)) + &#39;&lt;/span&gt;&lt;span class=&quot;vtx&quot; data-vtx=&quot;&#39; + i + &#39;&quot; title=&quot;Đóng tab&quot;&gt;×&lt;/span&gt;&lt;/div&gt;&#39;).join(&#39;&#39;);
+    const on = el.querySelector(&#39;.vt.on&#39;); if (on &amp;&amp; on.scrollIntoView) { const l = on.offsetLeft, r = l + on.offsetWidth; if (l &lt; el.scrollLeft) el.scrollLeft = l; else if (r &gt; el.scrollLeft + el.clientWidth) el.scrollLeft = r - el.clientWidth; }
+  }
+  function closeTab(i) {
+    if (S.tabs.length &lt;= 1) return toast(&#39;Phải giữ lại ít nhất một tab.&#39;, &#39;err&#39;); tabSave(); const wasAct = i === S.tab, t = S.tabs[i]; S.tabs.splice(i, 1);
+    if (!wasAct) { S.tab = S.tabs.indexOf(S.tabs.find((q) =&gt; q.view === S.view &amp;&amp; (S.view !== &#39;plan&#39; || q.lv === S.planLevel))); renderTabs(); return; }
+    const n = S.tabs[Math.min(i, S.tabs.length - 1)]; S.tab = -1; setView(n.view, false, n.view === &#39;plan&#39; ? n.lv : 0);
+  }
+  function setView(v, noFit, lv) {
+    if (!viewOk(v)) v = &#39;plan&#39;; const lvl = lv || S.planLevel; tabSave(); const same = S.view === v &amp;&amp; (v !== &#39;plan&#39; || S.planLevel === lvl) &amp;&amp; S.tabs[S.tab] &amp;&amp; S.tabs[S.tab].view === v;
+    let idx = S.tabs.findIndex((t) =&gt; tabKeyEq(t, v, lvl)), fresh = false; if (idx &lt; 0) { S.tabs.push({ view: v, lv: lvl, cam: null, vv: null }); idx = S.tabs.length - 1; fresh = true; }
+    S.tab = idx; const t = S.tabs[idx]; S.view = v; if (lv) S.planLevel = lv; else if (v === &#39;plan&#39; &amp;&amp; !fresh) S.planLevel = t.lv;
+    if (!fresh &amp;&amp; !same &amp;&amp; t.cam) { Object.assign(V, t.cam); S.vv = t.vv; noFit = true; }
+    vecSync(); if (!noFit) fit(); rebuild(); syncView(); renderBrowser(); renderProps(); renderTabs(); redraw();
+  }
 
   /* ---------- dựng khối tường ---------- */
   function disposeGroup(g) { for (const c of g.children.slice()) { g.remove(c); c.traverse((o) =&gt; { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); } }
@@ -8912,6 +8950,15 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     if (t) { if (t.k) { if (S.esel !== t.k) setE(t.k); } else if (t.w) { if (!S.sel.includes(t.w) || S.esel) setSel(S.sel.includes(t.w) ? S.sel : [t.w]); } else if (t.g) { if (S.gsel !== t.g) selectGrid(t.g); } showCtx(e.clientX, e.clientY, selItems()); return; }
     showCtx(e.clientX, e.clientY, emptyItems());
   }
+  (() =&gt; {
+    const el = $(&#39;#vtabs&#39;); if (!el) return;
+    el.addEventListener(&#39;click&#39;, (e) =&gt; { const x = e.target.closest(&#39;[data-vtx]&#39;); if (x) { closeTab(+x.dataset.vtx); return; } const t = e.target.closest(&#39;[data-vt]&#39;); if (!t) return; const i = +t.dataset.vt; if (i === S.tab) return; const q = S.tabs[i]; if (q) setView(q.view, false, q.view === &#39;plan&#39; ? q.lv : 0); });
+    el.addEventListener(&#39;auxclick&#39;, (e) =&gt; { if (e.button !== 1) return; const t = e.target.closest(&#39;[data-vt]&#39;); if (t) { e.preventDefault(); closeTab(+t.dataset.vt); } });
+    el.addEventListener(&#39;mousedown&#39;, (e) =&gt; { if (e.button === 1) e.preventDefault(); });
+    el.addEventListener(&#39;wheel&#39;, (e) =&gt; { el.scrollLeft += e.deltaY; });
+    el.addEventListener(&#39;contextmenu&#39;, (e) =&gt; { e.preventDefault(); const t = e.target.closest(&#39;[data-vt]&#39;); if (!t) return; const i = +t.dataset.vt;
+      showCtx(e.clientX, e.clientY, [{ label: &#39;Đóng&#39;, fn: () =&gt; closeTab(i) }, { label: &#39;Đóng các tab khác&#39;, off: S.tabs.length &lt; 2, fn: () =&gt; { const q = S.tabs[i]; tabSave(); S.tabs = [q]; S.tab = 0; setView(q.view, false, q.view === &#39;plan&#39; ? q.lv : 0); } }, { label: &#39;Đóng các tab bên phải&#39;, off: i &gt;= S.tabs.length - 1, fn: () =&gt; { const q = S.tabs[S.tab]; S.tabs.splice(i + 1); if (S.tab &gt; i) { S.tab = i; setView(S.tabs[i].view, false, S.tabs[i].view === &#39;plan&#39; ? S.tabs[i].lv : 0); } else renderTabs(); } }]); });
+  })();
   function selectMGroup(id) { S.esel = null; S.lsel = null; S.sel = []; S.gsel = null; S.dsel = null; S.mgs = id; rebuild(); renderAll(); }
   const memberOk = (k) =&gt; k[0] === &#39;w&#39; ? !!doc.wall(+k.slice(1)) : !!elemOf(k);
   function groupMove(gid, d, copy) {
@@ -8983,13 +9030,13 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     open: () =&gt; $(&#39;#fileIn&#39;).click(),
     save: () =&gt; download((doc.name || &#39;bim&#39;) + &#39;.bim.json&#39;, new Blob([JSON.stringify(doc.toJSON(), null, 1)], { type: &#39;application/json&#39; })),
     png: () =&gt; { if (isSheet()) { exportSheet(&#39;svg&#39;); return; } if (isSec()) { const sc = curSec(), o = DR.toSvg(DR.render(doc, { kind: &#39;section&#39;, section: sc, flip: sc.flip }, { viewProp: doc.viewProp(vkey()) }), doc.viewProp(vkey()).scale || 100); download(sc.name + &#39;.svg&#39;, new Blob([o.svg], { type: &#39;image/svg+xml&#39; })); return; } if (!renderer) return; dirty = true; placeCamera(); renderer.render(scene, cam); canvas.toBlob((b) =&gt; b &amp;&amp; download((doc.name || &#39;bim&#39;) + &#39;.png&#39;, b), &#39;image/png&#39;); },
-    new: () =&gt; { if (doc.walls.length &amp;&amp; !window.confirm(&#39;Tạo dự án mới? Các tường chưa lưu sẽ mất.&#39;)) return; endDraft(); doc = new MD.BimDoc(); S.sel = []; S.cur = doc.groups[0].id; S.undo = []; S.redo = []; changed(); fit(); },
+    new: () =&gt; { if (doc.walls.length &amp;&amp; !window.confirm(&#39;Tạo dự án mới? Các tường chưa lưu sẽ mất.&#39;)) return; endDraft(); doc = new MD.BimDoc(); S.sel = []; S.tabs = []; S.cur = doc.groups[0].id; S.undo = []; S.redo = []; changed(); fit(); },
     addgroup: () =&gt; { let g; commit(() =&gt; { g = newGroupFrom(S.cur); }); S.cur = g.id; renderAll(); setTool(&#39;wall&#39;); }
   };
   function toggle(k) { S[k] = !S[k]; if (k === &#39;wire&#39; || k === &#39;showEdges&#39; || k === &#39;showGrid&#39;) rebuild(); syncTools(); redraw(); }
   $(&#39;#fileIn&#39;).addEventListener(&#39;change&#39;, (e) =&gt; {
     const f = e.target.files[0]; e.target.value = &#39;&#39;; if (!f) return;
-    const r = new FileReader(); r.onload = () =&gt; { try { const d = MD.BimDoc.fromJSON(JSON.parse(r.result)); endDraft(); doc = d; S.sel = []; S.cur = doc.groups[0].id; S.undo = []; S.redo = []; changed(); fit(); toast(&#39;Đã mở &#39; + f.name, &#39;ok&#39;); } catch (x) { toast(&#39;File không đọc được: &#39; + x.message, &#39;err&#39;); } };
+    const r = new FileReader(); r.onload = () =&gt; { try { const d = MD.BimDoc.fromJSON(JSON.parse(r.result)); endDraft(); doc = d; S.sel = []; S.tabs = []; S.cur = doc.groups[0].id; S.undo = []; S.redo = []; changed(); fit(); toast(&#39;Đã mở &#39; + f.name, &#39;ok&#39;); } catch (x) { toast(&#39;File không đọc được: &#39; + x.message, &#39;err&#39;); } };
     r.readAsText(f);
   });
   document.addEventListener(&#39;click&#39;, (e) =&gt; { const jb = e.target.closest(&#39;[data-jact]&#39;); if (jb) { const a = jb.dataset.ja, b = jb.dataset.jb; commit(() =&gt; { if (jb.dataset.jact === &#39;unjoin&#39;) doc.removeJoin(a, b); else doc.switchJoin(a, b); }); return; } if (e.target.closest(&#39;[data-cgreset]&#39;) &amp;&amp; S.esel &amp;&amp; S.esel[0] === &#39;v&#39;) { const id = +S.esel.slice(1); commit(() =&gt; doc.resetCurtainGrid(id)); return; } const ga = e.target.closest(&#39;[data-gact]&#39;); if (ga) { const a = ga.dataset.gact, g = doc.mgroup(S.mgs); if (a === &#39;make&#39;) { CMD.mgmake(); return; } if (!g) return; if (a === &#39;move&#39; || a === &#39;copy&#39;) groupMove(g.id, [S.gdx, S.gdy], a === &#39;copy&#39;); else if (a === &#39;ungroup&#39;) { commit(() =&gt; doc.removeMGroup(g.id)); S.mgs = null; renderAll(); } else if (a === &#39;del&#39;) { const mem = g.members.filter(memberOk); commit(() =&gt; { for (const k of mem) doc.removeKey(k); doc.removeMGroup(g.id); }); S.mgs = null; S.esel = null; S.sel = []; renderAll(); } return; } const te = e.target.closest(&#39;[data-tyedit]&#39;); if (te) { const c = te.dataset.tyedit; openTypeDlg(c, +te.dataset.tyid || (c === &#39;column&#39; ? S.ctype : c === &#39;floor&#39; ? S.ftype : S.otype[c])); return; } { if (e.target.closest(&#39;[data-arapply]&#39;)) { CMD.arrayApply(); return; } const ns = e.target.closest(&#39;[data-newsch]&#39;); if (ns) { let sc; commit(() =&gt; { sc = doc.addSchedule(ns.dataset.newsch); }); setView(&#39;sch:&#39; + sc.id); return; } const sa = e.target.closest(&#39;[data-schact]&#39;); if (sa) { const sc = curSch(); if (!sc) return; const act = sa.dataset.schact; if (act === &#39;del&#39;) { commit(() =&gt; doc.removeSchedule(sc.id)); setView(&#39;plan&#39;); } else if (act === &#39;csv&#39;) { const d = doc.scheduleData(sc.cat), a = document.createElement(&#39;a&#39;); a.href = URL.createObjectURL(new Blob([&#39;\ufeff&#39; + CSV([d.cols].concat(d.rows, d.tot ? [d.tot] : []))], { type: &#39;text/csv&#39; })); a.download = sc.name + &#39;.csv&#39;; a.click(); } else window.print(); return; } }
@@ -9464,7 +9511,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     openMap = {}; const tr = browserTree(S.bTab); $(&#39;#bHead&#39;).textContent = BT.find((t) =&gt; t[0] === S.bTab)[1];
     $(&#39;#bTree&#39;).innerHTML = tr.map((n) =&gt; bRender(n, 0, S.bq)).join(&#39;&#39;) || &#39;&lt;div class=&quot;bnote&quot; style=&quot;padding:10px&quot;&gt;Không có kết quả.&lt;/div&gt;&#39;;
   }
-  function renderAll() { renderProps(); renderBrowser(); syncTools(); syncView(); syncRibbon(); }
+  function renderAll() { pruneTabs(); renderTabs(); renderProps(); renderBrowser(); syncTools(); syncView(); syncRibbon(); }
   $(&#39;#browser&#39;).addEventListener(&#39;click&#39;, (e) =&gt; {
     const bt = e.target.closest(&#39;[data-bt]&#39;); if (bt) { S.bTab = bt.dataset.bt; return renderBrowser(); }
     const tg = e.target.closest(&#39;[data-tg]&#39;); if (tg) { const k = tg.dataset.tg; S.bOpen[k] = !(k in S.bOpen ? S.bOpen[k] : openDef(k)); return renderBrowser(); }
