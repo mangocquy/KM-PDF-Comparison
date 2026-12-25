@@ -6862,7 +6862,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     setViewProp(key, patch) { this.viewProps[key] = Object.assign({}, this.viewProps[key], patch); }
     nextLevelName() { let n = this.levels.length + 1; while (this.levels.some((l) =&gt; l.name === &#39;Tầng &#39; + n)) n++; return &#39;Tầng &#39; + n; }
     addLevel(elev, name) { elev = Math.round(+elev); if (!Number.isFinite(elev) || this.levels.some((l) =&gt; Math.abs(l.elev - elev) &lt; 1)) return null; const l = { id: Math.max(0, ...this.levels.map((x) =&gt; x.id)) + 1, name: name || this.nextLevelName(), elev }; this.levels.push(l); this.levels.sort((p, q) =&gt; p.elev - q.elev); return l; }
-    setLevel(id, p) { const l = this.levels.find((x) =&gt; x.id === id); if (!l) return false; const nm = p.name === undefined ? l.name : String(p.name).trim(), el = p.elev === undefined ? l.elev : Math.round(+p.elev); if (!nm || !Number.isFinite(el) || this.levels.some((x) =&gt; x.id !== id &amp;&amp; (x.name === nm || Math.abs(x.elev - el) &lt; 1))) return false; l.name = nm; l.elev = el; this.levels.sort((a, b) =&gt; a.elev - b.elev); return true; }
+    setLevel(id, p) { const l = this.levels.find((x) =&gt; x.id === id); if (!l) return false; const nm = p.name === undefined ? l.name : String(p.name).trim(), el = p.elev === undefined ? l.elev : Math.round(+p.elev); if (!nm || !Number.isFinite(el) || this.levels.some((x) =&gt; x.id !== id &amp;&amp; (x.name === nm || Math.abs(x.elev - el) &lt; 1))) return false; l.name = nm; l.elev = el; this.levels.sort((a, b) =&gt; a.elev - b.elev); return applyExtra(l, p, [&#39;comments&#39;, &#39;story&#39;]); }
     levelUsed(id) { return this.walls.filter((w) =&gt; w.base === id || w.top === id).length + this.floors.filter((f) =&gt; f.base === id).length + this.columns.filter((c) =&gt; c.base === id || c.top === id).length; }
     removeLevel(id) { if (this.levels.length &lt;= 1 || this.levelUsed(id) || !this.levels.some((l) =&gt; l.id === id)) return false; this.levels = this.levels.filter((l) =&gt; l.id !== id); delete this.viewRanges[id]; delete this.viewProps[&#39;plan&#39; + id]; return true; }
     renameLevel(id, name) { name = String(name || &#39;&#39;).trim(); if (!name || this.levels.some((l) =&gt; l.id !== id &amp;&amp; l.name === name)) return false; this.level(id).name = name; return true; }
@@ -7005,6 +7005,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     setOpening(id, p) {
       const o = this.opening(id); if (!o) return false; const n = Object.assign({}, o); for (const k of [&#39;w&#39;, &#39;h&#39;, &#39;sill&#39;, &#39;t&#39;]) if (p[k] !== undefined) { n[k] = +p[k]; if (!(n[k] &gt;= 0) || ((k === &#39;w&#39; || k === &#39;h&#39;) &amp;&amp; !(n[k] &gt; 0))) return false; }
       for (const k of [&#39;hand&#39;, &#39;swing&#39;]) if (p[k] !== undefined) n[k] = +p[k] &lt; 0 ? -1 : 1; if (p.mark !== undefined) n.mark = String(p.mark);
+      if (p.color) n.color = String(p.color); if (!applyExtra(n, p, [&#39;comments&#39;, &#39;fire&#39;, &#39;frame&#39;, &#39;phase&#39;, &#39;phaseDem&#39;, &#39;glaze&#39;])) return false;
       if (!this._openFits(n, n.t, id)) return false; Object.assign(o, n); return true;
     },
     removeOpening(id) { const n = this.openings.length; this.openings = this.openings.filter((o) =&gt; o.id !== id); return n !== this.openings.length; },
@@ -7040,7 +7041,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     addFloor(pts, props) {
       if (!pts || pts.length &lt; 3 || Math.abs(shoelace(pts)) &lt; 1) return null; const f = Object.assign({ id: ++this.eseq.floor, pts: pts.map((p) =&gt; [p[0], p[1]]), base: this.levels[0].id, off: 0, thick: 150, color: &#39;#8f9db3&#39;, mark: &#39;&#39; }, props || {}); f.id = this.eseq.floor; this.floors.push(f); return f;
     },
-    setFloor(id, p) { const f = this.floor(id); if (!f) return false; if (p.thick !== undefined) { if (!(+p.thick &gt; 0)) return false; f.thick = +p.thick; } if (p.off !== undefined) f.off = +p.off || 0; if (p.base !== undefined) f.base = this.level(+p.base).id; if (p.color) f.color = p.color; if (p.mark !== undefined) f.mark = String(p.mark); return true; },
+    setFloor(id, p) { const f = this.floor(id); if (!f) return false; if (p.thick !== undefined) { if (!(+p.thick &gt; 0)) return false; f.thick = +p.thick; } if (p.off !== undefined) f.off = +p.off || 0; if (p.base !== undefined) f.base = this.level(+p.base).id; if (p.color) f.color = p.color; if (p.mark !== undefined) f.mark = String(p.mark); return applyExtra(f, p, [&#39;comments&#39;, &#39;phase&#39;, &#39;phaseDem&#39;, &#39;room&#39;, &#39;struct&#39;, &#39;fn&#39;, &#39;mat&#39;]); },
     removeFloor(id) { const n = this.floors.length; this.floors = this.floors.filter((f) =&gt; f.id !== id); return n !== this.floors.length; },
     /* chu vi khép kín theo các tường đã chọn (nối đầu-cuối): trả về mảng điểm hoặc null */
     loopFromWalls(ids) {
@@ -7060,7 +7061,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     setColumn(id, p) {
       const c = this.column(id); if (!c) return false; for (const k of [&#39;w&#39;, &#39;d&#39;, &#39;h&#39;]) if (p[k] !== undefined) { if (!(+p[k] &gt; 0)) return false; c[k] = +p[k]; }
       for (const k of [&#39;baseOff&#39;, &#39;topOff&#39;, &#39;rot&#39;]) if (p[k] !== undefined) c[k] = +p[k] || 0; if (p.base !== undefined) c.base = this.level(+p.base).id; if (p.top !== undefined) c.top = p.top === &#39;unc&#39; ? &#39;unc&#39; : this.level(+p.top).id;
-      if (p.shape) c.shape = p.shape === &#39;round&#39; ? &#39;round&#39; : &#39;rect&#39;; if (p.px !== undefined) c.p[0] = +p.px; if (p.py !== undefined) c.p[1] = +p.py; if (p.color) c.color = p.color; if (p.mark !== undefined) c.mark = String(p.mark); return true;
+      if (p.shape) c.shape = p.shape === &#39;round&#39; ? &#39;round&#39; : &#39;rect&#39;; if (p.px !== undefined) c.p[0] = +p.px; if (p.py !== undefined) c.p[1] = +p.py; if (p.color) c.color = p.color; if (p.mark !== undefined) c.mark = String(p.mark); return applyExtra(c, p, [&#39;comments&#39;, &#39;phase&#39;, &#39;phaseDem&#39;, &#39;struct&#39;, &#39;mat&#39;]);
     },
     removeColumn(id) { const n = this.columns.length; this.columns = this.columns.filter((c) =&gt; c.id !== id); return n !== this.columns.length; },
   });
@@ -7077,6 +7078,18 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     },
     removeSection(id) { const i = this.sections.findIndex((s) =&gt; s.id === id); if (i &lt; 0) return false; this.sections.splice(i, 1); for (const sh of this.sheets) sh.views = sh.views.filter((v) =&gt; v.view !== &#39;sec:&#39; + id); delete this.viewProps[&#39;sec:&#39; + id]; return true; }
   });
+  /* thông số chung kiểu Revit: kiểm tra giá trị theo kiểu khai báo, trả về false nếu sai */
+  const MAT = { &#39;Bê tông&#39;: &#39;#b9a98f&#39;, &#39;Thép&#39;: &#39;#7f8a99&#39;, &#39;Gỗ&#39;: &#39;#a9743f&#39;, &#39;Gạch&#39;: &#39;#c97b5a&#39;, &#39;Đá granite&#39;: &#39;#8d8d93&#39;, &#39;Kính&#39;: &#39;#8fb8d8&#39; };
+  const EXTRA = { comments: &#39;s&#39;, fire: &#39;s&#39;, frame: &#39;s&#39;, phase: [&#39;new&#39;, &#39;exist&#39;], phaseDem: [&#39;none&#39;, &#39;new&#39;, &#39;exist&#39;], room: &#39;b&#39;, struct: &#39;b&#39;, story: &#39;b&#39;, fn: [&#39;int&#39;, &#39;ext&#39;], glaze: &#39;n&#39;, mat: Object.keys(MAT) };
+  function applyExtra(e, p, keys) {
+    for (const k of keys) {
+      if (p[k] === undefined) continue; const sp = EXTRA[k], v = p[k];
+      if (sp === &#39;s&#39;) e[k] = String(v); else if (sp === &#39;b&#39;) e[k] = v === true || v === &#39;true&#39; || v === 1 || v === &#39;1&#39; || v === &#39;on&#39;;
+      else if (sp === &#39;n&#39;) { const n = +v; if (!(n &gt;= 0.05 &amp;&amp; n &lt;= 1)) return false; e[k] = n; }
+      else if (Array.isArray(sp)) { if (!sp.includes(v)) return false; e[k] = v; if (k === &#39;mat&#39;) e.color = MAT[v]; }
+    }
+    return true;
+  }
   const SHEET_SIZES = { A0: [1189, 841], A1: [841, 594], A2: [594, 420], A3: [420, 297], A4: [297, 210] };
   Object.assign(BimDoc.prototype, {
     sheet(id) { return this.sheets.find((s) =&gt; s.id === id); },
@@ -7100,7 +7113,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     removeViewport(sid, vid) { const s = this.sheet(sid); if (!s) return false; const i = s.views.findIndex((q) =&gt; q.id === vid); if (i &lt; 0) return false; s.views.splice(i, 1); return true; },
     viewUsedOnSheet(view) { return this.sheets.some((s) =&gt; s.views.some((v) =&gt; v.view === view)); }
   });
-  const api = { SHEET_SIZES, OPEN_DEF, shoelace, BimDoc, LOC, arcPoints, VERSION, PALETTE, nearestOnSeg, rayHitSeg, dist };
+  const api = { MAT, SHEET_SIZES, OPEN_DEF, shoelace, BimDoc, LOC, arcPoints, VERSION, PALETTE, nearestOnSeg, rayHitSeg, dist };
   if (typeof module !== &#39;undefined&#39; &amp;&amp; module.exports) module.exports = api; else (root.KMBim = root.KMBim || {}).model = api;
 })(typeof self !== &#39;undefined&#39; ? self : globalThis);
 &lt;/script&gt;
@@ -7637,7 +7650,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     for (const o of doc.openings) {
       if (!vis(o.kind === &#39;door&#39; ? &#39;doors&#39; : &#39;windows&#39;)) continue; const g = doc.openingGeom(o); if (!g) continue; const k = &#39;o&#39; + o.id, hw = o.kind === &#39;door&#39; ? 22 : 12;
       const poly = [[g.p0[0] + g.n[0] * hw, g.p0[1] + g.n[1] * hw], [g.p1[0] + g.n[0] * hw, g.p1[1] + g.n[1] * hw], [g.p1[0] - g.n[0] * hw, g.p1[1] - g.n[1] * hw], [g.p0[0] - g.n[0] * hw, g.p0[1] - g.n[1] * hw]];
-      const m = addSolid(poly, g.z0, g.z1, o.kind === &#39;door&#39; ? &#39;#8a6a4a&#39; : &#39;#8fb8d8&#39;, { key: k }, { ekey: k }, S.esel === k); if (o.kind === &#39;window&#39; &amp;&amp; m.material.color &amp;&amp; styleOf() === &#39;shaded&#39;) { m.material.transparent = true; m.material.opacity = 0.5; m.material.depthWrite = false; }
+      const m = addSolid(poly, g.z0, g.z1, o.color || (o.kind === &#39;door&#39; ? &#39;#8a6a4a&#39; : &#39;#8fb8d8&#39;), { key: k }, { ekey: k }, S.esel === k); if (o.kind === &#39;window&#39; &amp;&amp; m.material.color &amp;&amp; styleOf() === &#39;shaded&#39;) { m.material.transparent = true; m.material.opacity = o.glaze === undefined ? 0.5 : o.glaze; m.material.depthWrite = false; }
     }
     gridGroup.visible = S.showGrid; wallsGroup.visible = S.view !== &#39;plan&#39;; rebuildGrids(); applyHover(); redraw(); if (isVec()) vecRender(false);
   }
@@ -8223,9 +8236,28 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
   }
   const etype = (name, ico, sub) =&gt; &#39;&lt;div class=&quot;ptype&quot;&gt;&lt;div class=&quot;pico&quot;&gt;&lt;svg viewBox=&quot;0 0 24 24&quot;&gt;&#39; + (ICONS[ico] || ICONS.wall) + &#39;&lt;/svg&gt;&lt;/div&gt;&lt;div class=&quot;psel&quot;&gt;&lt;div class=&quot;pk&quot;&gt;&#39; + name + &#39;&lt;/div&gt;&lt;b&gt;&#39; + esc(sub || name) + &#39;&lt;/b&gt;&lt;/div&gt;&lt;/div&gt;&#39;;
   function applyElemProp(t) {
-    const k = S.esel; if (!k) return; const id = +k.slice(1), f = t.dataset.ep; let v = t.type === &#39;number&#39; ? parseFloat(String(t.value).replace(&#39;,&#39;, &#39;.&#39;)) : t.value; if (t.type === &#39;number&#39; &amp;&amp; !Number.isFinite(v)) return renderProps();
+    const k = S.esel; if (!k) return; const id = +k.slice(1), f = t.dataset.ep; let v = t.type === &#39;number&#39; ? parseFloat(String(t.value).replace(&#39;,&#39;, &#39;.&#39;)) : t.type === &#39;checkbox&#39; ? t.checked : t.value; if (t.type === &#39;number&#39; &amp;&amp; !Number.isFinite(v)) return renderProps();
     const run = () =&gt; (k[0] === &#39;s&#39; ? doc.setSection(id, { [f]: v }) : k[0] === &#39;f&#39; ? doc.setFloor(id, { [f]: v }) : k[0] === &#39;c&#39; ? doc.setColumn(id, { [f]: v }) : doc.setOpening(id, { [f]: v })), snap = snapshot(), ok = run(); restore(snap);
     if (!ok) { toast(&#39;Giá trị không hợp lệ hoặc không đủ chỗ trên tường.&#39;, &#39;err&#39;); return renderProps(); } commit(run);
+  }
+  function extraSecs(E, k) {
+    const pk = (f, v) =&gt; &#39;&lt;input type=&quot;checkbox&quot; data-ep=&quot;&#39; + f + &#39;&quot;&#39; + (v ? &#39; checked&#39; : &#39;&#39;) + &#39;&gt;&#39;, ps = (f, opts, val) =&gt; &#39;&lt;select data-ep=&quot;&#39; + f + &#39;&quot;&gt;&#39; + opts.map(([v, l]) =&gt; &#39;&lt;option value=&quot;&#39; + v + &#39;&quot;&#39; + (String(v) === String(val) ? &#39; selected&#39; : &#39;&#39;) + &#39;&gt;&#39; + esc(l) + &#39;&lt;/option&gt;&#39;).join(&#39;&#39;) + &#39;&lt;/select&gt;&#39;, pt = (f, v) =&gt; &#39;&lt;input type=&quot;text&quot; data-ep=&quot;&#39; + f + &#39;&quot; value=&quot;&#39; + esc(v || &#39;&#39;) + &#39;&quot;&gt;&#39;;
+    const mats = Object.keys(MD.MAT).map((m) =&gt; [m, m]), matSel = () =&gt; ps(&#39;mat&#39;, [[&#39;&#39;, &#39;— tự chọn màu —&#39;]].concat(mats), E.mat || &#39;&#39;), m2 = (v) =&gt; f2(v / 1e6), m3 = (v) =&gt; f2(v / 1e9);
+    let h = &#39;&#39;;
+    if (k === &#39;f&#39;) {
+      const per = E.pts.reduce((s, p, i) =&gt; s + MD.dist(p, E.pts[(i + 1) % E.pts.length]), 0), z = doc.floorZ(E);
+      h += psec(&#39;Vật liệu &amp; Công năng&#39;, prow(&#39;Vật liệu&#39;, matSel()) + prow(&#39;Công năng&#39;, ps(&#39;fn&#39;, [[&#39;int&#39;, &#39;Nội thất&#39;], [&#39;ext&#39;, &#39;Ngoại thất&#39;]], E.fn || &#39;int&#39;)) + prow(&#39;Bao phòng&#39;, pk(&#39;room&#39;, E.room !== false)) + prow(&#39;Kết cấu&#39;, pk(&#39;struct&#39;, !!E.struct)))
+        + psec(&#39;Kích thước (tự tính)&#39;, prow(&#39;Chu vi&#39;, fmtM(per), &#39;ro&#39;) + prow(&#39;Thể tích&#39;, m3(doc.floorArea(E) * E.thick) + &#39; m³&#39;, &#39;ro&#39;) + prow(&#39;Cao độ mặt trên (mm)&#39;, Math.round(z.z1), &#39;ro&#39;) + prow(&#39;Cao độ mặt dưới (mm)&#39;, Math.round(z.z0), &#39;ro&#39;));
+    } else if (k === &#39;c&#39;) {
+      const z = doc.columnZ(E), ar = E.shape === &#39;round&#39; ? Math.PI * E.w * E.w / 4 : E.w * E.d;
+      h += psec(&#39;Vật liệu &amp; Kết cấu&#39;, prow(&#39;Vật liệu&#39;, matSel()) + prow(&#39;Kết cấu&#39;, pk(&#39;struct&#39;, !!E.struct)))
+        + psec(&#39;Kích thước (tự tính)&#39;, prow(&#39;Tiết diện&#39;, m2(ar) + &#39; m²&#39;, &#39;ro&#39;) + prow(&#39;Cao thực (mm)&#39;, Math.round(z.z1 - z.z0), &#39;ro&#39;) + prow(&#39;Thể tích&#39;, m3(ar * (z.z1 - z.z0)) + &#39; m³&#39;, &#39;ro&#39;) + prow(&#39;Cao độ chân / đỉnh (mm)&#39;, Math.round(z.z0) + &#39; / &#39; + Math.round(z.z1), &#39;ro&#39;));
+    } else if (k === &#39;o&#39;) {
+      const w = doc.wall(E.wall), g = doc.openingGeom(E);
+      h += psec(&#39;Vật liệu &amp; Hoàn thiện&#39;, prow(&#39;Màu khung/cánh&#39;, &#39;&lt;input type=&quot;color&quot; data-ep=&quot;color&quot; value=&quot;&#39; + (E.color || (E.kind === &#39;door&#39; ? &#39;#8a6a4a&#39; : &#39;#8fb8d8&#39;)) + &#39;&quot;&gt;&#39;) + prow(&#39;Loại khung&#39;, pt(&#39;frame&#39;, E.frame)) + (E.kind === &#39;door&#39; ? prow(&#39;Chịu lửa&#39;, pt(&#39;fire&#39;, E.fire)) : prow(&#39;Độ trong kính (0.05–1)&#39;, &#39;&lt;input type=&quot;number&quot; data-ep=&quot;glaze&quot; step=&quot;0.05&quot; min=&quot;0.05&quot; max=&quot;1&quot; value=&quot;&#39; + (E.glaze === undefined ? 0.5 : E.glaze) + &#39;&quot;&gt;&#39;)))
+        + psec(&#39;Kích thước (tự tính)&#39;, prow(&#39;Cao độ đỉnh cửa (mm)&#39;, g ? Math.round(g.z1) : &#39;&#39;, &#39;ro&#39;) + prow(&#39;Diện tích&#39;, m2(E.w * E.h) + &#39; m²&#39;, &#39;ro&#39;) + prow(&#39;Cao độ ngưỡng tuyệt đối (mm)&#39;, g ? Math.round(g.z0) : &#39;&#39;, &#39;ro&#39;) + prow(&#39;Độ dày tường chủ&#39;, w ? doc.group(w.grp).thickMm + &#39; mm&#39; : &#39;&#39;, &#39;ro&#39;));
+    }
+    return h + psec(&#39;Dữ liệu nhận dạng (bổ sung)&#39;, prow(&#39;Ghi chú (Comments)&#39;, pt(&#39;comments&#39;, E.comments))) + psec(&#39;Giai đoạn&#39;, prow(&#39;Giai đoạn tạo&#39;, ps(&#39;phase&#39;, [[&#39;new&#39;, &#39;Xây mới&#39;], [&#39;exist&#39;, &#39;Hiện trạng&#39;]], E.phase || &#39;new&#39;)) + prow(&#39;Giai đoạn phá dỡ&#39;, ps(&#39;phaseDem&#39;, [[&#39;none&#39;, &#39;Không&#39;], [&#39;new&#39;, &#39;Xây mới&#39;], [&#39;exist&#39;, &#39;Hiện trạng&#39;]], E.phaseDem || &#39;none&#39;)));
   }
   function shVpName(key) { const r = DR.sceneForView(doc, key); return r ? r.name : key; }
   function viewChoices() { const o = []; for (const l of doc.levels) o.push([&#39;plan:&#39; + l.id, &#39;Mặt bằng – &#39; + l.name]); for (const v of [&#39;front&#39;, &#39;right&#39;, &#39;back&#39;, &#39;left&#39;]) o.push([v, VIEWS[v]]); for (const x of doc.sections) o.push([&#39;sec:&#39; + x.id, x.name]); return o; }
@@ -8277,7 +8309,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
       h += &#39;&lt;div class=&quot;ptype&quot;&gt;&lt;div class=&quot;pico&quot;&gt;&lt;svg viewBox=&quot;0 0 24 24&quot;&gt;&#39; + ICONS.level + &#39;&lt;/svg&gt;&lt;/div&gt;&lt;div class=&quot;psel&quot;&gt;&lt;div class=&quot;pk&quot;&gt;Cao độ tầng&lt;/div&gt;&lt;b&gt;Đang đặt&lt;/b&gt;&lt;/div&gt;&lt;/div&gt;&#39; + psec(&#39;Đang đặt&#39;, prow(&#39;Tên tiếp theo&#39;, esc(doc.nextLevelName()), &#39;ro&#39;) + prow(&#39;Số tầng hiện có&#39;, doc.levels.length, &#39;ro&#39;)) + &#39;&lt;p class=&quot;hintp&quot;&gt;Chuyển sang Mặt đứng, rê chuột tới độ cao cần có rồi bấm. Tầng mới tự đặt tên Tầng 2, 3, 4… Chọn đường cao độ để đổi tên / cao độ; Delete để xóa.&lt;/p&gt;&#39;;
     } else if (S.tool === &#39;select&#39; &amp;&amp; S.lsel &amp;&amp; doc.levels.some((l) =&gt; l.id === S.lsel)) {
       const l = doc.level(S.lsel);
-      h += &#39;&lt;div class=&quot;ptype&quot;&gt;&lt;div class=&quot;pico&quot;&gt;&lt;svg viewBox=&quot;0 0 24 24&quot;&gt;&#39; + ICONS.level + &#39;&lt;/svg&gt;&lt;/div&gt;&lt;div class=&quot;psel&quot;&gt;&lt;div class=&quot;pk&quot;&gt;Cao độ tầng&lt;/div&gt;&lt;b&gt;&#39; + esc(l.name) + &#39;&lt;/b&gt;&lt;/div&gt;&lt;/div&gt;&#39; + psec(&#39;Nhận dạng&#39;, prow(&#39;Tên&#39;, &#39;&lt;input type=&quot;text&quot; data-lp=&quot;name&quot; value=&quot;&#39; + esc(l.name) + &#39;&quot;&gt;&#39;) + prow(&#39;Cao độ (mm)&#39;, &#39;&lt;input type=&quot;number&quot; data-lp=&quot;elev&quot; step=&quot;50&quot; value=&quot;&#39; + l.elev + &#39;&quot;&gt;&#39;) + prow(&#39;Số tường dùng tầng này&#39;, doc.levelUsed(l.id), &#39;ro&#39;)) + &#39;&lt;p class=&quot;hintp&quot;&gt;Tường tham chiếu tầng này theo Tầng chân / Tầng đỉnh sẽ đi theo khi đổi cao độ. Xóa chỉ được khi không còn tường nào dùng.&lt;/p&gt;&#39;;
+      h += &#39;&lt;div class=&quot;ptype&quot;&gt;&lt;div class=&quot;pico&quot;&gt;&lt;svg viewBox=&quot;0 0 24 24&quot;&gt;&#39; + ICONS.level + &#39;&lt;/svg&gt;&lt;/div&gt;&lt;div class=&quot;psel&quot;&gt;&lt;div class=&quot;pk&quot;&gt;Cao độ tầng&lt;/div&gt;&lt;b&gt;&#39; + esc(l.name) + &#39;&lt;/b&gt;&lt;/div&gt;&lt;/div&gt;&#39; + psec(&#39;Nhận dạng&#39;, prow(&#39;Tên&#39;, &#39;&lt;input type=&quot;text&quot; data-lp=&quot;name&quot; value=&quot;&#39; + esc(l.name) + &#39;&quot;&gt;&#39;) + prow(&#39;Cao độ (mm)&#39;, &#39;&lt;input type=&quot;number&quot; data-lp=&quot;elev&quot; step=&quot;50&quot; value=&quot;&#39; + l.elev + &#39;&quot;&gt;&#39;) + prow(&#39;Số đối tượng dùng tầng này&#39;, doc.levelUsed(l.id), &#39;ro&#39;) + prow(&#39;Tầng công trình (Building story)&#39;, &#39;&lt;input type=&quot;checkbox&quot; data-lp=&quot;story&quot;&#39; + (l.story !== false ? &#39; checked&#39; : &#39;&#39;) + &#39;&gt;&#39;) + prow(&#39;Ghi chú&#39;, &#39;&lt;input type=&quot;text&quot; data-lp=&quot;comments&quot; value=&quot;&#39; + esc(l.comments || &#39;&#39;) + &#39;&quot;&gt;&#39;) + prow(&#39;Chiều cao đến tầng kế (mm)&#39;, (() =&gt; { const i = doc.levels.indexOf(l), n = doc.levels[i + 1]; return n ? n.elev - l.elev : &#39;—&#39;; })(), &#39;ro&#39;)) + &#39;&lt;p class=&quot;hintp&quot;&gt;Tường tham chiếu tầng này theo Tầng chân / Tầng đỉnh sẽ đi theo khi đổi cao độ. Xóa chỉ được khi không còn tường nào dùng.&lt;/p&gt;&#39;;
     } else if (S.tool === &#39;door&#39; || S.tool === &#39;window&#39;) {
       const k = S.tool, d = S.odef[k], inp = (f, v) =&gt; &#39;&lt;input type=&quot;number&quot; data-od=&quot;&#39; + k + &#39;.&#39; + f + &#39;&quot; step=&quot;50&quot; min=&quot;1&quot; value=&quot;&#39; + v + &#39;&quot;&gt;&#39;;
       h += etype(k === &#39;door&#39; ? &#39;Cửa đi&#39; : &#39;Cửa sổ&#39;, k, &#39;Đang đặt&#39;) + psec(&#39;Đang đặt&#39;, prow(&#39;Rộng (mm)&#39;, inp(&#39;w&#39;, d.w)) + prow(&#39;Cao (mm)&#39;, inp(&#39;h&#39;, d.h)) + prow(&#39;Cao độ ngưỡng (mm)&#39;, inp(&#39;sill&#39;, d.sill)) + prow(&#39;Bản lề&#39;, (S.ohand || 1) &lt; 0 ? &#39;Bên phải&#39; : &#39;Bên trái&#39;, &#39;ro&#39;)) + &#39;&lt;p class=&quot;hintp&quot;&gt;Rê chuột vào tường: ký hiệu &lt;b style=&quot;color:#6ee7a0&quot;&gt;xanh&lt;/b&gt; là đặt được, &lt;b style=&quot;color:#ff6b6b&quot;&gt;đỏ&lt;/b&gt; là không đủ chỗ. Cửa đi mở về phía chuột đang nằm. Space đổi bên bản lề. Đặt xong, chọn cửa để sửa vị trí và kích thước.&lt;/p&gt;&#39;;
@@ -8300,6 +8332,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
         h += etype(E.kind === &#39;door&#39; ? &#39;Cửa đi&#39; : &#39;Cửa sổ&#39;, E.kind, (E.kind === &#39;door&#39; ? &#39;Cửa đi &#39; : &#39;Cửa sổ &#39;) + E.id) + psec(&#39;Ràng buộc&#39;, prow(&#39;Tường chủ&#39;, &#39;Tường &#39; + E.wall, &#39;ro&#39;) + prow(&#39;Vị trí dọc tường (mm)&#39;, pn(&#39;t&#39;, E.t, 10)) + prow(&#39;Cao độ ngưỡng (mm)&#39;, pn(&#39;sill&#39;, E.sill, 50))) + psec(&#39;Kích thước&#39;, prow(&#39;Rộng (mm)&#39;, pn(&#39;w&#39;, E.w, 50)) + prow(&#39;Cao (mm)&#39;, pn(&#39;h&#39;, E.h, 50)))
           + (E.kind === &#39;door&#39; ? psec(&#39;Chiều mở&#39;, prow(&#39;Bản lề&#39;, ps(&#39;hand&#39;, [[1, &#39;Bên trái&#39;], [-1, &#39;Bên phải&#39;]], E.hand)) + prow(&#39;Mở về phía&#39;, ps(&#39;swing&#39;, [[1, &#39;Phía trái tường&#39;], [-1, &#39;Phía phải tường&#39;]], E.swing))) : &#39;&#39;) + psec(&#39;Nhận dạng&#39;, prow(&#39;Dấu (Mark)&#39;, pt(&#39;mark&#39;, E.mark)));
       }
+      if (k !== &#39;s&#39;) h += extraSecs(E, k);
     } else if (S.tool === &#39;grid&#39;) {
       h += gtype(&#39;Lưới trục (đang đặt)&#39;) + psec(&#39;Nhận dạng&#39;, prow(&#39;Tên tiếp theo&#39;, esc(doc.nextGridName()), &#39;ro&#39;) + prow(&#39;Số lưới đã đặt&#39;, doc.grids.length, &#39;ro&#39;)) + &#39;&lt;p class=&quot;hintp&quot;&gt;Tên tự tăng 1, 2, 3… hoặc A, B, C… Sau khi đặt, chọn lưới trục để đổi tên hoặc kéo điểm đầu / cuối.&lt;/p&gt;&#39;;
     } else if (gx) {
@@ -8451,7 +8484,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     }
     if (t.id === &#39;curGrp&#39;) { S.cur = +t.value; renderAll(); return; }
     if (t.id === &#39;selGrp&#39;) { if (t.value) commit(() =&gt; doc.setWallsGroup(S.sel, +t.value)); return; }
-    if (t.dataset.lp) { const id = S.lsel, k = t.dataset.lp, p = k === &#39;elev&#39; ? { elev: parseFloat(t.value) } : { name: t.value }; if (!doc.levels.some((l) =&gt; l.id === id)) return; const snap = snapshot(); const ok = doc.setLevel(id, p); if (!ok) { restore(snap); toast(&#39;Tên trống / trùng hoặc cao độ trùng với tầng khác.&#39;, &#39;err&#39;); return renderProps(); } restore(snap); commit(() =&gt; doc.setLevel(id, p)); return; }
+    if (t.dataset.lp) { const id = S.lsel, k = t.dataset.lp, p = k === &#39;elev&#39; ? { elev: parseFloat(t.value) } : k === &#39;story&#39; ? { story: t.checked } : k === &#39;comments&#39; ? { comments: t.value } : { name: t.value }; if (!doc.levels.some((l) =&gt; l.id === id)) return; const snap = snapshot(); const ok = doc.setLevel(id, p); if (!ok) { restore(snap); toast(&#39;Tên trống / trùng hoặc cao độ trùng với tầng khác.&#39;, &#39;err&#39;); return renderProps(); } restore(snap); commit(() =&gt; doc.setLevel(id, p)); return; }
     if (t.dataset.od) { const [kk, ff] = t.dataset.od.split(&#39;.&#39;), v = parseFloat(t.value); if (v &gt;= 0 &amp;&amp; (ff === &#39;sill&#39; || v &gt; 0)) S.odef[kk][ff] = v; else t.value = S.odef[kk][ff]; return; }
     if (t.dataset.cd) { const ff = t.dataset.cd; if (ff === &#39;shape&#39;) S.cdef.shape = t.value; else { const v = parseFloat(t.value); if (v &gt; 0) S.cdef[ff] = v; } renderProps(); redraw(); return; }
     if (t.dataset.fd) { const v = parseFloat(t.value); if (Number.isFinite(v) &amp;&amp; (t.dataset.fd !== &#39;thick&#39; || v &gt; 0)) S.fdef[t.dataset.fd] = v; return; }

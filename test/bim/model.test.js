@@ -143,3 +143,13 @@ test('Mặt cắt: thêm, đổi tên (không trùng), độ sâu, đảo hướ
   const r = M.BimDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON()))); assert.equal(r.sections.length, 2); assert.equal(r.section(s2.id).name, 'A-A');
   assert.equal(d.removeSection(s.id), true); assert.equal(d.sections.length, 1);
 });
+
+test('Thông số chung kiểu Revit: vật liệu đổi màu, giá trị sai bị từ chối, tầng có ghi chú', () => {
+  const d = new M.BimDoc(); const P = [[0, 0], [4000, 0], [4000, 3000], [0, 3000]]; const ws = P.map((p, i) => d.addWall(p, P[(i + 1) % 4], 1));
+  const f = d.addFloor(P, {}), c = d.addColumn([500, 500]), o = d.addOpening('window', ws[0].id, 2000);
+  assert.equal(d.setFloor(f.id, { mat: 'Gạch', fn: 'ext', room: false, comments: 'ok', phase: 'exist' }), true); assert.equal(f.color, M.MAT['Gạch']); assert.equal(f.room, false); assert.equal(f.phase, 'exist');
+  assert.equal(d.setFloor(f.id, { fn: 'xyz' }), false); assert.equal(d.setColumn(c.id, { mat: 'Thép', struct: true }), true); assert.equal(c.color, M.MAT['Thép']); assert.equal(c.struct, true);
+  assert.equal(d.setOpening(o.id, { glaze: 0.3, color: '#112233', frame: 'Nhôm', phaseDem: 'new' }), true); assert.equal(o.glaze, 0.3); assert.equal(d.setOpening(o.id, { glaze: 5 }), false);
+  assert.equal(d.setLevel(1, { comments: 'Sàn trệt', story: false }), true); assert.equal(d.level(1).story, false);
+  const r = M.BimDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON()))); assert.equal(r.opening(o.id).frame, 'Nhôm'); assert.equal(r.column(c.id).struct, true);
+});

@@ -333,7 +333,7 @@
     for (const o of doc.openings) {
       if (!vis(o.kind === 'door' ? 'doors' : 'windows')) continue; const g = doc.openingGeom(o); if (!g) continue; const k = 'o' + o.id, hw = o.kind === 'door' ? 22 : 12;
       const poly = [[g.p0[0] + g.n[0] * hw, g.p0[1] + g.n[1] * hw], [g.p1[0] + g.n[0] * hw, g.p1[1] + g.n[1] * hw], [g.p1[0] - g.n[0] * hw, g.p1[1] - g.n[1] * hw], [g.p0[0] - g.n[0] * hw, g.p0[1] - g.n[1] * hw]];
-      const m = addSolid(poly, g.z0, g.z1, o.kind === 'door' ? '#8a6a4a' : '#8fb8d8', { key: k }, { ekey: k }, S.esel === k); if (o.kind === 'window' && m.material.color && styleOf() === 'shaded') { m.material.transparent = true; m.material.opacity = 0.5; m.material.depthWrite = false; }
+      const m = addSolid(poly, g.z0, g.z1, o.color || (o.kind === 'door' ? '#8a6a4a' : '#8fb8d8'), { key: k }, { ekey: k }, S.esel === k); if (o.kind === 'window' && m.material.color && styleOf() === 'shaded') { m.material.transparent = true; m.material.opacity = o.glaze === undefined ? 0.5 : o.glaze; m.material.depthWrite = false; }
     }
     gridGroup.visible = S.showGrid; wallsGroup.visible = S.view !== 'plan'; rebuildGrids(); applyHover(); redraw(); if (isVec()) vecRender(false);
   }
@@ -919,9 +919,28 @@
   }
   const etype = (name, ico, sub) => '<div class="ptype"><div class="pico"><svg viewBox="0 0 24 24">' + (ICONS[ico] || ICONS.wall) + '</svg></div><div class="psel"><div class="pk">' + name + '</div><b>' + esc(sub || name) + '</b></div></div>';
   function applyElemProp(t) {
-    const k = S.esel; if (!k) return; const id = +k.slice(1), f = t.dataset.ep; let v = t.type === 'number' ? parseFloat(String(t.value).replace(',', '.')) : t.value; if (t.type === 'number' && !Number.isFinite(v)) return renderProps();
+    const k = S.esel; if (!k) return; const id = +k.slice(1), f = t.dataset.ep; let v = t.type === 'number' ? parseFloat(String(t.value).replace(',', '.')) : t.type === 'checkbox' ? t.checked : t.value; if (t.type === 'number' && !Number.isFinite(v)) return renderProps();
     const run = () => (k[0] === 's' ? doc.setSection(id, { [f]: v }) : k[0] === 'f' ? doc.setFloor(id, { [f]: v }) : k[0] === 'c' ? doc.setColumn(id, { [f]: v }) : doc.setOpening(id, { [f]: v })), snap = snapshot(), ok = run(); restore(snap);
     if (!ok) { toast('Giá trị không hợp lệ hoặc không đủ chỗ trên tường.', 'err'); return renderProps(); } commit(run);
+  }
+  function extraSecs(E, k) {
+    const pk = (f, v) => '<input type="checkbox" data-ep="' + f + '"' + (v ? ' checked' : '') + '>', ps = (f, opts, val) => '<select data-ep="' + f + '">' + opts.map(([v, l]) => '<option value="' + v + '"' + (String(v) === String(val) ? ' selected' : '') + '>' + esc(l) + '</option>').join('') + '</select>', pt = (f, v) => '<input type="text" data-ep="' + f + '" value="' + esc(v || '') + '">';
+    const mats = Object.keys(MD.MAT).map((m) => [m, m]), matSel = () => ps('mat', [['', '— tự chọn màu —']].concat(mats), E.mat || ''), m2 = (v) => f2(v / 1e6), m3 = (v) => f2(v / 1e9);
+    let h = '';
+    if (k === 'f') {
+      const per = E.pts.reduce((s, p, i) => s + MD.dist(p, E.pts[(i + 1) % E.pts.length]), 0), z = doc.floorZ(E);
+      h += psec('Vật liệu & Công năng', prow('Vật liệu', matSel()) + prow('Công năng', ps('fn', [['int', 'Nội thất'], ['ext', 'Ngoại thất']], E.fn || 'int')) + prow('Bao phòng', pk('room', E.room !== false)) + prow('Kết cấu', pk('struct', !!E.struct)))
+        + psec('Kích thước (tự tính)', prow('Chu vi', fmtM(per), 'ro') + prow('Thể tích', m3(doc.floorArea(E) * E.thick) + ' m³', 'ro') + prow('Cao độ mặt trên (mm)', Math.round(z.z1), 'ro') + prow('Cao độ mặt dưới (mm)', Math.round(z.z0), 'ro'));
+    } else if (k === 'c') {
+      const z = doc.columnZ(E), ar = E.shape === 'round' ? Math.PI * E.w * E.w / 4 : E.w * E.d;
+      h += psec('Vật liệu & Kết cấu', prow('Vật liệu', matSel()) + prow('Kết cấu', pk('struct', !!E.struct)))
+        + psec('Kích thước (tự tính)', prow('Tiết diện', m2(ar) + ' m²', 'ro') + prow('Cao thực (mm)', Math.round(z.z1 - z.z0), 'ro') + prow('Thể tích', m3(ar * (z.z1 - z.z0)) + ' m³', 'ro') + prow('Cao độ chân / đỉnh (mm)', Math.round(z.z0) + ' / ' + Math.round(z.z1), 'ro'));
+    } else if (k === 'o') {
+      const w = doc.wall(E.wall), g = doc.openingGeom(E);
+      h += psec('Vật liệu & Hoàn thiện', prow('Màu khung/cánh', '<input type="color" data-ep="color" value="' + (E.color || (E.kind === 'door' ? '#8a6a4a' : '#8fb8d8')) + '">') + prow('Loại khung', pt('frame', E.frame)) + (E.kind === 'door' ? prow('Chịu lửa', pt('fire', E.fire)) : prow('Độ trong kính (0.05–1)', '<input type="number" data-ep="glaze" step="0.05" min="0.05" max="1" value="' + (E.glaze === undefined ? 0.5 : E.glaze) + '">')))
+        + psec('Kích thước (tự tính)', prow('Cao độ đỉnh cửa (mm)', g ? Math.round(g.z1) : '', 'ro') + prow('Diện tích', m2(E.w * E.h) + ' m²', 'ro') + prow('Cao độ ngưỡng tuyệt đối (mm)', g ? Math.round(g.z0) : '', 'ro') + prow('Độ dày tường chủ', w ? doc.group(w.grp).thickMm + ' mm' : '', 'ro'));
+    }
+    return h + psec('Dữ liệu nhận dạng (bổ sung)', prow('Ghi chú (Comments)', pt('comments', E.comments))) + psec('Giai đoạn', prow('Giai đoạn tạo', ps('phase', [['new', 'Xây mới'], ['exist', 'Hiện trạng']], E.phase || 'new')) + prow('Giai đoạn phá dỡ', ps('phaseDem', [['none', 'Không'], ['new', 'Xây mới'], ['exist', 'Hiện trạng']], E.phaseDem || 'none')));
   }
   function shVpName(key) { const r = DR.sceneForView(doc, key); return r ? r.name : key; }
   function viewChoices() { const o = []; for (const l of doc.levels) o.push(['plan:' + l.id, 'Mặt bằng – ' + l.name]); for (const v of ['front', 'right', 'back', 'left']) o.push([v, VIEWS[v]]); for (const x of doc.sections) o.push(['sec:' + x.id, x.name]); return o; }
@@ -973,7 +992,7 @@
       h += '<div class="ptype"><div class="pico"><svg viewBox="0 0 24 24">' + ICONS.level + '</svg></div><div class="psel"><div class="pk">Cao độ tầng</div><b>Đang đặt</b></div></div>' + psec('Đang đặt', prow('Tên tiếp theo', esc(doc.nextLevelName()), 'ro') + prow('Số tầng hiện có', doc.levels.length, 'ro')) + '<p class="hintp">Chuyển sang Mặt đứng, rê chuột tới độ cao cần có rồi bấm. Tầng mới tự đặt tên Tầng 2, 3, 4… Chọn đường cao độ để đổi tên / cao độ; Delete để xóa.</p>';
     } else if (S.tool === 'select' && S.lsel && doc.levels.some((l) => l.id === S.lsel)) {
       const l = doc.level(S.lsel);
-      h += '<div class="ptype"><div class="pico"><svg viewBox="0 0 24 24">' + ICONS.level + '</svg></div><div class="psel"><div class="pk">Cao độ tầng</div><b>' + esc(l.name) + '</b></div></div>' + psec('Nhận dạng', prow('Tên', '<input type="text" data-lp="name" value="' + esc(l.name) + '">') + prow('Cao độ (mm)', '<input type="number" data-lp="elev" step="50" value="' + l.elev + '">') + prow('Số tường dùng tầng này', doc.levelUsed(l.id), 'ro')) + '<p class="hintp">Tường tham chiếu tầng này theo Tầng chân / Tầng đỉnh sẽ đi theo khi đổi cao độ. Xóa chỉ được khi không còn tường nào dùng.</p>';
+      h += '<div class="ptype"><div class="pico"><svg viewBox="0 0 24 24">' + ICONS.level + '</svg></div><div class="psel"><div class="pk">Cao độ tầng</div><b>' + esc(l.name) + '</b></div></div>' + psec('Nhận dạng', prow('Tên', '<input type="text" data-lp="name" value="' + esc(l.name) + '">') + prow('Cao độ (mm)', '<input type="number" data-lp="elev" step="50" value="' + l.elev + '">') + prow('Số đối tượng dùng tầng này', doc.levelUsed(l.id), 'ro') + prow('Tầng công trình (Building story)', '<input type="checkbox" data-lp="story"' + (l.story !== false ? ' checked' : '') + '>') + prow('Ghi chú', '<input type="text" data-lp="comments" value="' + esc(l.comments || '') + '">') + prow('Chiều cao đến tầng kế (mm)', (() => { const i = doc.levels.indexOf(l), n = doc.levels[i + 1]; return n ? n.elev - l.elev : '—'; })(), 'ro')) + '<p class="hintp">Tường tham chiếu tầng này theo Tầng chân / Tầng đỉnh sẽ đi theo khi đổi cao độ. Xóa chỉ được khi không còn tường nào dùng.</p>';
     } else if (S.tool === 'door' || S.tool === 'window') {
       const k = S.tool, d = S.odef[k], inp = (f, v) => '<input type="number" data-od="' + k + '.' + f + '" step="50" min="1" value="' + v + '">';
       h += etype(k === 'door' ? 'Cửa đi' : 'Cửa sổ', k, 'Đang đặt') + psec('Đang đặt', prow('Rộng (mm)', inp('w', d.w)) + prow('Cao (mm)', inp('h', d.h)) + prow('Cao độ ngưỡng (mm)', inp('sill', d.sill)) + prow('Bản lề', (S.ohand || 1) < 0 ? 'Bên phải' : 'Bên trái', 'ro')) + '<p class="hintp">Rê chuột vào tường: ký hiệu <b style="color:#6ee7a0">xanh</b> là đặt được, <b style="color:#ff6b6b">đỏ</b> là không đủ chỗ. Cửa đi mở về phía chuột đang nằm. Space đổi bên bản lề. Đặt xong, chọn cửa để sửa vị trí và kích thước.</p>';
@@ -996,6 +1015,7 @@
         h += etype(E.kind === 'door' ? 'Cửa đi' : 'Cửa sổ', E.kind, (E.kind === 'door' ? 'Cửa đi ' : 'Cửa sổ ') + E.id) + psec('Ràng buộc', prow('Tường chủ', 'Tường ' + E.wall, 'ro') + prow('Vị trí dọc tường (mm)', pn('t', E.t, 10)) + prow('Cao độ ngưỡng (mm)', pn('sill', E.sill, 50))) + psec('Kích thước', prow('Rộng (mm)', pn('w', E.w, 50)) + prow('Cao (mm)', pn('h', E.h, 50)))
           + (E.kind === 'door' ? psec('Chiều mở', prow('Bản lề', ps('hand', [[1, 'Bên trái'], [-1, 'Bên phải']], E.hand)) + prow('Mở về phía', ps('swing', [[1, 'Phía trái tường'], [-1, 'Phía phải tường']], E.swing))) : '') + psec('Nhận dạng', prow('Dấu (Mark)', pt('mark', E.mark)));
       }
+      if (k !== 's') h += extraSecs(E, k);
     } else if (S.tool === 'grid') {
       h += gtype('Lưới trục (đang đặt)') + psec('Nhận dạng', prow('Tên tiếp theo', esc(doc.nextGridName()), 'ro') + prow('Số lưới đã đặt', doc.grids.length, 'ro')) + '<p class="hintp">Tên tự tăng 1, 2, 3… hoặc A, B, C… Sau khi đặt, chọn lưới trục để đổi tên hoặc kéo điểm đầu / cuối.</p>';
     } else if (gx) {
@@ -1147,7 +1167,7 @@
     }
     if (t.id === 'curGrp') { S.cur = +t.value; renderAll(); return; }
     if (t.id === 'selGrp') { if (t.value) commit(() => doc.setWallsGroup(S.sel, +t.value)); return; }
-    if (t.dataset.lp) { const id = S.lsel, k = t.dataset.lp, p = k === 'elev' ? { elev: parseFloat(t.value) } : { name: t.value }; if (!doc.levels.some((l) => l.id === id)) return; const snap = snapshot(); const ok = doc.setLevel(id, p); if (!ok) { restore(snap); toast('Tên trống / trùng hoặc cao độ trùng với tầng khác.', 'err'); return renderProps(); } restore(snap); commit(() => doc.setLevel(id, p)); return; }
+    if (t.dataset.lp) { const id = S.lsel, k = t.dataset.lp, p = k === 'elev' ? { elev: parseFloat(t.value) } : k === 'story' ? { story: t.checked } : k === 'comments' ? { comments: t.value } : { name: t.value }; if (!doc.levels.some((l) => l.id === id)) return; const snap = snapshot(); const ok = doc.setLevel(id, p); if (!ok) { restore(snap); toast('Tên trống / trùng hoặc cao độ trùng với tầng khác.', 'err'); return renderProps(); } restore(snap); commit(() => doc.setLevel(id, p)); return; }
     if (t.dataset.od) { const [kk, ff] = t.dataset.od.split('.'), v = parseFloat(t.value); if (v >= 0 && (ff === 'sill' || v > 0)) S.odef[kk][ff] = v; else t.value = S.odef[kk][ff]; return; }
     if (t.dataset.cd) { const ff = t.dataset.cd; if (ff === 'shape') S.cdef.shape = t.value; else { const v = parseFloat(t.value); if (v > 0) S.cdef[ff] = v; } renderProps(); redraw(); return; }
     if (t.dataset.fd) { const v = parseFloat(t.value); if (Number.isFinite(v) && (t.dataset.fd !== 'thick' || v > 0)) S.fdef[t.dataset.fd] = v; return; }

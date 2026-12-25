@@ -86,7 +86,7 @@
     setViewProp(key, patch) { this.viewProps[key] = Object.assign({}, this.viewProps[key], patch); }
     nextLevelName() { let n = this.levels.length + 1; while (this.levels.some((l) => l.name === 'Tầng ' + n)) n++; return 'Tầng ' + n; }
     addLevel(elev, name) { elev = Math.round(+elev); if (!Number.isFinite(elev) || this.levels.some((l) => Math.abs(l.elev - elev) < 1)) return null; const l = { id: Math.max(0, ...this.levels.map((x) => x.id)) + 1, name: name || this.nextLevelName(), elev }; this.levels.push(l); this.levels.sort((p, q) => p.elev - q.elev); return l; }
-    setLevel(id, p) { const l = this.levels.find((x) => x.id === id); if (!l) return false; const nm = p.name === undefined ? l.name : String(p.name).trim(), el = p.elev === undefined ? l.elev : Math.round(+p.elev); if (!nm || !Number.isFinite(el) || this.levels.some((x) => x.id !== id && (x.name === nm || Math.abs(x.elev - el) < 1))) return false; l.name = nm; l.elev = el; this.levels.sort((a, b) => a.elev - b.elev); return true; }
+    setLevel(id, p) { const l = this.levels.find((x) => x.id === id); if (!l) return false; const nm = p.name === undefined ? l.name : String(p.name).trim(), el = p.elev === undefined ? l.elev : Math.round(+p.elev); if (!nm || !Number.isFinite(el) || this.levels.some((x) => x.id !== id && (x.name === nm || Math.abs(x.elev - el) < 1))) return false; l.name = nm; l.elev = el; this.levels.sort((a, b) => a.elev - b.elev); return applyExtra(l, p, ['comments', 'story']); }
     levelUsed(id) { return this.walls.filter((w) => w.base === id || w.top === id).length + this.floors.filter((f) => f.base === id).length + this.columns.filter((c) => c.base === id || c.top === id).length; }
     removeLevel(id) { if (this.levels.length <= 1 || this.levelUsed(id) || !this.levels.some((l) => l.id === id)) return false; this.levels = this.levels.filter((l) => l.id !== id); delete this.viewRanges[id]; delete this.viewProps['plan' + id]; return true; }
     renameLevel(id, name) { name = String(name || '').trim(); if (!name || this.levels.some((l) => l.id !== id && l.name === name)) return false; this.level(id).name = name; return true; }
@@ -229,6 +229,7 @@
     setOpening(id, p) {
       const o = this.opening(id); if (!o) return false; const n = Object.assign({}, o); for (const k of ['w', 'h', 'sill', 't']) if (p[k] !== undefined) { n[k] = +p[k]; if (!(n[k] >= 0) || ((k === 'w' || k === 'h') && !(n[k] > 0))) return false; }
       for (const k of ['hand', 'swing']) if (p[k] !== undefined) n[k] = +p[k] < 0 ? -1 : 1; if (p.mark !== undefined) n.mark = String(p.mark);
+      if (p.color) n.color = String(p.color); if (!applyExtra(n, p, ['comments', 'fire', 'frame', 'phase', 'phaseDem', 'glaze'])) return false;
       if (!this._openFits(n, n.t, id)) return false; Object.assign(o, n); return true;
     },
     removeOpening(id) { const n = this.openings.length; this.openings = this.openings.filter((o) => o.id !== id); return n !== this.openings.length; },
@@ -264,7 +265,7 @@
     addFloor(pts, props) {
       if (!pts || pts.length < 3 || Math.abs(shoelace(pts)) < 1) return null; const f = Object.assign({ id: ++this.eseq.floor, pts: pts.map((p) => [p[0], p[1]]), base: this.levels[0].id, off: 0, thick: 150, color: '#8f9db3', mark: '' }, props || {}); f.id = this.eseq.floor; this.floors.push(f); return f;
     },
-    setFloor(id, p) { const f = this.floor(id); if (!f) return false; if (p.thick !== undefined) { if (!(+p.thick > 0)) return false; f.thick = +p.thick; } if (p.off !== undefined) f.off = +p.off || 0; if (p.base !== undefined) f.base = this.level(+p.base).id; if (p.color) f.color = p.color; if (p.mark !== undefined) f.mark = String(p.mark); return true; },
+    setFloor(id, p) { const f = this.floor(id); if (!f) return false; if (p.thick !== undefined) { if (!(+p.thick > 0)) return false; f.thick = +p.thick; } if (p.off !== undefined) f.off = +p.off || 0; if (p.base !== undefined) f.base = this.level(+p.base).id; if (p.color) f.color = p.color; if (p.mark !== undefined) f.mark = String(p.mark); return applyExtra(f, p, ['comments', 'phase', 'phaseDem', 'room', 'struct', 'fn', 'mat']); },
     removeFloor(id) { const n = this.floors.length; this.floors = this.floors.filter((f) => f.id !== id); return n !== this.floors.length; },
     /* chu vi khép kín theo các tường đã chọn (nối đầu-cuối): trả về mảng điểm hoặc null */
     loopFromWalls(ids) {
@@ -284,7 +285,7 @@
     setColumn(id, p) {
       const c = this.column(id); if (!c) return false; for (const k of ['w', 'd', 'h']) if (p[k] !== undefined) { if (!(+p[k] > 0)) return false; c[k] = +p[k]; }
       for (const k of ['baseOff', 'topOff', 'rot']) if (p[k] !== undefined) c[k] = +p[k] || 0; if (p.base !== undefined) c.base = this.level(+p.base).id; if (p.top !== undefined) c.top = p.top === 'unc' ? 'unc' : this.level(+p.top).id;
-      if (p.shape) c.shape = p.shape === 'round' ? 'round' : 'rect'; if (p.px !== undefined) c.p[0] = +p.px; if (p.py !== undefined) c.p[1] = +p.py; if (p.color) c.color = p.color; if (p.mark !== undefined) c.mark = String(p.mark); return true;
+      if (p.shape) c.shape = p.shape === 'round' ? 'round' : 'rect'; if (p.px !== undefined) c.p[0] = +p.px; if (p.py !== undefined) c.p[1] = +p.py; if (p.color) c.color = p.color; if (p.mark !== undefined) c.mark = String(p.mark); return applyExtra(c, p, ['comments', 'phase', 'phaseDem', 'struct', 'mat']);
     },
     removeColumn(id) { const n = this.columns.length; this.columns = this.columns.filter((c) => c.id !== id); return n !== this.columns.length; },
   });
@@ -301,6 +302,18 @@
     },
     removeSection(id) { const i = this.sections.findIndex((s) => s.id === id); if (i < 0) return false; this.sections.splice(i, 1); for (const sh of this.sheets) sh.views = sh.views.filter((v) => v.view !== 'sec:' + id); delete this.viewProps['sec:' + id]; return true; }
   });
+  /* thông số chung kiểu Revit: kiểm tra giá trị theo kiểu khai báo, trả về false nếu sai */
+  const MAT = { 'Bê tông': '#b9a98f', 'Thép': '#7f8a99', 'Gỗ': '#a9743f', 'Gạch': '#c97b5a', 'Đá granite': '#8d8d93', 'Kính': '#8fb8d8' };
+  const EXTRA = { comments: 's', fire: 's', frame: 's', phase: ['new', 'exist'], phaseDem: ['none', 'new', 'exist'], room: 'b', struct: 'b', story: 'b', fn: ['int', 'ext'], glaze: 'n', mat: Object.keys(MAT) };
+  function applyExtra(e, p, keys) {
+    for (const k of keys) {
+      if (p[k] === undefined) continue; const sp = EXTRA[k], v = p[k];
+      if (sp === 's') e[k] = String(v); else if (sp === 'b') e[k] = v === true || v === 'true' || v === 1 || v === '1' || v === 'on';
+      else if (sp === 'n') { const n = +v; if (!(n >= 0.05 && n <= 1)) return false; e[k] = n; }
+      else if (Array.isArray(sp)) { if (!sp.includes(v)) return false; e[k] = v; if (k === 'mat') e.color = MAT[v]; }
+    }
+    return true;
+  }
   const SHEET_SIZES = { A0: [1189, 841], A1: [841, 594], A2: [594, 420], A3: [420, 297], A4: [297, 210] };
   Object.assign(BimDoc.prototype, {
     sheet(id) { return this.sheets.find((s) => s.id === id); },
@@ -324,6 +337,6 @@
     removeViewport(sid, vid) { const s = this.sheet(sid); if (!s) return false; const i = s.views.findIndex((q) => q.id === vid); if (i < 0) return false; s.views.splice(i, 1); return true; },
     viewUsedOnSheet(view) { return this.sheets.some((s) => s.views.some((v) => v.view === view)); }
   });
-  const api = { SHEET_SIZES, OPEN_DEF, shoelace, BimDoc, LOC, arcPoints, VERSION, PALETTE, nearestOnSeg, rayHitSeg, dist };
+  const api = { MAT, SHEET_SIZES, OPEN_DEF, shoelace, BimDoc, LOC, arcPoints, VERSION, PALETTE, nearestOnSeg, rayHitSeg, dist };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else (root.KMBim = root.KMBim || {}).model = api;
 })(typeof self !== 'undefined' ? self : globalThis);
