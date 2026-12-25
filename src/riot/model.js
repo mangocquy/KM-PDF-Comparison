@@ -6,7 +6,7 @@
   const VERSION = 1;
 
   class RiotDoc {
-    constructor() { this.nextId = 1; this.cals = {}; this._items = {}; this.zones = new Zn.ZoneRegistry(); this.table = null; this.ptable = null; this.ltable = null; this.lineSeq = 0; this.groups = []; }
+    constructor() { this.nextId = 1; this.cals = {}; this._items = {}; this.zones = new Zn.ZoneRegistry(); this.table = {}; this.ptable = {}; this.ltable = {}; this.lineSeq = 0; this.groups = []; }
 
     getCal(page) { return this.cals[page] || null; }
     setCal(page, cal) { this.cals[page] = { mmPerUnit: cal.mmPerUnit }; }
@@ -18,6 +18,8 @@
     setGroup(name, color) { const g = this.groups.find((x) => x.name === name); if (g) { g.color = color; for (const page of Object.keys(this._items)) for (const it of this._items[page]) if (it.type === 'measure' && it.group === name) it.color = color; } else this.groups.push({ name, color }); } // đổi màu nhóm thì mọi đối tượng trong nhóm đổi theo
 
     items(page) { return (this._items[page] || []).slice(); }
+    // bảng thống kê: mỗi trang một bảng (map trang -> {page,x,y}); bảng 'all' (trang thêm cuối file) tính toàn bộ file
+    _pg(pg) { const a = this.pagesWithItems(); return pg == null ? a : a.filter((p) => p === +pg); }
     pagesWithItems() { return Object.keys(this._items).map(Number).sort((a, b) => a - b); }
     addItem(page, item) { const it = { ...item, id: this.nextId++, page }; if (it.type === 'measure' && it.kind === 'length' && !it.name) it.name = 'Line ' + (++this.lineSeq);  /* tên Line tự đặt, không bao giờ dùng lại */ (this._items[page] = this._items[page] || []).push(it); return it; }
     findItem(id) {
@@ -34,9 +36,9 @@
     }
     setItemsColor(ids, color) { for (const id of ids) { const it = this.findItem(id); if (it) it.color = color; } }
     // bảng thống kê điểm: số điểm theo nhóm trên mọi trang
-    pointTable() {
-      const acc = new Map();
-      for (const page of this.pagesWithItems()) for (const it of this._items[page]) {
+    pointTable(pg) {
+      const PG = this._pg(pg), acc = new Map();
+      for (const page of PG) for (const it of this._items[page]) {
         if (it.type !== 'measure' || it.kind !== 'count') continue;
         const key = it.name || it.group; // điểm chưa đặt tên riêng thì thống kê theo tên nhóm
         const a = acc.get(key) || { name: key, count: 0, color: null }; a.count += it.count || 1; if (!a.color) a.color = it.color; acc.set(key, a);
@@ -45,7 +47,7 @@
       rows.sort((a, b) => { const ia = order.indexOf(a.name), ib = order.indexOf(b.name); return (ia < 0 ? 1e9 : ia) - (ib < 0 ? 1e9 : ib); });
       // dạng phẳng để vẽ bảng: tiêu đề nhóm (tên nhóm + tổng điểm), điểm đã đặt tên riêng hiện thành dòng con
       const flat = [], gorder = this.groups.map((g) => g.name), items = [];
-      for (const page of this.pagesWithItems()) for (const it of this._items[page]) if (it.type === 'measure' && it.kind === 'count') { items.push(it); if (!gorder.includes(it.group)) gorder.push(it.group); }
+      for (const page of PG) for (const it of this._items[page]) if (it.type === 'measure' && it.kind === 'count') { items.push(it); if (!gorder.includes(it.group)) gorder.push(it.group); }
       for (const gname of gorder) {
         const is = items.filter((i) => i.group === gname); if (!is.length) continue; const grp = this.groups.find((g) => g.name === gname), m = new Map(); let un = 0;
         for (const i of is) { const c = i.count || 1; if (i.name && i.name !== gname) { const a = m.get(i.name) || { header: false, name: i.name, color: i.color, count: 0 }; a.count += c; m.set(i.name, a); } else un += c; }
@@ -77,9 +79,9 @@
       it.name = nw; return null;
     }
     // bảng thống kê đường line: mỗi đường một dòng (chiều dài mm theo tỉ lệ của trang), tổng cuối bảng
-    lineTable() {
+    lineTable(pg) {
       const rows = [], uncalibratedLines = [];
-      for (const page of this.pagesWithItems()) for (const it of this._items[page]) {
+      for (const page of this._pg(pg)) for (const it of this._items[page]) {
         if (it.type !== 'measure' || it.kind !== 'length') continue;
         const cal = this.getCal(page); if (!cal) { uncalibratedLines.push(it.name); continue; }
         rows.push({ id: it.id, name: it.name, group: it.group, color: it.color, mm: Cal.toMm(cal, Shp.pathLength(it.path)), page });
@@ -109,9 +111,10 @@
       }
       return { points, edges };
     }
-    zoneTable() {
+    zoneTable(pg) {
       const rows = [], uncalibratedZones = [];
       for (const z of this.zones.zones) {
+        if (pg != null && z.page !== +pg) continue;
         const cal = this.getCal(z.page);
         if (!cal) { uncalibratedZones.push(z.name); continue; }
         rows.push({ name: z.name, color: z.color, areaM2: Cal.toM2(cal, Shp.regionArea(z.outer, z.holes)), textColor: Zn.textColorFor(z.color), page: z.page, edges: this.zonePoints(z).edges.map((e) => ({ label: e.label, m: Cal.toMm(cal, e.len) / 1000 })) });
@@ -139,10 +142,12 @@
     static fromJSON(data) {
       const d = new RiotDoc();
       if (!data || data.version !== VERSION) return d;
-      d.nextId = data.nextId || 1; d.cals = data.cals || {}; d._items = data.items || {}; d.zones = Zn.ZoneRegistry.fromJSON(data.zones); d.table = data.table || null; d.ptable = data.ptable || null; d.ltable = data.ltable || null; d.lineSeq = data.lineSeq || 0; d.groups = Array.isArray(data.groups) ? data.groups : [];
+      d.nextId = data.nextId || 1; d.cals = data.cals || {}; d._items = data.items || {}; d.zones = Zn.ZoneRegistry.fromJSON(data.zones); d.table = normTbl(data.table); d.ptable = normTbl(data.ptable); d.ltable = normTbl(data.ltable); d.lineSeq = data.lineSeq || 0; d.groups = Array.isArray(data.groups) ? data.groups : [];
       return d;
     }
   }
+  // bản cũ lưu 1 bảng duy nhất {page,x,y}; bản mới là map trang -> bảng
+  function normTbl(v) { if (!v) return {}; if (typeof v.x === 'number' && typeof v.y === 'number') { const o = {}; o[v.newPage ? 'new' : v.page] = v; return o; } return v; }
   /** dòng bảng Zone: dòng zone rồi các dòng cạnh "Điểm 1–2" (độ dài m) */
   function zoneFlat(zt, fmtA, fmtL) { const out = []; for (const r of zt.rows) { out.push({ name: r.name, color: r.color, value: fmtA(r.areaM2) }); for (const e of r.edges || []) out.push({ name: '  Điểm ' + e.label, color: r.color, value: fmtL(e.m), sub: true }); } return out; }
   const api = { RiotDoc, VERSION, zoneFlat };

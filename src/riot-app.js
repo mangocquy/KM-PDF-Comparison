@@ -41,7 +41,7 @@
     if (!S.undo.length) return;
     S.doc = Model.RiotDoc.fromJSON(JSON.parse(S.undo.pop()));
     S.msel = S.msel.filter((id) => S.doc.findItem(id)); S.zsel = S.zsel.filter((id) => S.doc.zones.zones.some((z) => z.id === id));
-    if (S.sel && !(S.sel.kind === 'ltable' ? S.doc.ltable : S.sel.kind === 'ptable' ? S.doc.ptable : S.sel.kind === 'table' ? S.doc.table : S.sel.kind === 'zone' ? S.doc.zones.zones.some((z) => z.id === S.sel.id) : S.doc.findItem(S.sel.id))) S.sel = null;
+    if (S.sel && !(S.sel.kind === 'ltable' ? S.doc.ltable[S.page] : S.sel.kind === 'ptable' ? S.doc.ptable[S.page] : S.sel.kind === 'table' ? S.doc.table[S.page] : S.sel.kind === 'zone' ? S.doc.zones.zones.some((z) => z.id === S.sel.id) : S.doc.findItem(S.sel.id))) S.sel = null;
     refresh();
   }
 
@@ -118,7 +118,7 @@
     const v = Math.max(0, Math.min(100, +$('#bgOpacity').value || 0));
     try {
       let bytes = S.bytes; const doc = Model.RiotDoc.fromJSON(JSON.parse(JSON.stringify(S.doc.toJSON())));
-      if (doc.table && doc.table.newPage) { const d = await PDFLib.PDFDocument.load(bytes), p1 = d.getPage(0).getSize(); d.addPage([p1.width, p1.height]); bytes = await d.save(); doc.table = { page: d.getPageCount(), x: 40, y: p1.height - 40 }; }
+      if (doc.table.new) { const d = await PDFLib.PDFDocument.load(bytes), p1 = d.getPage(0).getSize(); d.addPage([p1.width, p1.height]); bytes = await d.save(); delete doc.table.new; const np = d.getPageCount(); doc.table[np] = { page: np, x: 40, y: p1.height - 40, all: true }; }
       const out = await W.writeRiot(PDFLib, bytes, doc, { renderText, author: 'PDF Tabulation', bgOpacity: v / 100 });
       const where = await saveAs(out, S.name.replace(/\.pdf$/i, '') + '_xem-' + v + '.pdf', 'application/pdf', 'File PDF', '.pdf');
       toast(where ? 'Đã xuất PDF như đang xem (PDF nền ' + v + '%): ' + where + ' — nên giữ file gốc để chỉnh sửa tiếp' : 'Đã hủy xuất', where ? 'ok' : '');
@@ -128,10 +128,10 @@
     if (!S.pdf) return toast('Chưa mở file PDF', 'err');
     try {
       let bytes = S.bytes; const doc = Model.RiotDoc.fromJSON(JSON.parse(JSON.stringify(S.doc.toJSON()))); // ghi bằng bản sao: Hủy thì không đổi gì
-      if (doc.table && doc.table.newPage) {
+      if (doc.table.new) {
         const d = await PDFLib.PDFDocument.load(bytes), p1 = d.getPage(0).getSize();
         d.addPage([p1.width, p1.height]); bytes = await d.save();
-        doc.table = { page: d.getPageCount(), x: 40, y: p1.height - 40 };
+        delete doc.table.new; const np = d.getPageCount(); doc.table[np] = { page: np, x: 40, y: p1.height - 40, all: true };
       }
       const out = await W.writeRiot(PDFLib, bytes, doc, { renderText, author: 'PDF Tabulation' });
       const where = await saveAs(out, S.name.replace(/\.pdf$/i, '') + '_riot.pdf', 'application/pdf', 'File PDF', '.pdf');
@@ -311,12 +311,12 @@
     el('line', { x1: x0[0] + cols[0] * z, y1: x0[1], x2: x0[0] + cols[0] * z, y2: y + rh, stroke: '#8c8c8c', 'stroke-width': 0.6, style: 'pointer-events:none' }, g);
   }
   function drawTable(root) {
-    const tab = S.doc.table;
-    if (tab && !tab.newPage && tab.page === S.page) { const zt = S.doc.zoneTable(); if (zt.rows.length) drawStatTable(root, 'table', tab, ['Zone', 'Diện tích (m²)'], Model.zoneFlat(zt, (v) => fmtM2(v).replace(' m²', ''), (m) => fmtM(m * 1000)), fmtM2(zt.total).replace(' m²', '')); }
-    const lt = S.doc.ltable;
-    if (lt && lt.page === S.page) { const t = S.doc.lineTable(); drawStatTable(root, 'ltable', lt, ['Đường line', 'Chiều dài (m)'], t.rows.length ? t.flat.map((r) => ({ header: r.header, name: r.name, color: r.color, value: fmtM(r.mm).replace(' m', '') })) : [{ name: '(chưa có đường line nào)', color: '#9aa0a6', value: '0,00' }], fmtM(t.totalMm).replace(' m', '')); }
-    const pt = S.doc.ptable;
-    if (pt && pt.page === S.page) { const t = S.doc.pointTable(); drawStatTable(root, 'ptable', pt, ['Nhóm điểm', 'Số lượng'], t.rows.length ? t.flat.map((r) => ({ header: r.header, name: r.name, color: r.color, value: String(r.count) })) : [{ name: '(chưa có điểm nào)', color: '#9aa0a6', value: '0' }], String(t.total)); }
+    const tab = S.doc.table[S.page];
+    if (tab) { const zt = S.doc.zoneTable(tab.all ? null : S.page); if (zt.rows.length) drawStatTable(root, 'table', tab, ['Zone', 'Diện tích (m²)'], Model.zoneFlat(zt, (v) => fmtM2(v).replace(' m²', ''), (m) => fmtM(m * 1000)), fmtM2(zt.total).replace(' m²', '')); }
+    const lt = S.doc.ltable[S.page];
+    if (lt) { const t = S.doc.lineTable(lt.all ? null : S.page); drawStatTable(root, 'ltable', lt, ['Đường line', 'Chiều dài (m)'], t.rows.length ? t.flat.map((r) => ({ header: r.header, name: r.name, color: r.color, value: fmtM(r.mm).replace(' m', '') })) : [{ name: '(chưa có đường line nào)', color: '#9aa0a6', value: '0,00' }], fmtM(t.totalMm).replace(' m', '')); }
+    const pt = S.doc.ptable[S.page];
+    if (pt) { const t = S.doc.pointTable(pt.all ? null : S.page); drawStatTable(root, 'ptable', pt, ['Nhóm điểm', 'Số lượng'], t.rows.length ? t.flat.map((r) => ({ header: r.header, name: r.name, color: r.color, value: String(r.count) })) : [{ name: '(chưa có điểm nào)', color: '#9aa0a6', value: '0' }], String(t.total)); }
   }
 
   function drawOverlay() {
@@ -452,9 +452,9 @@
     const L = curSet();
     if (L.length > 1 || (L.length === 1 && !(S.sel && isTbl(S.sel.kind)))) { for (const k of L) moveObj(k, dx, dy); return; }
     const sl = S.sel; if (!sl) return;
-    if (sl.kind === 'ltable') { const t = S.doc.ltable; if (t) { t.x += dx; t.y += dy; } return; }
-    if (sl.kind === 'ptable') { const t = S.doc.ptable; if (t) { t.x += dx; t.y += dy; } return; }
-    if (sl.kind === 'table') { const t = S.doc.table; if (t) { t.x += dx; t.y += dy; } return; }
+    if (sl.kind === 'ltable') { const t = S.doc.ltable[S.page]; if (t) { t.x += dx; t.y += dy; } return; }
+    if (sl.kind === 'ptable') { const t = S.doc.ptable[S.page]; if (t) { t.x += dx; t.y += dy; } return; }
+    if (sl.kind === 'table') { const t = S.doc.table[S.page]; if (t) { t.x += dx; t.y += dy; } return; }
     if (sl.kind === 'zone') { const z = S.doc.zones.zones.find((x) => x.id === sl.id); if (z) { shiftPath(z.outer, dx, dy); (z.holes || []).forEach((h) => shiftPath(h, dx, dy)); } return; }
     const it = S.doc.findItem(sl.id); if (!it) return;
     if (it.path) shiftPath(it.path, dx, dy);
@@ -797,9 +797,9 @@
       drawOverlay(); return;
     }
     if (t === 'count') { const g = curGroup(); mutate(() => S.doc.addItem(S.page, { type: 'measure', kind: 'count', group: g.name, color: g.color, pos: p, count: 1 })); return; }
-    if (t === 'ltable') { mutate(() => { S.doc.ltable = { page: S.page, x: p[0], y: p[1] }; }); toast('Đã đặt bảng thống kê đường line ở trang ' + S.page, 'ok'); setTool('select'); return; }
-    if (t === 'ptable') { mutate(() => { S.doc.ptable = { page: S.page, x: p[0], y: p[1] }; }); toast('Đã đặt bảng thống kê điểm ở trang ' + S.page, 'ok'); setTool('select'); return; }
-    if (t === 'table') { mutate(() => { S.doc.table = { page: S.page, x: p[0], y: p[1] }; }); toast('Đã đặt bảng thống kê Zone ở trang ' + S.page, 'ok'); setTool('select'); return; }
+    if (t === 'ltable') { mutate(() => { S.doc.ltable[S.page] = { page: S.page, x: p[0], y: p[1] }; }); toast('Đã đặt bảng thống kê đường line ở trang ' + S.page + ' (chỉ tính trang này)', 'ok'); setTool('select'); return; }
+    if (t === 'ptable') { mutate(() => { S.doc.ptable[S.page] = { page: S.page, x: p[0], y: p[1] }; }); toast('Đã đặt bảng thống kê điểm ở trang ' + S.page + ' (chỉ tính trang này)', 'ok'); setTool('select'); return; }
+    if (t === 'table') { mutate(() => { S.doc.table[S.page] = { page: S.page, x: p[0], y: p[1] }; }); toast('Đã đặt bảng thống kê Zone ở trang ' + S.page + ' (chỉ tính trang này)', 'ok'); setTool('select'); return; }
     if ((t === 'zone' || t === 'hole') && !S.draft && S.zmode !== 'zig') return zonePress(e, p, t);
     if (t === 'length' || t === 'area' || t === 'zone' || t === 'hole') {
       if (!S.draft) S.draft = newDraft(t);
@@ -1018,8 +1018,8 @@
         }
       }
       if (lt.rows.length) { const d = document.createElement('div'); d.className = 'pr tot'; d.innerHTML = '<span class="nm">Tổng</span><span class="val">' + fmtM(lt.totalMm) + '</span>'; ll.appendChild(d); }
-      $('#lnInfo').textContent = (S.doc.ltable ? 'Bảng đường line đặt ở trang ' + S.doc.ltable.page + ' (ghi vào PDF khi Lưu).' : 'Chưa đặt bảng thống kê đường line.') + (lt.uncalibratedLines.length ? ' Chưa tính: ' + lt.uncalibratedLines.join(', ') + ' (trang chưa có tỉ lệ).' : ''); }
-    $('#ptInfo').textContent = S.doc.ptable ? 'Bảng điểm đặt ở trang ' + S.doc.ptable.page + ' (ghi vào PDF khi Lưu).' : 'Chưa đặt bảng thống kê điểm.';
+      $('#lnInfo').textContent = (Object.keys(S.doc.ltable).length ? 'Bảng đường line đặt ở trang ' + Object.keys(S.doc.ltable).join(', ') + ', mỗi bảng chỉ tính trang của nó (ghi vào PDF khi Lưu).' : 'Chưa đặt bảng thống kê đường line.') + (lt.uncalibratedLines.length ? ' Chưa tính: ' + lt.uncalibratedLines.join(', ') + ' (trang chưa có tỉ lệ).' : ''); }
+    $('#ptInfo').textContent = Object.keys(S.doc.ptable).length ? 'Bảng điểm đặt ở trang ' + Object.keys(S.doc.ptable).join(', ') + ', mỗi bảng chỉ tính trang của nó (ghi vào PDF khi Lưu).' : 'Chưa đặt bảng thống kê điểm.';
     const zl = $('#zoneList'); zl.innerHTML = '';
     const zt = S.doc.zoneTable(), byName = {}; for (const r of zt.rows) byName[r.name] = r;
     for (const z of S.doc.zones.zones) {
@@ -1033,7 +1033,7 @@
       r.append(col, nm, ar, x); r.onclick = (ev) => { if (ev.target === r || ev.target === ar) { S.sel = { kind: 'zone', id: z.id }; if (z.page !== S.page) gotoPage(z.page); else refresh(); } }; zl.appendChild(r);
     }
     $('#zoneTotal').textContent = zt.rows.length ? 'Tổng ' + fmtM2(zt.total) : ''; $('#zoneTotal').className = 'pill' + (zt.rows.length ? ' ok' : '');
-    const tb = S.doc.table; $('#tblInfo').textContent = !tb ? 'Chưa đặt bảng thống kê. Bảng sẽ được ghi vào PDF khi Lưu.' : tb.newPage ? 'Bảng sẽ nằm ở trang mới thêm vào cuối file khi Lưu.' : 'Bảng đặt ở trang ' + tb.page + '. Cập nhật tự thay thế, không bị nhân đôi.';
+    const tks = Object.keys(S.doc.table); $('#tblInfo').textContent = !tks.length ? 'Chưa đặt bảng thống kê. Bảng sẽ được ghi vào PDF khi Lưu.' : 'Bảng Zone đặt ở trang ' + tks.filter((k) => k !== 'new').join(', ') + (S.doc.table.new ? ' + trang mới cuối file (tổng toàn file)' : '') + '. Mỗi bảng chỉ thống kê trang của nó; cập nhật tự thay thế, không bị nhân đôi.';
     if (zt.uncalibratedZones.length) $('#tblInfo').textContent += ' Chưa tính: ' + zt.uncalibratedZones.join(', ') + ' (trang chưa có tỉ lệ).';
     const cal = pageCal(); $('#calInfo').textContent = cal ? '1:' + Math.round(cal.mmPerUnit / (25.4 / 72)) : 'chưa chỉnh'; $('#calInfo').className = 'pill' + (cal ? ' ok' : '');
     $('#pgNum').value = S.page; $('#pgTotal').textContent = '/ ' + S.num;
@@ -1142,9 +1142,9 @@
     $('#ptGroup').onchange = (e) => { const ids = pointSel(), n = e.target.value; if (ids.length && n) mutate(() => S.doc.setItemsGroup(ids, n)); };
     $('#ptNameGo').onclick = () => { const ids = pointSel(), n = $('#ptName').value.trim(); if (!ids.length) return toast('Hãy chọn các điểm hoặc đường trước', 'err'); if (!n) return toast('Nhập tên cần đặt', 'err'); mutate(() => { S.doc.setItemsName(ids, n); }); $('#ptName').value = ''; };
     $('#ptNewGo').onclick = () => { const ids = pointSel(), n = $('#ptNewName').value.trim(); if (!ids.length) return toast('Hãy chọn các điểm hoặc đường trước (quét khung hoặc Shift+bấm)', 'err'); if (!n) return toast('Nhập tên nhóm', 'err'); mutate(() => S.doc.setItemsGroup(ids, n, $('#ptColor').value)); $('#ptNewName').value = ''; };
-    $('#lnTblPlace').onclick = () => setTool('ltable'); $('#lnTblOff').onclick = () => mutate(() => { S.doc.ltable = null; });
-    $('#ptTblPlace').onclick = () => setTool('ptable'); $('#ptTblOff').onclick = () => mutate(() => { S.doc.ptable = null; });
-    $('#tblPlace').onclick = () => setTool('table'); $('#tblNew').onclick = () => mutate(() => { S.doc.table = { newPage: true, page: null, x: 40, y: 0 }; }); $('#tblOff').onclick = () => mutate(() => { S.doc.table = null; });
+    $('#lnTblPlace').onclick = () => setTool('ltable'); $('#lnTblOff').onclick = () => mutate(() => { delete S.doc.ltable[S.page]; });
+    $('#ptTblPlace').onclick = () => setTool('ptable'); $('#ptTblOff').onclick = () => mutate(() => { delete S.doc.ptable[S.page]; });
+    $('#tblPlace').onclick = () => setTool('table'); $('#tblNew').onclick = () => mutate(() => { S.doc.table.new = { newPage: true, page: null, x: 40, y: 0, all: true }; }); $('#tblOff').onclick = () => mutate(() => { delete S.doc.table[S.page]; delete S.doc.table.new; });
     const stage = $('#stage');
     ['dragover', 'dragenter'].forEach((n) => stage.addEventListener(n, (e) => { e.preventDefault(); $('#drop').classList.add('over'); }));
     ['dragleave', 'drop'].forEach((n) => stage.addEventListener(n, () => $('#drop').classList.remove('over')));
@@ -1162,7 +1162,7 @@
       if (k === 'Enter' && S.draft) return finishDraft(S.draft.tool !== 'length');
       if (k === 'Backspace' && S.draft) { e.preventDefault(); const d = S.draft; if (d.mid) d.mid = null; else if (d.segs.length) { const s = d.segs.pop(); d.last = s.a; } else S.draft = null; return drawOverlay(); }
       if (k === 'Delete' && curSet().length > 1) { const L = curSet(); mutate(() => { for (const x of L) { if (x.kind === 'zone') S.doc.removeZone(x.id); else S.doc.removeItem(x.id); } S.msel = []; S.zsel = []; S.sel = null; }); return; }
-      if ((k === 'Delete') && S.sel) { const s = S.sel; mutate(() => { if (s.kind === 'ltable') S.doc.ltable = null; else if (s.kind === 'ptable') S.doc.ptable = null; else if (s.kind === 'table') S.doc.table = null; else if (s.kind === 'zone') S.doc.removeZone(s.id); else S.doc.removeItem(s.id); S.sel = null; }); return; }
+      if ((k === 'Delete') && S.sel) { const s = S.sel; mutate(() => { if (s.kind === 'ltable') delete S.doc.ltable[S.page]; else if (s.kind === 'ptable') delete S.doc.ptable[S.page]; else if (s.kind === 'table') delete S.doc.table[S.page]; else if (s.kind === 'zone') S.doc.removeZone(s.id); else S.doc.removeItem(s.id); S.sel = null; }); return; }
       if (k === 'PageDown') return gotoPage(S.page + 1); if (k === 'PageUp') return gotoPage(S.page - 1);
       const t = TOOLS.find((x) => x && x[1] && x[1].toLowerCase() === k.toLowerCase() && !e.ctrlKey);
       if (t) return setTool(t[0]);

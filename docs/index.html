@@ -2877,7 +2877,7 @@ a.btn{text-decoration:none;color:var(--text)}
   const VERSION = 1;
 
   class RiotDoc {
-    constructor() { this.nextId = 1; this.cals = {}; this._items = {}; this.zones = new Zn.ZoneRegistry(); this.table = null; this.ptable = null; this.ltable = null; this.lineSeq = 0; this.groups = []; }
+    constructor() { this.nextId = 1; this.cals = {}; this._items = {}; this.zones = new Zn.ZoneRegistry(); this.table = {}; this.ptable = {}; this.ltable = {}; this.lineSeq = 0; this.groups = []; }
 
     getCal(page) { return this.cals[page] || null; }
     setCal(page, cal) { this.cals[page] = { mmPerUnit: cal.mmPerUnit }; }
@@ -2889,6 +2889,8 @@ a.btn{text-decoration:none;color:var(--text)}
     setGroup(name, color) { const g = this.groups.find((x) =&gt; x.name === name); if (g) { g.color = color; for (const page of Object.keys(this._items)) for (const it of this._items[page]) if (it.type === &#39;measure&#39; &amp;&amp; it.group === name) it.color = color; } else this.groups.push({ name, color }); } // đổi màu nhóm thì mọi đối tượng trong nhóm đổi theo
 
     items(page) { return (this._items[page] || []).slice(); }
+    // bảng thống kê: mỗi trang một bảng (map trang -&gt; {page,x,y}); bảng &#39;all&#39; (trang thêm cuối file) tính toàn bộ file
+    _pg(pg) { const a = this.pagesWithItems(); return pg == null ? a : a.filter((p) =&gt; p === +pg); }
     pagesWithItems() { return Object.keys(this._items).map(Number).sort((a, b) =&gt; a - b); }
     addItem(page, item) { const it = { ...item, id: this.nextId++, page }; if (it.type === &#39;measure&#39; &amp;&amp; it.kind === &#39;length&#39; &amp;&amp; !it.name) it.name = &#39;Line &#39; + (++this.lineSeq);  /* tên Line tự đặt, không bao giờ dùng lại */ (this._items[page] = this._items[page] || []).push(it); return it; }
     findItem(id) {
@@ -2905,9 +2907,9 @@ a.btn{text-decoration:none;color:var(--text)}
     }
     setItemsColor(ids, color) { for (const id of ids) { const it = this.findItem(id); if (it) it.color = color; } }
     // bảng thống kê điểm: số điểm theo nhóm trên mọi trang
-    pointTable() {
-      const acc = new Map();
-      for (const page of this.pagesWithItems()) for (const it of this._items[page]) {
+    pointTable(pg) {
+      const PG = this._pg(pg), acc = new Map();
+      for (const page of PG) for (const it of this._items[page]) {
         if (it.type !== &#39;measure&#39; || it.kind !== &#39;count&#39;) continue;
         const key = it.name || it.group; // điểm chưa đặt tên riêng thì thống kê theo tên nhóm
         const a = acc.get(key) || { name: key, count: 0, color: null }; a.count += it.count || 1; if (!a.color) a.color = it.color; acc.set(key, a);
@@ -2916,7 +2918,7 @@ a.btn{text-decoration:none;color:var(--text)}
       rows.sort((a, b) =&gt; { const ia = order.indexOf(a.name), ib = order.indexOf(b.name); return (ia &lt; 0 ? 1e9 : ia) - (ib &lt; 0 ? 1e9 : ib); });
       // dạng phẳng để vẽ bảng: tiêu đề nhóm (tên nhóm + tổng điểm), điểm đã đặt tên riêng hiện thành dòng con
       const flat = [], gorder = this.groups.map((g) =&gt; g.name), items = [];
-      for (const page of this.pagesWithItems()) for (const it of this._items[page]) if (it.type === &#39;measure&#39; &amp;&amp; it.kind === &#39;count&#39;) { items.push(it); if (!gorder.includes(it.group)) gorder.push(it.group); }
+      for (const page of PG) for (const it of this._items[page]) if (it.type === &#39;measure&#39; &amp;&amp; it.kind === &#39;count&#39;) { items.push(it); if (!gorder.includes(it.group)) gorder.push(it.group); }
       for (const gname of gorder) {
         const is = items.filter((i) =&gt; i.group === gname); if (!is.length) continue; const grp = this.groups.find((g) =&gt; g.name === gname), m = new Map(); let un = 0;
         for (const i of is) { const c = i.count || 1; if (i.name &amp;&amp; i.name !== gname) { const a = m.get(i.name) || { header: false, name: i.name, color: i.color, count: 0 }; a.count += c; m.set(i.name, a); } else un += c; }
@@ -2948,9 +2950,9 @@ a.btn{text-decoration:none;color:var(--text)}
       it.name = nw; return null;
     }
     // bảng thống kê đường line: mỗi đường một dòng (chiều dài mm theo tỉ lệ của trang), tổng cuối bảng
-    lineTable() {
+    lineTable(pg) {
       const rows = [], uncalibratedLines = [];
-      for (const page of this.pagesWithItems()) for (const it of this._items[page]) {
+      for (const page of this._pg(pg)) for (const it of this._items[page]) {
         if (it.type !== &#39;measure&#39; || it.kind !== &#39;length&#39;) continue;
         const cal = this.getCal(page); if (!cal) { uncalibratedLines.push(it.name); continue; }
         rows.push({ id: it.id, name: it.name, group: it.group, color: it.color, mm: Cal.toMm(cal, Shp.pathLength(it.path)), page });
@@ -2980,9 +2982,10 @@ a.btn{text-decoration:none;color:var(--text)}
       }
       return { points, edges };
     }
-    zoneTable() {
+    zoneTable(pg) {
       const rows = [], uncalibratedZones = [];
       for (const z of this.zones.zones) {
+        if (pg != null &amp;&amp; z.page !== +pg) continue;
         const cal = this.getCal(z.page);
         if (!cal) { uncalibratedZones.push(z.name); continue; }
         rows.push({ name: z.name, color: z.color, areaM2: Cal.toM2(cal, Shp.regionArea(z.outer, z.holes)), textColor: Zn.textColorFor(z.color), page: z.page, edges: this.zonePoints(z).edges.map((e) =&gt; ({ label: e.label, m: Cal.toMm(cal, e.len) / 1000 })) });
@@ -3010,10 +3013,12 @@ a.btn{text-decoration:none;color:var(--text)}
     static fromJSON(data) {
       const d = new RiotDoc();
       if (!data || data.version !== VERSION) return d;
-      d.nextId = data.nextId || 1; d.cals = data.cals || {}; d._items = data.items || {}; d.zones = Zn.ZoneRegistry.fromJSON(data.zones); d.table = data.table || null; d.ptable = data.ptable || null; d.ltable = data.ltable || null; d.lineSeq = data.lineSeq || 0; d.groups = Array.isArray(data.groups) ? data.groups : [];
+      d.nextId = data.nextId || 1; d.cals = data.cals || {}; d._items = data.items || {}; d.zones = Zn.ZoneRegistry.fromJSON(data.zones); d.table = normTbl(data.table); d.ptable = normTbl(data.ptable); d.ltable = normTbl(data.ltable); d.lineSeq = data.lineSeq || 0; d.groups = Array.isArray(data.groups) ? data.groups : [];
       return d;
     }
   }
+  // bản cũ lưu 1 bảng duy nhất {page,x,y}; bản mới là map trang -&gt; bảng
+  function normTbl(v) { if (!v) return {}; if (typeof v.x === &#39;number&#39; &amp;&amp; typeof v.y === &#39;number&#39;) { const o = {}; o[v.newPage ? &#39;new&#39; : v.page] = v; return o; } return v; }
   /** dòng bảng Zone: dòng zone rồi các dòng cạnh &quot;Điểm 1–2&quot; (độ dài m) */
   function zoneFlat(zt, fmtA, fmtL) { const out = []; for (const r of zt.rows) { out.push({ name: r.name, color: r.color, value: fmtA(r.areaM2) }); for (const e of r.edges || []) out.push({ name: &#39;  Điểm &#39; + e.label, color: r.color, value: fmtL(e.m), sub: true }); } return out; }
   const api = { RiotDoc, VERSION, zoneFlat };
@@ -3332,13 +3337,12 @@ a.btn{text-decoration:none;color:var(--text)}
       annotate(ti, { nm, sub: &#39;Square&#39;, rect: [x0, yTop - H, x0 + W, yTop], contents, imgs, gs: GS(ZONE_ALPHA),
         content: `1 1 1 rg\n${n2(x0)} ${n2(yy)} ${n2(W)} ${n2(H)} re f\nq /GS gs\n${fills}Q\n${lines}${texts}`, extra: { BS: { W: 0 } } });
     }
-    const tab = doc.zoneTable(), fmtA = (v) =&gt; Lab.formatAreaM2(v).replace(/\s*m²$/, &#39;&#39;);
-    if (doc.table &amp;&amp; tab.rows.length) await statTable(doc.table, TABLE_NM, &#39;Bảng thống kê Zone&#39;, [&#39;Zone&#39;, &#39;Diện tích (m²)&#39;], Model.zoneFlat(tab, fmtA, (m) =&gt; m.toFixed(2).replace(&#39;.&#39;, &#39;,&#39;) + &#39; m&#39;), fmtA(tab.total));
-    const pt = doc.pointTable();
-    if (doc.ptable &amp;&amp; pt.rows.length) await statTable(doc.ptable, POINT_TABLE_NM, &#39;Bảng thống kê điểm&#39;, [&#39;Nhóm điểm&#39;, &#39;Số lượng&#39;], pt.flat.map((r) =&gt; ({ header: r.header, name: r.name, color: r.color, value: String(r.count) })), String(pt.total));
-
-    const lt = doc.lineTable(), fmtL = (mm) =&gt; (mm / 1000).toFixed(2).replace(&#39;.&#39;, &#39;,&#39;);
-    if (doc.ltable &amp;&amp; lt.rows.length) await statTable(doc.ltable, LINE_TABLE_NM, &#39;Bảng thống kê đường line&#39;, [&#39;Đường line&#39;, &#39;Chiều dài (m)&#39;], lt.flat.map((r) =&gt; ({ header: r.header, name: r.name, color: r.color, value: fmtL(r.mm) })), fmtL(lt.totalMm));
+    const fmtA = (v) =&gt; Lab.formatAreaM2(v).replace(/\s*m²$/, &#39;&#39;), fmtL = (mm) =&gt; (mm / 1000).toFixed(2).replace(&#39;.&#39;, &#39;,&#39;);
+    // mỗi trang một bảng, chỉ thống kê đối tượng của chính trang đó (bảng ở trang thêm cuối file: tổng toàn file)
+    const scope = (t) =&gt; (t.all ? null : t.page);
+    for (const t of Object.values(doc.table || {})) { const tab = doc.zoneTable(scope(t)); if (tab.rows.length) await statTable(t, TABLE_NM + &#39;:&#39; + t.page, &#39;Bảng thống kê Zone&#39;, [&#39;Zone&#39;, &#39;Diện tích (m²)&#39;], Model.zoneFlat(tab, fmtA, (m) =&gt; m.toFixed(2).replace(&#39;.&#39;, &#39;,&#39;) + &#39; m&#39;), fmtA(tab.total)); }
+    for (const t of Object.values(doc.ptable || {})) { const pt = doc.pointTable(scope(t)); if (pt.rows.length) await statTable(t, POINT_TABLE_NM + &#39;:&#39; + t.page, &#39;Bảng thống kê điểm&#39;, [&#39;Nhóm điểm&#39;, &#39;Số lượng&#39;], pt.flat.map((r) =&gt; ({ header: r.header, name: r.name, color: r.color, value: String(r.count) })), String(pt.total)); }
+    for (const t of Object.values(doc.ltable || {})) { const lt = doc.lineTable(scope(t)); if (lt.rows.length) await statTable(t, LINE_TABLE_NM + &#39;:&#39; + t.page, &#39;Bảng thống kê đường line&#39;, [&#39;Đường line&#39;, &#39;Chiều dài (m)&#39;], lt.flat.map((r) =&gt; ({ header: r.header, name: r.name, color: r.color, value: fmtL(r.mm) })), fmtL(lt.totalMm)); }
 
     for (const [pi, refs] of newRefs) {
       const node = pages[pi].node, cur = node.Annots(); const list = [];
@@ -3408,7 +3412,7 @@ a.btn{text-decoration:none;color:var(--text)}
     if (!S.undo.length) return;
     S.doc = Model.RiotDoc.fromJSON(JSON.parse(S.undo.pop()));
     S.msel = S.msel.filter((id) =&gt; S.doc.findItem(id)); S.zsel = S.zsel.filter((id) =&gt; S.doc.zones.zones.some((z) =&gt; z.id === id));
-    if (S.sel &amp;&amp; !(S.sel.kind === &#39;ltable&#39; ? S.doc.ltable : S.sel.kind === &#39;ptable&#39; ? S.doc.ptable : S.sel.kind === &#39;table&#39; ? S.doc.table : S.sel.kind === &#39;zone&#39; ? S.doc.zones.zones.some((z) =&gt; z.id === S.sel.id) : S.doc.findItem(S.sel.id))) S.sel = null;
+    if (S.sel &amp;&amp; !(S.sel.kind === &#39;ltable&#39; ? S.doc.ltable[S.page] : S.sel.kind === &#39;ptable&#39; ? S.doc.ptable[S.page] : S.sel.kind === &#39;table&#39; ? S.doc.table[S.page] : S.sel.kind === &#39;zone&#39; ? S.doc.zones.zones.some((z) =&gt; z.id === S.sel.id) : S.doc.findItem(S.sel.id))) S.sel = null;
     refresh();
   }
 
@@ -3485,7 +3489,7 @@ a.btn{text-decoration:none;color:var(--text)}
     const v = Math.max(0, Math.min(100, +$(&#39;#bgOpacity&#39;).value || 0));
     try {
       let bytes = S.bytes; const doc = Model.RiotDoc.fromJSON(JSON.parse(JSON.stringify(S.doc.toJSON())));
-      if (doc.table &amp;&amp; doc.table.newPage) { const d = await PDFLib.PDFDocument.load(bytes), p1 = d.getPage(0).getSize(); d.addPage([p1.width, p1.height]); bytes = await d.save(); doc.table = { page: d.getPageCount(), x: 40, y: p1.height - 40 }; }
+      if (doc.table.new) { const d = await PDFLib.PDFDocument.load(bytes), p1 = d.getPage(0).getSize(); d.addPage([p1.width, p1.height]); bytes = await d.save(); delete doc.table.new; const np = d.getPageCount(); doc.table[np] = { page: np, x: 40, y: p1.height - 40, all: true }; }
       const out = await W.writeRiot(PDFLib, bytes, doc, { renderText, author: &#39;PDF Tabulation&#39;, bgOpacity: v / 100 });
       const where = await saveAs(out, S.name.replace(/\.pdf$/i, &#39;&#39;) + &#39;_xem-&#39; + v + &#39;.pdf&#39;, &#39;application/pdf&#39;, &#39;File PDF&#39;, &#39;.pdf&#39;);
       toast(where ? &#39;Đã xuất PDF như đang xem (PDF nền &#39; + v + &#39;%): &#39; + where + &#39; — nên giữ file gốc để chỉnh sửa tiếp&#39; : &#39;Đã hủy xuất&#39;, where ? &#39;ok&#39; : &#39;&#39;);
@@ -3495,10 +3499,10 @@ a.btn{text-decoration:none;color:var(--text)}
     if (!S.pdf) return toast(&#39;Chưa mở file PDF&#39;, &#39;err&#39;);
     try {
       let bytes = S.bytes; const doc = Model.RiotDoc.fromJSON(JSON.parse(JSON.stringify(S.doc.toJSON()))); // ghi bằng bản sao: Hủy thì không đổi gì
-      if (doc.table &amp;&amp; doc.table.newPage) {
+      if (doc.table.new) {
         const d = await PDFLib.PDFDocument.load(bytes), p1 = d.getPage(0).getSize();
         d.addPage([p1.width, p1.height]); bytes = await d.save();
-        doc.table = { page: d.getPageCount(), x: 40, y: p1.height - 40 };
+        delete doc.table.new; const np = d.getPageCount(); doc.table[np] = { page: np, x: 40, y: p1.height - 40, all: true };
       }
       const out = await W.writeRiot(PDFLib, bytes, doc, { renderText, author: &#39;PDF Tabulation&#39; });
       const where = await saveAs(out, S.name.replace(/\.pdf$/i, &#39;&#39;) + &#39;_riot.pdf&#39;, &#39;application/pdf&#39;, &#39;File PDF&#39;, &#39;.pdf&#39;);
@@ -3678,12 +3682,12 @@ a.btn{text-decoration:none;color:var(--text)}
     el(&#39;line&#39;, { x1: x0[0] + cols[0] * z, y1: x0[1], x2: x0[0] + cols[0] * z, y2: y + rh, stroke: &#39;#8c8c8c&#39;, &#39;stroke-width&#39;: 0.6, style: &#39;pointer-events:none&#39; }, g);
   }
   function drawTable(root) {
-    const tab = S.doc.table;
-    if (tab &amp;&amp; !tab.newPage &amp;&amp; tab.page === S.page) { const zt = S.doc.zoneTable(); if (zt.rows.length) drawStatTable(root, &#39;table&#39;, tab, [&#39;Zone&#39;, &#39;Diện tích (m²)&#39;], Model.zoneFlat(zt, (v) =&gt; fmtM2(v).replace(&#39; m²&#39;, &#39;&#39;), (m) =&gt; fmtM(m * 1000)), fmtM2(zt.total).replace(&#39; m²&#39;, &#39;&#39;)); }
-    const lt = S.doc.ltable;
-    if (lt &amp;&amp; lt.page === S.page) { const t = S.doc.lineTable(); drawStatTable(root, &#39;ltable&#39;, lt, [&#39;Đường line&#39;, &#39;Chiều dài (m)&#39;], t.rows.length ? t.flat.map((r) =&gt; ({ header: r.header, name: r.name, color: r.color, value: fmtM(r.mm).replace(&#39; m&#39;, &#39;&#39;) })) : [{ name: &#39;(chưa có đường line nào)&#39;, color: &#39;#9aa0a6&#39;, value: &#39;0,00&#39; }], fmtM(t.totalMm).replace(&#39; m&#39;, &#39;&#39;)); }
-    const pt = S.doc.ptable;
-    if (pt &amp;&amp; pt.page === S.page) { const t = S.doc.pointTable(); drawStatTable(root, &#39;ptable&#39;, pt, [&#39;Nhóm điểm&#39;, &#39;Số lượng&#39;], t.rows.length ? t.flat.map((r) =&gt; ({ header: r.header, name: r.name, color: r.color, value: String(r.count) })) : [{ name: &#39;(chưa có điểm nào)&#39;, color: &#39;#9aa0a6&#39;, value: &#39;0&#39; }], String(t.total)); }
+    const tab = S.doc.table[S.page];
+    if (tab) { const zt = S.doc.zoneTable(tab.all ? null : S.page); if (zt.rows.length) drawStatTable(root, &#39;table&#39;, tab, [&#39;Zone&#39;, &#39;Diện tích (m²)&#39;], Model.zoneFlat(zt, (v) =&gt; fmtM2(v).replace(&#39; m²&#39;, &#39;&#39;), (m) =&gt; fmtM(m * 1000)), fmtM2(zt.total).replace(&#39; m²&#39;, &#39;&#39;)); }
+    const lt = S.doc.ltable[S.page];
+    if (lt) { const t = S.doc.lineTable(lt.all ? null : S.page); drawStatTable(root, &#39;ltable&#39;, lt, [&#39;Đường line&#39;, &#39;Chiều dài (m)&#39;], t.rows.length ? t.flat.map((r) =&gt; ({ header: r.header, name: r.name, color: r.color, value: fmtM(r.mm).replace(&#39; m&#39;, &#39;&#39;) })) : [{ name: &#39;(chưa có đường line nào)&#39;, color: &#39;#9aa0a6&#39;, value: &#39;0,00&#39; }], fmtM(t.totalMm).replace(&#39; m&#39;, &#39;&#39;)); }
+    const pt = S.doc.ptable[S.page];
+    if (pt) { const t = S.doc.pointTable(pt.all ? null : S.page); drawStatTable(root, &#39;ptable&#39;, pt, [&#39;Nhóm điểm&#39;, &#39;Số lượng&#39;], t.rows.length ? t.flat.map((r) =&gt; ({ header: r.header, name: r.name, color: r.color, value: String(r.count) })) : [{ name: &#39;(chưa có điểm nào)&#39;, color: &#39;#9aa0a6&#39;, value: &#39;0&#39; }], String(t.total)); }
   }
 
   function drawOverlay() {
@@ -3819,9 +3823,9 @@ a.btn{text-decoration:none;color:var(--text)}
     const L = curSet();
     if (L.length &gt; 1 || (L.length === 1 &amp;&amp; !(S.sel &amp;&amp; isTbl(S.sel.kind)))) { for (const k of L) moveObj(k, dx, dy); return; }
     const sl = S.sel; if (!sl) return;
-    if (sl.kind === &#39;ltable&#39;) { const t = S.doc.ltable; if (t) { t.x += dx; t.y += dy; } return; }
-    if (sl.kind === &#39;ptable&#39;) { const t = S.doc.ptable; if (t) { t.x += dx; t.y += dy; } return; }
-    if (sl.kind === &#39;table&#39;) { const t = S.doc.table; if (t) { t.x += dx; t.y += dy; } return; }
+    if (sl.kind === &#39;ltable&#39;) { const t = S.doc.ltable[S.page]; if (t) { t.x += dx; t.y += dy; } return; }
+    if (sl.kind === &#39;ptable&#39;) { const t = S.doc.ptable[S.page]; if (t) { t.x += dx; t.y += dy; } return; }
+    if (sl.kind === &#39;table&#39;) { const t = S.doc.table[S.page]; if (t) { t.x += dx; t.y += dy; } return; }
     if (sl.kind === &#39;zone&#39;) { const z = S.doc.zones.zones.find((x) =&gt; x.id === sl.id); if (z) { shiftPath(z.outer, dx, dy); (z.holes || []).forEach((h) =&gt; shiftPath(h, dx, dy)); } return; }
     const it = S.doc.findItem(sl.id); if (!it) return;
     if (it.path) shiftPath(it.path, dx, dy);
@@ -4164,9 +4168,9 @@ a.btn{text-decoration:none;color:var(--text)}
       drawOverlay(); return;
     }
     if (t === &#39;count&#39;) { const g = curGroup(); mutate(() =&gt; S.doc.addItem(S.page, { type: &#39;measure&#39;, kind: &#39;count&#39;, group: g.name, color: g.color, pos: p, count: 1 })); return; }
-    if (t === &#39;ltable&#39;) { mutate(() =&gt; { S.doc.ltable = { page: S.page, x: p[0], y: p[1] }; }); toast(&#39;Đã đặt bảng thống kê đường line ở trang &#39; + S.page, &#39;ok&#39;); setTool(&#39;select&#39;); return; }
-    if (t === &#39;ptable&#39;) { mutate(() =&gt; { S.doc.ptable = { page: S.page, x: p[0], y: p[1] }; }); toast(&#39;Đã đặt bảng thống kê điểm ở trang &#39; + S.page, &#39;ok&#39;); setTool(&#39;select&#39;); return; }
-    if (t === &#39;table&#39;) { mutate(() =&gt; { S.doc.table = { page: S.page, x: p[0], y: p[1] }; }); toast(&#39;Đã đặt bảng thống kê Zone ở trang &#39; + S.page, &#39;ok&#39;); setTool(&#39;select&#39;); return; }
+    if (t === &#39;ltable&#39;) { mutate(() =&gt; { S.doc.ltable[S.page] = { page: S.page, x: p[0], y: p[1] }; }); toast(&#39;Đã đặt bảng thống kê đường line ở trang &#39; + S.page + &#39; (chỉ tính trang này)&#39;, &#39;ok&#39;); setTool(&#39;select&#39;); return; }
+    if (t === &#39;ptable&#39;) { mutate(() =&gt; { S.doc.ptable[S.page] = { page: S.page, x: p[0], y: p[1] }; }); toast(&#39;Đã đặt bảng thống kê điểm ở trang &#39; + S.page + &#39; (chỉ tính trang này)&#39;, &#39;ok&#39;); setTool(&#39;select&#39;); return; }
+    if (t === &#39;table&#39;) { mutate(() =&gt; { S.doc.table[S.page] = { page: S.page, x: p[0], y: p[1] }; }); toast(&#39;Đã đặt bảng thống kê Zone ở trang &#39; + S.page + &#39; (chỉ tính trang này)&#39;, &#39;ok&#39;); setTool(&#39;select&#39;); return; }
     if ((t === &#39;zone&#39; || t === &#39;hole&#39;) &amp;&amp; !S.draft &amp;&amp; S.zmode !== &#39;zig&#39;) return zonePress(e, p, t);
     if (t === &#39;length&#39; || t === &#39;area&#39; || t === &#39;zone&#39; || t === &#39;hole&#39;) {
       if (!S.draft) S.draft = newDraft(t);
@@ -4385,8 +4389,8 @@ a.btn{text-decoration:none;color:var(--text)}
         }
       }
       if (lt.rows.length) { const d = document.createElement(&#39;div&#39;); d.className = &#39;pr tot&#39;; d.innerHTML = &#39;&lt;span class=&quot;nm&quot;&gt;Tổng&lt;/span&gt;&lt;span class=&quot;val&quot;&gt;&#39; + fmtM(lt.totalMm) + &#39;&lt;/span&gt;&#39;; ll.appendChild(d); }
-      $(&#39;#lnInfo&#39;).textContent = (S.doc.ltable ? &#39;Bảng đường line đặt ở trang &#39; + S.doc.ltable.page + &#39; (ghi vào PDF khi Lưu).&#39; : &#39;Chưa đặt bảng thống kê đường line.&#39;) + (lt.uncalibratedLines.length ? &#39; Chưa tính: &#39; + lt.uncalibratedLines.join(&#39;, &#39;) + &#39; (trang chưa có tỉ lệ).&#39; : &#39;&#39;); }
-    $(&#39;#ptInfo&#39;).textContent = S.doc.ptable ? &#39;Bảng điểm đặt ở trang &#39; + S.doc.ptable.page + &#39; (ghi vào PDF khi Lưu).&#39; : &#39;Chưa đặt bảng thống kê điểm.&#39;;
+      $(&#39;#lnInfo&#39;).textContent = (Object.keys(S.doc.ltable).length ? &#39;Bảng đường line đặt ở trang &#39; + Object.keys(S.doc.ltable).join(&#39;, &#39;) + &#39;, mỗi bảng chỉ tính trang của nó (ghi vào PDF khi Lưu).&#39; : &#39;Chưa đặt bảng thống kê đường line.&#39;) + (lt.uncalibratedLines.length ? &#39; Chưa tính: &#39; + lt.uncalibratedLines.join(&#39;, &#39;) + &#39; (trang chưa có tỉ lệ).&#39; : &#39;&#39;); }
+    $(&#39;#ptInfo&#39;).textContent = Object.keys(S.doc.ptable).length ? &#39;Bảng điểm đặt ở trang &#39; + Object.keys(S.doc.ptable).join(&#39;, &#39;) + &#39;, mỗi bảng chỉ tính trang của nó (ghi vào PDF khi Lưu).&#39; : &#39;Chưa đặt bảng thống kê điểm.&#39;;
     const zl = $(&#39;#zoneList&#39;); zl.innerHTML = &#39;&#39;;
     const zt = S.doc.zoneTable(), byName = {}; for (const r of zt.rows) byName[r.name] = r;
     for (const z of S.doc.zones.zones) {
@@ -4400,7 +4404,7 @@ a.btn{text-decoration:none;color:var(--text)}
       r.append(col, nm, ar, x); r.onclick = (ev) =&gt; { if (ev.target === r || ev.target === ar) { S.sel = { kind: &#39;zone&#39;, id: z.id }; if (z.page !== S.page) gotoPage(z.page); else refresh(); } }; zl.appendChild(r);
     }
     $(&#39;#zoneTotal&#39;).textContent = zt.rows.length ? &#39;Tổng &#39; + fmtM2(zt.total) : &#39;&#39;; $(&#39;#zoneTotal&#39;).className = &#39;pill&#39; + (zt.rows.length ? &#39; ok&#39; : &#39;&#39;);
-    const tb = S.doc.table; $(&#39;#tblInfo&#39;).textContent = !tb ? &#39;Chưa đặt bảng thống kê. Bảng sẽ được ghi vào PDF khi Lưu.&#39; : tb.newPage ? &#39;Bảng sẽ nằm ở trang mới thêm vào cuối file khi Lưu.&#39; : &#39;Bảng đặt ở trang &#39; + tb.page + &#39;. Cập nhật tự thay thế, không bị nhân đôi.&#39;;
+    const tks = Object.keys(S.doc.table); $(&#39;#tblInfo&#39;).textContent = !tks.length ? &#39;Chưa đặt bảng thống kê. Bảng sẽ được ghi vào PDF khi Lưu.&#39; : &#39;Bảng Zone đặt ở trang &#39; + tks.filter((k) =&gt; k !== &#39;new&#39;).join(&#39;, &#39;) + (S.doc.table.new ? &#39; + trang mới cuối file (tổng toàn file)&#39; : &#39;&#39;) + &#39;. Mỗi bảng chỉ thống kê trang của nó; cập nhật tự thay thế, không bị nhân đôi.&#39;;
     if (zt.uncalibratedZones.length) $(&#39;#tblInfo&#39;).textContent += &#39; Chưa tính: &#39; + zt.uncalibratedZones.join(&#39;, &#39;) + &#39; (trang chưa có tỉ lệ).&#39;;
     const cal = pageCal(); $(&#39;#calInfo&#39;).textContent = cal ? &#39;1:&#39; + Math.round(cal.mmPerUnit / (25.4 / 72)) : &#39;chưa chỉnh&#39;; $(&#39;#calInfo&#39;).className = &#39;pill&#39; + (cal ? &#39; ok&#39; : &#39;&#39;);
     $(&#39;#pgNum&#39;).value = S.page; $(&#39;#pgTotal&#39;).textContent = &#39;/ &#39; + S.num;
@@ -4509,9 +4513,9 @@ a.btn{text-decoration:none;color:var(--text)}
     $(&#39;#ptGroup&#39;).onchange = (e) =&gt; { const ids = pointSel(), n = e.target.value; if (ids.length &amp;&amp; n) mutate(() =&gt; S.doc.setItemsGroup(ids, n)); };
     $(&#39;#ptNameGo&#39;).onclick = () =&gt; { const ids = pointSel(), n = $(&#39;#ptName&#39;).value.trim(); if (!ids.length) return toast(&#39;Hãy chọn các điểm hoặc đường trước&#39;, &#39;err&#39;); if (!n) return toast(&#39;Nhập tên cần đặt&#39;, &#39;err&#39;); mutate(() =&gt; { S.doc.setItemsName(ids, n); }); $(&#39;#ptName&#39;).value = &#39;&#39;; };
     $(&#39;#ptNewGo&#39;).onclick = () =&gt; { const ids = pointSel(), n = $(&#39;#ptNewName&#39;).value.trim(); if (!ids.length) return toast(&#39;Hãy chọn các điểm hoặc đường trước (quét khung hoặc Shift+bấm)&#39;, &#39;err&#39;); if (!n) return toast(&#39;Nhập tên nhóm&#39;, &#39;err&#39;); mutate(() =&gt; S.doc.setItemsGroup(ids, n, $(&#39;#ptColor&#39;).value)); $(&#39;#ptNewName&#39;).value = &#39;&#39;; };
-    $(&#39;#lnTblPlace&#39;).onclick = () =&gt; setTool(&#39;ltable&#39;); $(&#39;#lnTblOff&#39;).onclick = () =&gt; mutate(() =&gt; { S.doc.ltable = null; });
-    $(&#39;#ptTblPlace&#39;).onclick = () =&gt; setTool(&#39;ptable&#39;); $(&#39;#ptTblOff&#39;).onclick = () =&gt; mutate(() =&gt; { S.doc.ptable = null; });
-    $(&#39;#tblPlace&#39;).onclick = () =&gt; setTool(&#39;table&#39;); $(&#39;#tblNew&#39;).onclick = () =&gt; mutate(() =&gt; { S.doc.table = { newPage: true, page: null, x: 40, y: 0 }; }); $(&#39;#tblOff&#39;).onclick = () =&gt; mutate(() =&gt; { S.doc.table = null; });
+    $(&#39;#lnTblPlace&#39;).onclick = () =&gt; setTool(&#39;ltable&#39;); $(&#39;#lnTblOff&#39;).onclick = () =&gt; mutate(() =&gt; { delete S.doc.ltable[S.page]; });
+    $(&#39;#ptTblPlace&#39;).onclick = () =&gt; setTool(&#39;ptable&#39;); $(&#39;#ptTblOff&#39;).onclick = () =&gt; mutate(() =&gt; { delete S.doc.ptable[S.page]; });
+    $(&#39;#tblPlace&#39;).onclick = () =&gt; setTool(&#39;table&#39;); $(&#39;#tblNew&#39;).onclick = () =&gt; mutate(() =&gt; { S.doc.table.new = { newPage: true, page: null, x: 40, y: 0, all: true }; }); $(&#39;#tblOff&#39;).onclick = () =&gt; mutate(() =&gt; { delete S.doc.table[S.page]; delete S.doc.table.new; });
     const stage = $(&#39;#stage&#39;);
     [&#39;dragover&#39;, &#39;dragenter&#39;].forEach((n) =&gt; stage.addEventListener(n, (e) =&gt; { e.preventDefault(); $(&#39;#drop&#39;).classList.add(&#39;over&#39;); }));
     [&#39;dragleave&#39;, &#39;drop&#39;].forEach((n) =&gt; stage.addEventListener(n, () =&gt; $(&#39;#drop&#39;).classList.remove(&#39;over&#39;)));
@@ -4529,7 +4533,7 @@ a.btn{text-decoration:none;color:var(--text)}
       if (k === &#39;Enter&#39; &amp;&amp; S.draft) return finishDraft(S.draft.tool !== &#39;length&#39;);
       if (k === &#39;Backspace&#39; &amp;&amp; S.draft) { e.preventDefault(); const d = S.draft; if (d.mid) d.mid = null; else if (d.segs.length) { const s = d.segs.pop(); d.last = s.a; } else S.draft = null; return drawOverlay(); }
       if (k === &#39;Delete&#39; &amp;&amp; curSet().length &gt; 1) { const L = curSet(); mutate(() =&gt; { for (const x of L) { if (x.kind === &#39;zone&#39;) S.doc.removeZone(x.id); else S.doc.removeItem(x.id); } S.msel = []; S.zsel = []; S.sel = null; }); return; }
-      if ((k === &#39;Delete&#39;) &amp;&amp; S.sel) { const s = S.sel; mutate(() =&gt; { if (s.kind === &#39;ltable&#39;) S.doc.ltable = null; else if (s.kind === &#39;ptable&#39;) S.doc.ptable = null; else if (s.kind === &#39;table&#39;) S.doc.table = null; else if (s.kind === &#39;zone&#39;) S.doc.removeZone(s.id); else S.doc.removeItem(s.id); S.sel = null; }); return; }
+      if ((k === &#39;Delete&#39;) &amp;&amp; S.sel) { const s = S.sel; mutate(() =&gt; { if (s.kind === &#39;ltable&#39;) delete S.doc.ltable[S.page]; else if (s.kind === &#39;ptable&#39;) delete S.doc.ptable[S.page]; else if (s.kind === &#39;table&#39;) delete S.doc.table[S.page]; else if (s.kind === &#39;zone&#39;) S.doc.removeZone(s.id); else S.doc.removeItem(s.id); S.sel = null; }); return; }
       if (k === &#39;PageDown&#39;) return gotoPage(S.page + 1); if (k === &#39;PageUp&#39;) return gotoPage(S.page - 1);
       const t = TOOLS.find((x) =&gt; x &amp;&amp; x[1] &amp;&amp; x[1].toLowerCase() === k.toLowerCase() &amp;&amp; !e.ctrlKey);
       if (t) return setTool(t[0]);

@@ -279,13 +279,12 @@
       annotate(ti, { nm, sub: 'Square', rect: [x0, yTop - H, x0 + W, yTop], contents, imgs, gs: GS(ZONE_ALPHA),
         content: `1 1 1 rg\n${n2(x0)} ${n2(yy)} ${n2(W)} ${n2(H)} re f\nq /GS gs\n${fills}Q\n${lines}${texts}`, extra: { BS: { W: 0 } } });
     }
-    const tab = doc.zoneTable(), fmtA = (v) => Lab.formatAreaM2(v).replace(/\s*m²$/, '');
-    if (doc.table && tab.rows.length) await statTable(doc.table, TABLE_NM, 'Bảng thống kê Zone', ['Zone', 'Diện tích (m²)'], Model.zoneFlat(tab, fmtA, (m) => m.toFixed(2).replace('.', ',') + ' m'), fmtA(tab.total));
-    const pt = doc.pointTable();
-    if (doc.ptable && pt.rows.length) await statTable(doc.ptable, POINT_TABLE_NM, 'Bảng thống kê điểm', ['Nhóm điểm', 'Số lượng'], pt.flat.map((r) => ({ header: r.header, name: r.name, color: r.color, value: String(r.count) })), String(pt.total));
-
-    const lt = doc.lineTable(), fmtL = (mm) => (mm / 1000).toFixed(2).replace('.', ',');
-    if (doc.ltable && lt.rows.length) await statTable(doc.ltable, LINE_TABLE_NM, 'Bảng thống kê đường line', ['Đường line', 'Chiều dài (m)'], lt.flat.map((r) => ({ header: r.header, name: r.name, color: r.color, value: fmtL(r.mm) })), fmtL(lt.totalMm));
+    const fmtA = (v) => Lab.formatAreaM2(v).replace(/\s*m²$/, ''), fmtL = (mm) => (mm / 1000).toFixed(2).replace('.', ',');
+    // mỗi trang một bảng, chỉ thống kê đối tượng của chính trang đó (bảng ở trang thêm cuối file: tổng toàn file)
+    const scope = (t) => (t.all ? null : t.page);
+    for (const t of Object.values(doc.table || {})) { const tab = doc.zoneTable(scope(t)); if (tab.rows.length) await statTable(t, TABLE_NM + ':' + t.page, 'Bảng thống kê Zone', ['Zone', 'Diện tích (m²)'], Model.zoneFlat(tab, fmtA, (m) => m.toFixed(2).replace('.', ',') + ' m'), fmtA(tab.total)); }
+    for (const t of Object.values(doc.ptable || {})) { const pt = doc.pointTable(scope(t)); if (pt.rows.length) await statTable(t, POINT_TABLE_NM + ':' + t.page, 'Bảng thống kê điểm', ['Nhóm điểm', 'Số lượng'], pt.flat.map((r) => ({ header: r.header, name: r.name, color: r.color, value: String(r.count) })), String(pt.total)); }
+    for (const t of Object.values(doc.ltable || {})) { const lt = doc.lineTable(scope(t)); if (lt.rows.length) await statTable(t, LINE_TABLE_NM + ':' + t.page, 'Bảng thống kê đường line', ['Đường line', 'Chiều dài (m)'], lt.flat.map((r) => ({ header: r.header, name: r.name, color: r.color, value: fmtL(r.mm) })), fmtL(lt.totalMm)); }
 
     for (const [pi, refs] of newRefs) {
       const node = pages[pi].node, cur = node.Annots(); const list = [];

@@ -51,7 +51,7 @@ test('khứ hồi JSON giữ nguyên mục, tỉ lệ, zone, màu, bộ đếm t
   const d = new M.RiotDoc(); d.setCal(1, { mmPerUnit: 1000 });
   d.addItem(1, { type: 'measure', kind: 'area', group: 'Sàn', path: sq(0, 0, 2) });
   const z = d.addZone(1, sq(5, 5, 1)); d.removeZone(z.id); d.addZone(1, sq(8, 8, 1));
-  d.table = { page: 1, x: 10, y: 20 };
+  d.table[1] = { page: 1, x: 10, y: 20 };
   const back = M.RiotDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON())));
   assert.deepEqual(back.toJSON(), d.toJSON());
   assert.equal(back.addZone(1, sq(1, 1, 1)).name, 'Zone 3');
@@ -93,9 +93,9 @@ test('gán nhóm / đổi màu cho nhiều điểm cùng lúc', () => {
   assert.equal(d.pointTable().rows[0].color, '#22aa22', 'màu dòng bảng lấy theo màu nhóm');
 });
 test('vị trí bảng điểm được lưu và đọc lại', () => {
-  const d = new M.RiotDoc(); d.ptable = { page: 2, x: 30, y: 400 };
-  assert.deepEqual(M.RiotDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON()))).ptable, { page: 2, x: 30, y: 400 });
-  assert.equal(M.RiotDoc.fromJSON(JSON.parse(JSON.stringify(new M.RiotDoc().toJSON()))).ptable, null);
+  const d = new M.RiotDoc(); d.ptable[2] = { page: 2, x: 30, y: 400 };
+  assert.deepEqual(M.RiotDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON()))).ptable, { 2: { page: 2, x: 30, y: 400 } });
+  assert.deepEqual(M.RiotDoc.fromJSON(JSON.parse(JSON.stringify(new M.RiotDoc().toJSON()))).ptable, {});
 });
 
 test('đường line: tự đặt tên Line 1, 2… không dùng lại; bảng thống kê chiều dài theo tỉ lệ trang; lưu/đọc giữ nguyên', () => {
@@ -106,8 +106,8 @@ test('đường line: tự đặt tên Line 1, 2… không dùng lại; bảng t
   d.removeItem(a.id); const c = d.addItem(1, { type: 'measure', kind: 'length', group: 'G', color: '#4363d8', path: line(10) }); assert.equal(c.name, 'Line 3', 'tên không bao giờ dùng lại');
   const t = d.lineTable(); assert.deepEqual(t.rows.map((r) => r.name), ['Line 2', 'Line 3']); near(t.rows[0].mm, 500); near(t.totalMm, 600);
   d.addItem(2, { type: 'measure', kind: 'length', group: 'G', color: '#000', path: line(5) }); assert.deepEqual(d.lineTable().uncalibratedLines, ['Line 4'], 'trang chưa có tỉ lệ thì bỏ qua và báo');
-  d.ltable = { page: 1, x: 5, y: 6 }; const r = M.RiotDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON())));
-  assert.deepEqual(r.ltable, { page: 1, x: 5, y: 6 }); assert.equal(r.addItem(1, { type: 'measure', kind: 'length', group: 'G', color: '#000', path: line(1) }).name, 'Line 5');
+  d.ltable[1] = { page: 1, x: 5, y: 6 }; const r = M.RiotDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON())));
+  assert.deepEqual(r.ltable, { 1: { page: 1, x: 5, y: 6 } }); assert.equal(r.addItem(1, { type: 'measure', kind: 'length', group: 'G', color: '#000', path: line(1) }).name, 'Line 5');
 });
 
 test('đổi tên nhóm đo và đường line: cập nhật mọi đối tượng, chặn tên trống/trùng', () => {

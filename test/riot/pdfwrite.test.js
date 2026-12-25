@@ -109,24 +109,24 @@ test('giữ nguyên annotation của người khác', async () => {
 });
 test('bảng thống kê zone: một annotation, tô theo màu từng zone, ghi lại không nhân đôi', async () => {
   const d = new M.RiotDoc(); d.setCal(1, { mmPerUnit: 1000 });
-  d.addZone(1, sq(10, 10, 3)); d.addZone(1, sq(30, 10, 2)); d.table = { page: 1, x: 300, y: 700 };
+  d.addZone(1, sq(10, 10, 3)); d.addZone(1, sq(30, 10, 2)); d.table[1] = { page: 1, x: 300, y: 700 };
   calls.length = 0;
   const once = await run(d); const twice = await run(d, once);
-  const tabs = mine(await annots(twice, 0)).filter((a) => a.nm === 'KMRIOT:ZONE_TABLE');
+  const tabs = mine(await annots(twice, 0)).filter((a) => a.nm === 'KMRIOT:ZONE_TABLE:1');
   assert.equal(tabs.length, 1);
   const texts = calls.map((c) => c.text);
   for (const t of ['Zone', 'Diện tích (m²)', 'Zone 1', 'Zone 2', '9,00', '4,00', 'Tổng', '13,00']) assert.ok(texts.includes(t), t);
   const bbox = tabs[0].get('Rect'); assert.ok(bbox.get(0).asNumber() <= 300 && bbox.get(3).asNumber() >= 700);
 });
 test('bảng zone chữ trên dòng dùng đúng màu chữ tương phản', async () => {
-  const d = new M.RiotDoc(); d.setCal(1, { mmPerUnit: 1000 }); const z = d.addZone(1, sq(10, 10, 3), [], '#FFFF00'); d.table = { page: 1, x: 300, y: 700 };
+  const d = new M.RiotDoc(); d.setCal(1, { mmPerUnit: 1000 }); const z = d.addZone(1, sq(10, 10, 3), [], '#FFFF00'); d.table[1] = { page: 1, x: 300, y: 700 };
   calls.length = 0; await run(d);
   assert.equal(calls.find((c) => c.text === 'Zone 1').o.color, '#000000');
 });
 test('khứ hồi: đọc lại ra đúng mô hình', async () => {
   const d = new M.RiotDoc(); d.setCal(1, { mmPerUnit: 1000 });
   d.addItem(1, { type: 'measure', kind: 'area', group: 'Sàn', color: '#0F6E56', path: S.path([S.arc([100, 100], [150, 150], [200, 100])], true) });
-  d.addZone(1, sq(10, 10, 3)); d.table = { page: 1, x: 300, y: 700 };
+  d.addZone(1, sq(10, 10, 3)); d.table[1] = { page: 1, x: 300, y: 700 };
   const back = await W.readRiot(PDFLib, await run(d));
   assert.deepEqual(back.toJSON(), d.toJSON());
 });
@@ -156,10 +156,10 @@ test('zone: ghi cả nhãn chiều dài từng cạnh (mm) như trên màn hình
 });
 
 test('bảng zone: dòng tô đúng màu và độ trong suốt như vùng zone trên bản vẽ, không còn cột Màu', async () => {
-  const d = new M.RiotDoc(); d.setCal(1, { mmPerUnit: 1000 }); const z = d.addZone(1, sq(10, 10, 3), [], '#E6194B'); d.table = { page: 1, x: 300, y: 700 };
+  const d = new M.RiotDoc(); d.setCal(1, { mmPerUnit: 1000 }); const z = d.addZone(1, sq(10, 10, 3), [], '#E6194B'); d.table[1] = { page: 1, x: 300, y: 700 };
   calls.length = 0; const out = await run(d);
   const all = mine(await annots(out, 0));
-  const zoneAnnot = all.find((a) => a.subtype === 'Polygon'), tab = all.find((a) => a.nm === 'KMRIOT:ZONE_TABLE');
+  const zoneAnnot = all.find((a) => a.subtype === 'Polygon'), tab = all.find((a) => a.nm === 'KMRIOT:ZONE_TABLE:1');
   const stream = (a) => Buffer.from(a.ctx.lookup(a.get('AP').get(PDFLib.PDFName.of('N'))).getContents()).toString('latin1');
   const rgbOp = [0, 1, 2].map((i) => (parseInt(z.color.slice(1 + 2 * i, 3 + 2 * i), 16) / 255).toFixed(3).replace(/\.?0+$/, '')).join(' ') + ' rg';
   assert.ok(stream(tab).includes(rgbOp), 'cùng màu: ' + rgbOp);
@@ -170,8 +170,8 @@ test('bảng zone: dòng tô đúng màu và độ trong suốt như vùng zone 
 });
 
 test('bảng zone: có nền trắng đặc phủ kín bảng để che nét bản vẽ bên dưới (vẽ trước các dòng tô màu)', async () => {
-  const d = new M.RiotDoc(); d.setCal(1, { mmPerUnit: 1000 }); d.addZone(1, sq(10, 10, 3)); d.table = { page: 1, x: 300, y: 700 };
-  const tab = mine(await annots(await run(d), 0)).find((a) => a.nm === 'KMRIOT:ZONE_TABLE');
+  const d = new M.RiotDoc(); d.setCal(1, { mmPerUnit: 1000 }); d.addZone(1, sq(10, 10, 3)); d.table[1] = { page: 1, x: 300, y: 700 };
+  const tab = mine(await annots(await run(d), 0)).find((a) => a.nm === 'KMRIOT:ZONE_TABLE:1');
   const st = Buffer.from(tab.ctx.lookup(tab.get('AP').get(PDFLib.PDFName.of('N'))).getContents()).toString('latin1');
   const white = st.indexOf('1 1 1 rg'), tint = st.indexOf('/GS gs');
   assert.ok(white >= 0 && white < tint, 'nền trắng trước lớp tô màu');
@@ -198,28 +198,28 @@ test('thước dimension: chưa chỉnh tỉ lệ thì không có số, vẫn v�
 test('bảng thống kê điểm: ghi vào PDF ở vị trí đã đặt, thay thế chứ không nhân đôi khi lưu lại, đọc lại giữ vị trí', async () => {
   const d = new M.RiotDoc(); d.setGroup('Ổ cắm', '#e5383b'); d.setGroup('Đèn', '#1f6fff');
   for (const [g, c, x] of [['Ổ cắm', '#e5383b', 10], ['Ổ cắm', '#e5383b', 20], ['Đèn', '#1f6fff', 30]]) d.addItem(1, { type: 'measure', kind: 'count', group: g, color: c, pos: [x, x], count: 1 });
-  d.ptable = { page: 1, x: 300, y: 700 };
-  const out1 = await run(d); const t1 = mine(await annots(out1, 0)).filter((a) => a.nm === 'KMRIOT:POINT_TABLE');
+  d.ptable[1] = { page: 1, x: 300, y: 700 };
+  const out1 = await run(d); const t1 = mine(await annots(out1, 0)).filter((a) => a.nm === 'KMRIOT:POINT_TABLE:1');
   assert.equal(t1.length, 1); assert.equal(t1[0].contents, 'Bảng thống kê điểm');
   const r = t1[0].get('Rect').asArray().map((o) => o.asNumber()); near(r[0], 300); near(r[3], 700); assert.ok(r[3] - r[1] > 18 * 3, 'cao đủ tiêu đề + 2 nhóm + tổng');
   const st = Buffer.from(t1[0].ctx.lookup(t1[0].get('AP').get(PDFLib.PDFName.of('N'))).getContents()).toString('latin1'); assert.ok(st.indexOf('1 1 1 rg') >= 0 && st.indexOf('1 1 1 rg') < st.indexOf('/GS gs'), 'nền trắng đặc che nét bên dưới');
-  const out2 = await run(await W.readRiot(PDFLib, out1), out1); assert.equal(mine(await annots(out2, 0)).filter((a) => a.nm === 'KMRIOT:POINT_TABLE').length, 1);
-  assert.deepEqual((await W.readRiot(PDFLib, out2)).ptable, { page: 1, x: 300, y: 700 });
+  const out2 = await run(await W.readRiot(PDFLib, out1), out1); assert.equal(mine(await annots(out2, 0)).filter((a) => a.nm === 'KMRIOT:POINT_TABLE:1').length, 1);
+  assert.deepEqual((await W.readRiot(PDFLib, out2)).ptable, { 1: { page: 1, x: 300, y: 700 } });
 });
 test('bảng thống kê điểm: chưa có điểm nào thì không ghi bảng', async () => {
-  const d = new M.RiotDoc(); d.ptable = { page: 1, x: 300, y: 700 };
-  assert.equal(mine(await annots(await run(d), 0)).filter((a) => a.nm === 'KMRIOT:POINT_TABLE').length, 0);
+  const d = new M.RiotDoc(); d.ptable[1] = { page: 1, x: 300, y: 700 };
+  assert.equal(mine(await annots(await run(d), 0)).filter((a) => a.nm === 'KMRIOT:POINT_TABLE:1').length, 0);
 });
 
 test('bảng thống kê đường line: ghi vào PDF đúng vị trí, thay thế khi lưu lại, đọc lại giữ vị trí', async () => {
   const d = new M.RiotDoc(); d.setCal(1, { mmPerUnit: 10 }); const ln = (n) => S.path([S.seg([0, 0], [n, 0])], false);
   d.addItem(1, { type: 'measure', kind: 'length', group: 'G', color: '#e6194b', path: ln(100) }); d.addItem(1, { type: 'measure', kind: 'length', group: 'G', color: '#3cb44b', path: ln(50) });
-  d.ltable = { page: 1, x: 200, y: 650 };
-  const out1 = await run(d); const t1 = mine(await annots(out1, 0)).filter((a) => a.nm === 'KMRIOT:LINE_TABLE');
+  d.ltable[1] = { page: 1, x: 200, y: 650 };
+  const out1 = await run(d); const t1 = mine(await annots(out1, 0)).filter((a) => a.nm === 'KMRIOT:LINE_TABLE:1');
   assert.equal(t1.length, 1); assert.equal(t1[0].contents, 'Bảng thống kê đường line');
   const r = t1[0].get('Rect').asArray().map((o) => o.asNumber()); near(r[0], 200); near(r[3], 650);
-  const out2 = await run(await W.readRiot(PDFLib, out1), out1); assert.equal(mine(await annots(out2, 0)).filter((a) => a.nm === 'KMRIOT:LINE_TABLE').length, 1);
-  assert.deepEqual((await W.readRiot(PDFLib, out2)).ltable, { page: 1, x: 200, y: 650 });
+  const out2 = await run(await W.readRiot(PDFLib, out1), out1); assert.equal(mine(await annots(out2, 0)).filter((a) => a.nm === 'KMRIOT:LINE_TABLE:1').length, 1);
+  assert.deepEqual((await W.readRiot(PDFLib, out2)).ltable, { 1: { page: 1, x: 200, y: 650 } });
 });
 
 test('xuất như đang xem: lớp trắng trong suốt phủ nội dung gốc theo độ đậm PDF nền, vẫn giữ annotation', async () => {
@@ -230,4 +230,17 @@ test('xuất như đang xem: lớp trắng trong suốt phủ nội dung gốc t
   for (const k of gs.keys()) { const g = gs.lookup(k); const ca = g.get(PDFLib.PDFName.of('ca')); if (ca) vals.push(ca.asNumber()); }
   assert.ok(vals.some((v) => Math.abs(v - 0.75) < 1e-6), 'lớp trắng có độ đục 0.75 (= 1 - 0.25): ' + vals.join(','));
   const full = await W.writeRiot(PDFLib, await makePdf(), d, { renderText, author: 'Quy', bgOpacity: 1 }); assert.equal(full.length, base.length, '100% thì giống hệt bản lưu thường');
+});
+
+test('bảng thống kê theo trang: mỗi bảng chỉ tính đối tượng của trang chứa nó', async () => {
+  const d = new M.RiotDoc();
+  d.addItem(1, { type: 'measure', kind: 'count', group: 'Đèn', color: '#1f6fff', pos: [10, 10], count: 1 });
+  d.addItem(2, { type: 'measure', kind: 'count', group: 'Đèn', color: '#1f6fff', pos: [10, 10], count: 1 });
+  d.addItem(2, { type: 'measure', kind: 'count', group: 'Đèn', color: '#1f6fff', pos: [20, 20], count: 1 });
+  assert.equal(d.pointTable(1).total, 1); assert.equal(d.pointTable(2).total, 2); assert.equal(d.pointTable().total, 3);
+  d.setCal(1, { mmPerUnit: 1000 }); d.setCal(2, { mmPerUnit: 1000 });
+  d.addZone(1, sq(10, 10, 3)); d.addZone(2, sq(10, 10, 5));
+  assert.equal(d.zoneTable(1).rows.length, 1); assert.equal(d.zoneTable(2).rows.length, 1); assert.equal(d.zoneTable().rows.length, 2);
+  const r = M.RiotDoc.fromJSON(JSON.parse(JSON.stringify(Object.assign(d.toJSON(), { ptable: { page: 1, x: 5, y: 6 } }))));
+  assert.deepEqual(r.ptable, { 1: { page: 1, x: 5, y: 6 } }, 'đọc được định dạng cũ (1 bảng)');
 });
