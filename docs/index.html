@@ -2433,7 +2433,7 @@ a.btn{text-decoration:none;color:var(--text)}
         &lt;div class=&quot;row&quot;&gt;&lt;select id=&quot;grpSel&quot;&gt;&lt;/select&gt;&lt;input type=&quot;color&quot; id=&quot;grpColor&quot; value=&quot;#185fa5&quot;&gt;&lt;button class=&quot;btn sm&quot; id=&quot;grpAdd&quot;&gt;+ Nhóm&lt;/button&gt;&lt;/div&gt;
         &lt;div id=&quot;grpList&quot; class=&quot;list&quot;&gt;&lt;/div&gt;&lt;/section&gt;
       &lt;section id=&quot;wallSec&quot; data-for=&quot;wall&quot;&gt;&lt;h4&gt;Tường &lt;span id=&quot;wallTot&quot; class=&quot;pill&quot;&gt;&lt;/span&gt;&lt;/h4&gt;
-        &lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;hint&quot;&gt;Độ mờ đục&lt;/span&gt;&lt;input type=&quot;range&quot; id=&quot;wallOp&quot; min=&quot;0&quot; max=&quot;100&quot; value=&quot;32&quot; title=&quot;0 = trong suốt, 100 = đặc&quot;&gt;&lt;output id=&quot;wallOpLbl&quot;&gt;32%&lt;/output&gt;&lt;/div&gt;
+        &lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;hint&quot;&gt;Độ mờ đục&lt;/span&gt;&lt;input type=&quot;range&quot; id=&quot;wallOp&quot; min=&quot;0&quot; max=&quot;100&quot; value=&quot;60&quot; title=&quot;0 = trong suốt, 100 = đặc&quot;&gt;&lt;output id=&quot;wallOpLbl&quot;&gt;60%&lt;/output&gt;&lt;/div&gt;
         &lt;div class=&quot;row&quot;&gt;&lt;select id=&quot;wallSel&quot;&gt;&lt;/select&gt;&lt;button class=&quot;btn sm&quot; id=&quot;wallAdd&quot; title=&quot;Thêm nhóm tường mới&quot;&gt;+ Nhóm tường&lt;/button&gt;&lt;/div&gt;
         &lt;div id=&quot;wallList&quot; class=&quot;list wl&quot;&gt;&lt;/div&gt;
         &lt;div class=&quot;row&quot; id=&quot;wallAssign&quot; hidden&gt;&lt;span class=&quot;hint&quot; id=&quot;wallAsInfo&quot;&gt;&lt;/span&gt;&lt;select id=&quot;wallAsSel&quot;&gt;&lt;/select&gt;&lt;button class=&quot;btn sm&quot; id=&quot;wallAsGo&quot;&gt;Gán nhóm&lt;/button&gt;&lt;/div&gt;
@@ -2950,7 +2950,7 @@ a.btn{text-decoration:none;color:var(--text)}
   const VERSION = 1;
 
   class RiotDoc {
-    constructor() { this.nextId = 1; this.cals = {}; this._items = {}; this.zones = new Zn.ZoneRegistry(); this.table = {}; this.ptable = {}; this.ltable = {}; this.tblOpt = { area: true, points: true, total: true }; this.wallGroups = []; this.wallSeq = 0; this.openGroups = []; this.openSeq = 0; this.wallOpacity = 32; this.lineSeq = 0; this.groups = []; }
+    constructor() { this.nextId = 1; this.cals = {}; this._items = {}; this.zones = new Zn.ZoneRegistry(); this.table = {}; this.ptable = {}; this.ltable = {}; this.tblOpt = { area: true, points: true, total: true }; this.wallGroups = []; this.wallSeq = 0; this.openGroups = []; this.openSeq = 0; this.wallOpacity = 60; this.lineSeq = 0; this.groups = []; }
 
     getCal(page) { return this.cals[page] || null; }
     setCal(page, cal) { this.cals[page] = { mmPerUnit: cal.mmPerUnit }; }
@@ -3156,7 +3156,7 @@ a.btn{text-decoration:none;color:var(--text)}
     static fromJSON(data) {
       const d = new RiotDoc();
       if (!data || data.version !== VERSION) return d;
-      d.nextId = data.nextId || 1; d.cals = data.cals || {}; d._items = data.items || {}; d.zones = Zn.ZoneRegistry.fromJSON(data.zones); d.table = normTbl(data.table); d.ptable = normTbl(data.ptable); d.ltable = normTbl(data.ltable); d.tblOpt = Object.assign({ area: true, points: true, total: true }, data.tblOpt || {}); d.wallGroups = data.wallGroups || []; d.wallSeq = data.wallSeq || 0; d.wallOpacity = Number.isFinite(data.wallOpacity) ? data.wallOpacity : 32; d.openGroups = data.openGroups || []; d.openSeq = data.openSeq || 0; d.normOpenings(); d.lineSeq = data.lineSeq || 0; d.groups = Array.isArray(data.groups) ? data.groups : [];
+      d.nextId = data.nextId || 1; d.cals = data.cals || {}; d._items = data.items || {}; d.zones = Zn.ZoneRegistry.fromJSON(data.zones); d.table = normTbl(data.table); d.ptable = normTbl(data.ptable); d.ltable = normTbl(data.ltable); d.tblOpt = Object.assign({ area: true, points: true, total: true }, data.tblOpt || {}); d.wallGroups = data.wallGroups || []; d.wallSeq = data.wallSeq || 0; d.wallOpacity = Number.isFinite(data.wallOpacity) ? data.wallOpacity : 60; d.openGroups = data.openGroups || []; d.openSeq = data.openSeq || 0; d.normOpenings(); d.lineSeq = data.lineSeq || 0; d.groups = Array.isArray(data.groups) ? data.groups : [];
       return d;
     }
   }
@@ -3650,7 +3650,7 @@ a.btn{text-decoration:none;color:var(--text)}
   function curWall() { ensureWall(); const v = +$(&#39;#wallSel&#39;).value; return S.doc.wallGroup(v) || S.doc.wallGroups[0]; }
   const wallSelIds = () =&gt; curSet().filter((k) =&gt; k.kind === &#39;item&#39; &amp;&amp; (S.doc.findItem(k.id) || {}).kind === &#39;wall&#39;).map((k) =&gt; k.id);
   function renderWalls() {
-    { const v = S.doc.wallOpacity == null ? 32 : S.doc.wallOpacity; if (document.activeElement !== $(&#39;#wallOp&#39;)) { $(&#39;#wallOp&#39;).value = v; $(&#39;#wallOpLbl&#39;).textContent = v + &#39;%&#39;; } S.wallOpPrev = v; }
+    { const v = S.doc.wallOpacity == null ? 60 : S.doc.wallOpacity; if (document.activeElement !== $(&#39;#wallOp&#39;)) { $(&#39;#wallOp&#39;).value = v; $(&#39;#wallOpLbl&#39;).textContent = v + &#39;%&#39;; } S.wallOpPrev = v; }
     ensureWall(); const f2 = (v) =&gt; v.toFixed(2).replace(&#39;.&#39;, &#39;,&#39;), sel = $(&#39;#wallSel&#39;), keep = sel.value, wt = S.doc.wallTable(), list = $(&#39;#wallList&#39;);
     // không vẽ lại khi người dùng đang gõ trong ô nhập (tránh mất con trỏ)
     const act = document.activeElement; if (act &amp;&amp; list.contains(act) &amp;&amp; act.tagName === &#39;INPUT&#39;) { $(&#39;#wallTot&#39;).textContent = wt.totalLengthMm || wt.totalAreaM2 ? f2(wt.totalNetAreaM2) + &#39; m²&#39; : &#39;&#39;; return; }
@@ -3673,7 +3673,7 @@ a.btn{text-decoration:none;color:var(--text)}
   }
   function initWalls() {
     $(&#39;#wallOp&#39;).oninput = (e) =&gt; { S.doc.wallOpacity = +e.target.value; $(&#39;#wallOpLbl&#39;).textContent = e.target.value + &#39;%&#39;; drawOverlay(); };
-    $(&#39;#wallOp&#39;).onchange = (e) =&gt; { const v = +e.target.value; S.undo.push(JSON.stringify(Object.assign(S.doc.toJSON(), { wallOpacity: S.wallOpPrev == null ? 32 : S.wallOpPrev }))); S.doc.wallOpacity = v; S.wallOpPrev = v; };
+    $(&#39;#wallOp&#39;).onchange = (e) =&gt; { const v = +e.target.value; S.undo.push(JSON.stringify(Object.assign(S.doc.toJSON(), { wallOpacity: S.wallOpPrev == null ? 60 : S.wallOpPrev }))); S.doc.wallOpacity = v; S.wallOpPrev = v; };
     const list = $(&#39;#wallList&#39;), gid = (e) =&gt; +e.target.closest(&#39;.wrow&#39;).dataset.id;
     $(&#39;#wallAdd&#39;).onclick = () =&gt; { const c = curWall(), n = S.doc.wallGroups.length; mutate(() =&gt; { const g = S.doc.addWallGroup({ name: &#39;Tường &#39; + (c.thickMm) + &#39; (&#39; + (n + 1) + &#39;)&#39;, thickMm: c.thickMm, heightMm: c.heightMm, color: [&#39;#8e5a2b&#39;, &#39;#2f7d6d&#39;, &#39;#7a4fb3&#39;, &#39;#c2603a&#39;, &#39;#3b6fb6&#39;][n % 5] }); setTimeout(() =&gt; { $(&#39;#wallSel&#39;).value = String(g.id); renderWalls(); }, 0); }); };
     $(&#39;#wallSel&#39;).onchange = () =&gt; renderWalls();
@@ -3980,7 +3980,7 @@ a.btn{text-decoration:none;color:var(--text)}
   }
   function drawWall(g, it, cal) {
     const wg = S.doc.wallGroup(it.wall), col = (wg &amp;&amp; wg.color) || it.color || &#39;#8e5a2b&#39;;
-    if (wg &amp;&amp; cal) el(&#39;path&#39;, { d: pathD(it.path), stroke: col, &#39;stroke-width&#39;: Math.max(3, wg.thickMm / cal.mmPerUnit * S.vp.scale), fill: &#39;none&#39;, opacity: Math.max(0, Math.min(100, S.doc.wallOpacity == null ? 32 : S.doc.wallOpacity)) / 100, &#39;stroke-linejoin&#39;: &#39;miter&#39;, &#39;stroke-linecap&#39;: &#39;butt&#39;, style: &#39;pointer-events:none&#39; }, g);
+    if (wg &amp;&amp; cal) el(&#39;path&#39;, { d: pathD(it.path), stroke: col, &#39;stroke-width&#39;: Math.max(3, wg.thickMm / cal.mmPerUnit * S.vp.scale), fill: &#39;none&#39;, opacity: Math.max(0, Math.min(100, S.doc.wallOpacity == null ? 60 : S.doc.wallOpacity)) / 100, &#39;stroke-linejoin&#39;: &#39;miter&#39;, &#39;stroke-linecap&#39;: &#39;butt&#39;, style: &#39;pointer-events:none&#39; }, g);
     drawPathItem(g, it.path, col, false, cal, it.showLabels, false, 1.6);
   }
   function drawPathItem(g, P, color, fill, cal, showLabels, area, lw) {
