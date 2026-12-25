@@ -781,6 +781,9 @@
   const raycaster = new T.Raycaster(), ndc = new T.Vector2(), PLANE = new T.Plane(new T.Vector3(0, 1, 0), 0);
   function setNdc(ev) { const r = canvas.getBoundingClientRect(); ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1); }
   function groundAt(ev) { placeCamera(); setNdc(ev); raycaster.setFromCamera(ndc, cam); const t = new T.Vector3(); if (!raycaster.ray.intersectPlane(PLANE, t)) return null; return [t.x / MM, -t.z / MM]; }
+  /* điểm dưới con trỏ: Mặt bằng = giao mặt phẳng nền; 3D = điểm trúng vật thể (nếu có), không thì mặt phẳng nền */
+  function pointAt(ev) { if (S.view === '3d') { placeCamera(); setNdc(ev); raycaster.setFromCamera(ndc, cam); const hit = raycaster.intersectObjects(wallsGroup.children.filter((c) => c.isMesh), false)[0]; if (hit) return [hit.point.x / MM, -hit.point.z / MM]; } return groundAt(ev); }
+  const view2or3 = () => S.view === 'plan' || S.view === '3d';
   function mmPerPx(p) { const [, h] = size(); if (cam === ortho) return (2 * V.half / h) / MM; const d = cam.position.distanceTo(new T.Vector3(p[0] * MM, 0, -p[1] * MM)); return (2 * d * Math.tan((persp.fov * Math.PI / 180) / 2) / h) / MM; }
   function toScreen(p) { placeCamera(); const v = new T.Vector3(p[0] * MM, 0, -p[1] * MM).project(cam), [w, h] = size(); return [(v.x + 1) / 2 * w, (1 - v.y) / 2 * h]; }
   function snapPlan(ev, raw) {
@@ -905,13 +908,13 @@
       if (!S[key]) { S[key] = sn.p; redraw(); return; } const a0 = S[key]; let ok = false; commit(() => { ok = S.tool === 'mline' ? !!doc.addMLine(a0, sn.p, { base: S.planLevel }) : !!doc.addRef(a0, sn.p); }); if (S.tool === 'mline' && ok) S[key] = sn.p; else S[key] = null; return;
     }
     if (S.tool === 'align') {
-      if (S.view !== 'plan') return toast('Dùng công cụ này trong Mặt bằng.', 'err'); const c = alignPick(e); if (!c) return toast('Rê chuột sát một đường (mặt tường, lưới trục, cạnh sàn, cạnh cột...) rồi bấm. Tab: đổi đường khác.', 'err');
+      if (!view2or3()) return toast('Dùng công cụ này trong Mặt bằng.', 'err'); const c = alignPick(e); if (!c) return toast('Rê chuột sát một đường (mặt tường, lưới trục, cạnh sàn, cạnh cột...) rồi bấm. Tab: đổi đường khác.', 'err');
       if (!S.alr) { S.alr = c; S.alh = null; redraw(); toast('Đã chọn đường tham chiếu. Bấm đường cần dời cho trùng với nó.'); return; }
       let res = null; const ref = S.alr; commit(() => { res = doc.alignApply(ref, c); }); if (!S.alMulti) S.alr = null; S.alh = null;
       if (!res.ok) toast({ par: 'Hai đường phải song song.', same: 'Chọn đường của một phần tử khác.', fit: 'Không dời được: tường/sàn sẽ bị co hoặc cửa không còn đủ chỗ.', none: 'Không căn được.' }[res.err] || 'Không căn được.', 'err'); redraw(); return;
     }
     if (S.tool === 'offset' || S.tool === 'split' || S.tool === 'trim') {
-      if (S.view !== 'plan') return toast('Dùng công cụ này trong Mặt bằng.', 'err'); const raw = groundAt(e); if (!raw) return; const og = wallUnder(e), w = og && og.w; if (!w) return toast('Rê chuột vào một tường rồi bấm.', 'err');
+      if (!view2or3()) return toast('Dùng công cụ này trong Mặt bằng hoặc 3D.', 'err'); const raw = pointAt(e); if (!raw) return; const og = wallUnder(e), w = og && og.w; if (!w) return toast('Rê chuột vào một tường rồi bấm.', 'err');
       if (S.tool === 'offset') { const L = doc.length(w), side = ((raw[0] - w.a[0]) * -(w.b[1] - w.a[1]) + (raw[1] - w.a[1]) * (w.b[0] - w.a[0])) / L >= 0 ? 1 : -1; commit(() => { doc.offsetWall(w.id, side * S.offd); }); return; }
       if (S.tool === 'split') { let ok = false; commit(() => { ok = !!doc.splitWall(w.id, raw); }); if (!ok) toast('Không tách được tại đây (sát đầu mút hoặc nằm trong cửa).', 'err'); return; }
       if (!S.mp) { S.mp = { id: w.id, p: raw }; S.sel = [w.id]; rebuild(); renderAll(); toast(S.tool === 'align' ? 'Bấm tường cần căn chỉnh theo tường vừa chọn.' : 'Bấm tường thứ hai (phía cần giữ).'); return; }
@@ -1065,7 +1068,7 @@
   }
   /* các đường căn chỉnh gần con trỏ (gần nhất trước); Tab đổi sang đường kế tiếp */
   function alignList(e) {
-    const raw = groundAt(e); if (!raw) return []; const tol = mmPerPx(raw) * 9, z = doc.vrZ(S.planLevel), list = [];
+    const raw = pointAt(e); if (!raw) return []; const tol = mmPerPx(raw) * 9, z = doc.vrZ(S.planLevel), list = [];
     for (const c of doc.alignCands(S.planLevel, z, S.alPref || 'face')) { const dx = c.b[0] - c.a[0], dy = c.b[1] - c.a[1], L2 = dx * dx + dy * dy, t = Math.max(0, Math.min(1, ((raw[0] - c.a[0]) * dx + (raw[1] - c.a[1]) * dy) / L2)), d = Math.hypot(raw[0] - c.a[0] - dx * t, raw[1] - c.a[1] - dy * t); if (d <= tol) list.push({ c, d }); }
     return list.sort((x, y) => x.d - y.d).map((x) => x.c);
   }
@@ -1073,7 +1076,7 @@
   function alignPick(e) { const l = alignList(e); if (!l.length) return null; return l[(S.alTab || 0) % l.length]; }
   canvas.addEventListener('pointermove', (e) => {
     if (mv && !nav) { updateMove(e); return; }
-    if (S.tool === 'align' && S.view === 'plan' && !nav) { const l = alignList(e), k = l.length ? alKey(l[0]) : ''; if (k !== S.alK) { S.alK = k; S.alTab = 0; } const h = l.length ? l[(S.alTab || 0) % l.length] : null; if ((h ? alKey(h) : '') !== (S.alh ? alKey(S.alh) : '')) { S.alh = h; redraw(); } }
+    if (S.tool === 'align' && view2or3() && !nav) { const l = alignList(e), k = l.length ? alKey(l[0]) : ''; if (k !== S.alK) { S.alK = k; S.alTab = 0; } const h = l.length ? l[(S.alTab || 0) % l.length] : null; if ((h ? alKey(h) : '') !== (S.alh ? alKey(S.alh) : '')) { S.alh = h; redraw(); } }
     if (S.tool === 'paste' && S.clip && !nav) { const raw = groundAt(e); if (raw) { S.curP = snapPlan(e, raw).p; previewPaste(S.curP); } }
     if (selBox && !selBox.moved && Math.hypot(e.clientX - selBox.x0, e.clientY - selBox.y0) >= 5) selBox.moved = true;
     if (selBox && selBox.moved && (selBox.hitW !== null || selBox.hitG !== null) && !mv && !selBox.noDrag) { // kéo từ trên vật thể → di chuyển (giữ Ctrl: sao chép)
@@ -1398,7 +1401,7 @@
     hidesel: () => { const k = selOrWarn('Chọn đối tượng cần ẩn.'); if (!k) return; S.iso = null; S.hk = Array.from(new Set(S.hk.concat(k))); S.hst++; setSel([]); S.esel = null; rebuild(); renderAll(); toast('Đã ẩn tạm ' + k.length + ' đối tượng. Dùng "Khôi phục ẩn/cô lập" để hiện lại.'); },
     isosel: () => { const k = selOrWarn('Chọn đối tượng cần cô lập.'); if (!k) return; S.hk = []; S.iso = k.slice(); S.hst++; rebuild(); renderAll(); toast('Cô lập ' + k.length + ' đối tượng: các đối tượng khác bị ẩn tạm.'); },
     hidereset: () => { if (!S.iso && !S.hk.length) return toast('Không có gì đang bị ẩn tạm.'); S.hk = []; S.iso = null; S.hst++; rebuild(); renderAll(); toast('Đã hiện lại tất cả.', 'ok'); },
-    scalesel: () => { const k = selOrWarn('Chọn tường/cột/cấu kiện cần đổi tỷ lệ.'); if (!k) return; if (S.view !== 'plan') return toast('Đổi tỷ lệ trong Mặt bằng.', 'err'); askForm('Tỷ lệ (Scale)', [{ k: 'f', label: 'Hệ số (1 = giữ nguyên; 2 = gấp đôi)', value: 1, step: 0.05 }, { k: 'o', label: 'Tâm tỷ lệ', type: 'select', value: 'c', options: [['c', 'Tâm vùng chọn'], ['z', 'Gốc tọa độ (0,0)']] }], (v) => { let c = [0, 0]; if (v.o === 'c') { const ps = k.map((q) => doc.elemCenter(q)).filter(Boolean); if (ps.length) c = [ps.reduce((a, q) => a + q[0], 0) / ps.length, ps.reduce((a, q) => a + q[1], 0) / ps.length]; } let ok = false; commit(() => { ok = doc.scaleElems(k, c, v.f); }); if (!ok) toast('Không đổi tỷ lệ được (hệ số không hợp lệ hoặc cửa không còn đủ chỗ).', 'err'); }); },
+    scalesel: () => { const k = selOrWarn('Chọn tường/cột/cấu kiện cần đổi tỷ lệ.'); if (!k) return; if (!view2or3()) return toast('Đổi tỷ lệ trong Mặt bằng hoặc 3D.', 'err'); askForm('Tỷ lệ (Scale)', [{ k: 'f', label: 'Hệ số (1 = giữ nguyên; 2 = gấp đôi)', value: 1, step: 0.05 }, { k: 'o', label: 'Tâm tỷ lệ', type: 'select', value: 'c', options: [['c', 'Tâm vùng chọn'], ['z', 'Gốc tọa độ (0,0)']] }], (v) => { let c = [0, 0]; if (v.o === 'c') { const ps = k.map((q) => doc.elemCenter(q)).filter(Boolean); if (ps.length) c = [ps.reduce((a, q) => a + q[0], 0) / ps.length, ps.reduce((a, q) => a + q[1], 0) / ps.length]; } let ok = false; commit(() => { ok = doc.scaleElems(k, c, v.f); }); if (!ok) toast('Không đổi tỷ lệ được (hệ số không hợp lệ hoặc cửa không còn đủ chỗ).', 'err'); }); },
     attachtop: () => attachDlg('top'), attachbase: () => attachDlg('base'),
     detachwalls: () => { if (!S.sel.length) return toast('Chọn tường cần bỏ gắn.', 'err'); let n = 0; commit(() => { n = doc.attachWalls(S.sel, 'top', null) + doc.attachWalls(S.sel, 'base', null); }); toast(n ? 'Đã bỏ gắn đỉnh/đáy.' : 'Tường chưa gắn.', n ? 'ok' : ''); },
     overrides: () => { const k = selOrWarn('Chọn tường cần ghi đè đồ họa trong view này.'); if (!k) return; const vk = vkey(), cur = ((doc.viewProp(vk).ov || {})[k[0]]) || {}; askForm('Ghi đè đồ họa — ' + k.length + ' đối tượng (chỉ ở view này)', [{ k: 'color', label: 'Màu nét/nền', type: 'color', value: cur.color || '#ff8a3d' }, { k: 'w', label: 'Độ dày nét (px, 0 = giữ)', value: cur.w || 0, step: 0.5 }, { k: 'clear', label: 'Thao tác', type: 'select', value: 'set', options: [['set', 'Áp dụng ghi đè'], ['clear', 'Xóa ghi đè']] }], (v) => { commit(() => { doc.setOverride(vk, k, v.clear === 'clear' ? null : { color: v.color, w: v.w }); }); }); },
@@ -1436,7 +1439,7 @@
     m.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); done(true); } else if (e.key === 'Escape') done(false); });
   }
   function tool2Click(e) {
-    if (S.view !== 'plan') return toast('Dùng công cụ này trong Mặt bằng.', 'err'); const raw = groundAt(e); if (!raw) return; const t = S.tool;
+    if (!view2or3()) return toast('Dùng công cụ này trong Mặt bằng hoặc 3D.', 'err'); const raw = pointAt(e); if (!raw) return; const t = S.tool;
     if (t === 'mtype') { const k = pickKey(e); if (!k) return toast('Rê vào một đối tượng rồi bấm.', 'err'); if (!S.tk) { S.tk = k; S.sel = k[0] === 'w' ? [+k.slice(1)] : []; rebuild(); renderAll(); return toast('Đã chọn đối tượng nguồn. Bấm các đối tượng cùng loại cần đổi sang kiểu này (Esc để kết thúc).'); } let ok = false; const src = S.tk; commit(() => { ok = doc.matchType(src, k); }); if (!ok && k !== src) toast('Hai đối tượng phải cùng loại (tường–tường, cửa đi–cửa đi, cột–cột...).', 'err'); return; }
     if (t === 'trimm' || t === 'splitg') { const og = wallUnder(e), w = og && og.w; if (!w) return toast('Rê chuột vào một tường rồi bấm.', 'err');
       if (t === 'splitg') { let ok = false; commit(() => { ok = !!doc.splitWallGap(w.id, raw, S.sgap); }); if (!ok) toast('Không tách khe được tại đây (sát đầu mút hoặc khe chạm cửa).', 'err'); return; }
