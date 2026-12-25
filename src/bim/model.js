@@ -10,7 +10,7 @@
   const LOC = { center: 'Đường tim tường', ext: 'Mặt hoàn thiện: phía ngoài', int: 'Mặt hoàn thiện: phía trong' };
   const WALL_DEF = () => ({ base: 1, baseOff: 0, top: 'unc', topOff: 0, h: null, loc: 'center', room: true, struct: false, comments: '', mark: '', phase: 'new', phaseDem: 'none' });
   class BimDoc {
-    constructor() { this.groups = []; this.walls = []; this.nextId = 1; this.groupSeq = 0; this.name = 'Dự án BIM'; this.levels = [{ id: 1, name: 'Tầng 1', elev: 0 }]; this.grids = []; this.gridSeq = 0; this.dims = []; this.dimSeq = 0; this.viewRanges = {}; this.viewProps = {}; this.openings = []; this.floors = []; this.columns = []; this.sections = []; this.sheets = []; this.types = defaultTypes(); this.stairs = []; this.railings = []; this.rooms = []; this.areas = []; this.seps = []; this.schedules = []; this.notes = []; this.eseq = { open: 0, floor: 0, col: 0, sec: 0, sheet: 0, stair: 0, rail: 0, room: 0, area: 0, sep: 0, sched: 0 }; this.addGroup(); }
+    constructor() { this.groups = []; this.walls = []; this.nextId = 1; this.groupSeq = 0; this.name = 'Dự án BIM'; this.levels = [{ id: 1, name: 'Tầng 1', elev: 0 }]; this.grids = []; this.gridSeq = 0; this.dims = []; this.dimSeq = 0; this.viewRanges = {}; this.viewProps = {}; this.openings = []; this.floors = []; this.columns = []; this.sections = []; this.sheets = []; this.types = defaultTypes(); this.stairs = []; this.railings = []; this.rooms = []; this.areas = []; this.seps = []; this.schedules = []; this.notes = []; this.comps = []; this.mlines = []; this.refs = []; this.texts3d = []; this.eseq = { open: 0, floor: 0, col: 0, sec: 0, sheet: 0, stair: 0, rail: 0, room: 0, area: 0, sep: 0, sched: 0, note: 0, comp: 0, mline: 0, ref: 0, t3d: 0 }; this.addGroup(); }
     level(id) { return this.levels.find((l) => l.id === id) || this.levels[0]; }
     /* cao độ chân/đỉnh thực của tường (mm): chân = mức + lệch chân; đỉnh = chiều cao tự do hoặc mức đỉnh + lệch đỉnh */
     wallZ(w) {
@@ -175,7 +175,7 @@
       }
       for (const o of out) o.poly = this.wallPolygon(w, o.ua, o.ub); return out;
     }
-    toJSON() { return { types: this.types, openings: this.openings, floors: this.floors, stairs: this.stairs, railings: this.railings, rooms: this.rooms, areas: this.areas, seps: this.seps, schedules: this.schedules, notes: this.notes, columns: this.columns, sections: this.sections, sheets: this.sheets, eseq: this.eseq, viewProps: this.viewProps, viewRanges: this.viewRanges, dims: this.dims, dimSeq: this.dimSeq, grids: this.grids, gridSeq: this.gridSeq, version: VERSION, name: this.name, nextId: this.nextId, groupSeq: this.groupSeq, groups: this.groups, walls: this.walls, levels: this.levels }; }
+    toJSON() { return { types: this.types, openings: this.openings, floors: this.floors, stairs: this.stairs, railings: this.railings, rooms: this.rooms, areas: this.areas, seps: this.seps, schedules: this.schedules, notes: this.notes, comps: this.comps, mlines: this.mlines, refs: this.refs, texts3d: this.texts3d, columns: this.columns, sections: this.sections, sheets: this.sheets, eseq: this.eseq, viewProps: this.viewProps, viewRanges: this.viewRanges, dims: this.dims, dimSeq: this.dimSeq, grids: this.grids, gridSeq: this.gridSeq, version: VERSION, name: this.name, nextId: this.nextId, groupSeq: this.groupSeq, groups: this.groups, walls: this.walls, levels: this.levels }; }
     static fromJSON(data) {
       const d = new BimDoc(); if (!data) return d;
       d.groups = (data.groups && data.groups.length ? data.groups : d.groups).map((g) => Object.assign({}, g)); if (data.levels && data.levels.length) d.levels = data.levels.map((l) => Object.assign({}, l)); d.walls = (data.walls || []).map((w) => Object.assign(WALL_DEF(), w, { a: w.a.slice(), b: w.b.slice() }));
@@ -184,7 +184,7 @@
       d.viewRanges = JSON.parse(JSON.stringify(data.viewRanges || {})); d.viewProps = JSON.parse(JSON.stringify(data.viewProps || {}));
       d.dims = (data.dims || []).map((x) => JSON.parse(JSON.stringify(x))); d.dimSeq = data.dimSeq || d.dims.reduce((m, x) => Math.max(m, x.id), 0);
       if (data.types) { const dt = defaultTypes(); for (const c of Object.keys(dt)) d.types[c] = (data.types[c] && data.types[c].length ? data.types[c] : dt[c]).map((t) => ({ id: t.id, name: t.name, p: Object.assign({}, t.p) })); }
-      d.stairs = JSON.parse(JSON.stringify(data.stairs || [])); d.railings = JSON.parse(JSON.stringify(data.railings || [])); for (const k of ['rooms', 'areas', 'seps', 'schedules', 'notes']) d[k] = JSON.parse(JSON.stringify(data[k] || [])); for (const k of ['openings', 'floors', 'columns', 'sections', 'sheets']) d[k] = JSON.parse(JSON.stringify(data[k] || [])); d.eseq = Object.assign({ open: 0, floor: 0, col: 0, sec: 0, sheet: 0, stair: 0, rail: 0, room: 0, area: 0, sep: 0, sched: 0 }, data.eseq);
+      d.stairs = JSON.parse(JSON.stringify(data.stairs || [])); d.railings = JSON.parse(JSON.stringify(data.railings || [])); for (const k of ['rooms', 'areas', 'seps', 'schedules', 'notes', 'comps', 'mlines', 'refs', 'texts3d']) d[k] = JSON.parse(JSON.stringify(data[k] || [])); for (const k of ['openings', 'floors', 'columns', 'sections', 'sheets']) d[k] = JSON.parse(JSON.stringify(data[k] || [])); d.eseq = Object.assign({ open: 0, floor: 0, col: 0, sec: 0, sheet: 0, stair: 0, rail: 0, room: 0, area: 0, sep: 0, sched: 0, note: 0, comp: 0, mline: 0, ref: 0, t3d: 0 }, data.eseq);
       for (const w of d.walls) { if (!d.group(w.grp)) w.grp = d.groups[0].id; if (!d.levels.some((l) => l.id === w.base)) w.base = d.levels[0].id; }
       return d;
     }
@@ -637,7 +637,50 @@
       return out;
     },
   });
+  /* ===== Cấu kiện (đồ đạc, thiết bị), Đường mô hình, Mặt phẳng tham chiếu, Chữ 3D ===== */
+  const box = (x0, y0, x1, y1, z0, z1, color) => ({ x0, y0, x1, y1, z0, z1, color });
+  const COMP_LIB = {
+    bed: { name: 'Giường đôi', w: 1600, d: 2000, h: 600, color: '#b8957a', parts: (w, d, h) => [box(-w / 2, -d / 2, w / 2, d / 2, 0, 350, '#8a6a4f'), box(-w / 2 + 40, -d / 2 + 120, w / 2 - 40, d / 2 - 20, 350, 480, '#e9e4dc'), box(-w / 2, -d / 2, w / 2, -d / 2 + 80, 0, h, '#6e523c'), box(-w / 2 + 120, -d / 2 + 160, -40, -d / 2 + 560, 480, 560, '#f6f3ee'), box(40, -d / 2 + 160, w / 2 - 120, -d / 2 + 560, 480, 560, '#f6f3ee')] },
+    sofa: { name: 'Sofa 3 chỗ', w: 2100, d: 900, h: 820, color: '#7c8aa0', parts: (w, d, h) => [box(-w / 2, -d / 2, w / 2, d / 2, 0, 420, '#66748a'), box(-w / 2, -d / 2, w / 2, -d / 2 + 200, 420, h), box(-w / 2, -d / 2, -w / 2 + 180, d / 2, 420, 620), box(w / 2 - 180, -d / 2, w / 2, d / 2, 420, 620)] },
+    armchair: { name: 'Ghế bành', w: 850, d: 850, h: 820, color: '#8f7a68', parts: (w, d, h) => [box(-w / 2, -d / 2, w / 2, d / 2, 0, 420), box(-w / 2, -d / 2, w / 2, -d / 2 + 180, 420, h), box(-w / 2, -d / 2, -w / 2 + 150, d / 2, 420, 620), box(w / 2 - 150, -d / 2, w / 2, d / 2, 420, 620)] },
+    dtable: { name: 'Bàn ăn', w: 1600, d: 900, h: 750, color: '#a9825a', parts: (w, d, h) => [box(-w / 2, -d / 2, w / 2, d / 2, h - 40, h), box(-w / 2 + 40, -d / 2 + 40, -w / 2 + 100, -d / 2 + 100, 0, h - 40), box(w / 2 - 100, -d / 2 + 40, w / 2 - 40, -d / 2 + 100, 0, h - 40), box(-w / 2 + 40, d / 2 - 100, -w / 2 + 100, d / 2 - 40, 0, h - 40), box(w / 2 - 100, d / 2 - 100, w / 2 - 40, d / 2 - 40, 0, h - 40)] },
+    chair: { name: 'Ghế', w: 450, d: 450, h: 900, color: '#9b7b57', parts: (w, d, h) => [box(-w / 2, -d / 2, w / 2, d / 2, 420, 460), box(-w / 2, -d / 2, -w / 2 + 40, -d / 2 + 40, 0, 420), box(w / 2 - 40, -d / 2, w / 2, -d / 2 + 40, 0, 420), box(-w / 2, d / 2 - 40, -w / 2 + 40, d / 2, 0, 420), box(w / 2 - 40, d / 2 - 40, w / 2, d / 2, 0, 420), box(-w / 2, -d / 2, w / 2, -d / 2 + 40, 460, h)] },
+    desk: { name: 'Bàn làm việc', w: 1400, d: 650, h: 750, color: '#8d8f94', parts: (w, d, h) => [box(-w / 2, -d / 2, w / 2, d / 2, h - 35, h), box(-w / 2, -d / 2, -w / 2 + 40, d / 2, 0, h - 35), box(w / 2 - 40, -d / 2, w / 2, d / 2, 0, h - 35)] },
+    wardrobe: { name: 'Tủ quần áo', w: 1200, d: 600, h: 2200, color: '#c4b8a6', parts: (w, d, h) => [box(-w / 2, -d / 2, w / 2, d / 2, 0, h)] },
+    tvcab: { name: 'Kệ TV', w: 1800, d: 400, h: 450, color: '#6a6e76', parts: (w, d, h) => [box(-w / 2, -d / 2, w / 2, d / 2, 100, h, '#6a6e76'), box(-w / 2, -d / 2, -w / 2 + 40, d / 2, 0, 100), box(w / 2 - 40, -d / 2, w / 2, d / 2, 0, 100)] },
+    toilet: { name: 'Bồn cầu', w: 400, d: 700, h: 800, color: '#eeeeee', parts: (w, d, h) => [box(-w / 2, -d / 2, w / 2, -d / 2 + 200, 300, h), box(-w / 2 + 20, -d / 2 + 200, w / 2 - 20, d / 2, 0, 400)] },
+    basin: { name: 'Lavabo', w: 600, d: 480, h: 850, color: '#eeeeee', parts: (w, d, h) => [box(-w / 2, -d / 2, w / 2, d / 2, 0, h - 150, '#cfc7bb'), box(-w / 2, -d / 2, w / 2, d / 2, h - 150, h)] },
+    bathtub: { name: 'Bồn tắm', w: 1700, d: 750, h: 550, color: '#f2f2f2', parts: (w, d, h) => [box(-w / 2, -d / 2, w / 2, d / 2, 0, h)] },
+    counter: { name: 'Tủ bếp', w: 2400, d: 600, h: 900, color: '#d8d2c8', parts: (w, d, h) => [box(-w / 2, -d / 2, w / 2, d / 2, 0, h - 40, '#d8d2c8'), box(-w / 2 - 10, -d / 2 - 10, w / 2 + 10, d / 2 + 10, h - 40, h, '#55585f')] },
+    fridge: { name: 'Tủ lạnh', w: 700, d: 700, h: 1800, color: '#c9ccd2', parts: (w, d, h) => [box(-w / 2, -d / 2, w / 2, d / 2, 0, h)] },
+    block: { name: 'Khối tùy ý', w: 1000, d: 1000, h: 1000, color: '#a0a8b8', parts: (w, d, h) => [box(-w / 2, -d / 2, w / 2, d / 2, 0, h)] },
+  };
+  Object.assign(BimDoc.prototype, {
+    COMP_DEF(kind) { return COMP_LIB[kind] || COMP_LIB.block; },
+    comp(id) { return this.comps.find((c) => c.id === id); },
+    addComp(kind, p, props) { const L = COMP_LIB[kind]; if (!L) return null; const id = (this.eseq.comp = (this.eseq.comp || 0) + 1), c = Object.assign({ id, kind, p: [p[0], p[1]], w: L.w, d: L.d, h: L.h, rot: 0, base: this.levels[0].id, baseOff: 0, color: L.color, mark: '' }, props || {}); c.id = id; this.comps.push(c); return c; },
+    setComp(id, p) { const c = this.comp(id); if (!c) return false; for (const k of ['w', 'd', 'h']) if (p[k] !== undefined) { if (!(+p[k] > 0)) return false; c[k] = +p[k]; } if (p.rot !== undefined) c.rot = +p.rot || 0; if (p.baseOff !== undefined) c.baseOff = +p.baseOff || 0; if (p.px !== undefined) c.p[0] = +p.px || 0; if (p.py !== undefined) c.p[1] = +p.py || 0; if (p.color) c.color = p.color; if (p.mark !== undefined) c.mark = String(p.mark); if (p.base !== undefined) c.base = this.level(+p.base).id; return applyExtra(c, p, ['comments', 'phase', 'phaseDem']); },
+    removeComp(id) { const n = this.comps.length; this.comps = this.comps.filter((c) => c.id !== id); return n !== this.comps.length; },
+    compOutline(c) { return this._rotBox(c, -c.w / 2, -c.d / 2, c.w / 2, c.d / 2); },
+    _rotBox(c, x0, y0, x1, y1) { const a = (c.rot || 0) * Math.PI / 180, co = Math.cos(a), si = Math.sin(a), R = (x, y) => [c.p[0] + x * co - y * si, c.p[1] + x * si + y * co]; return [R(x0, y0), R(x1, y0), R(x1, y1), R(x0, y1)]; },
+    compParts(c) { const L = COMP_LIB[c.kind]; if (!L) return []; const z0 = this.level(c.base).elev + (c.baseOff || 0); return L.parts(c.w, c.d, c.h).map((b) => ({ poly: this._rotBox(c, b.x0, b.y0, b.x1, b.y1), z0: z0 + b.z0, z1: z0 + b.z1, color: b.color || c.color })); },
+    compZ(c) { const z0 = this.level(c.base).elev + (c.baseOff || 0); return { z0, z1: z0 + c.h }; },
+    /* đường mô hình: đoạn 3D nằm ngang ở cao độ base + off */
+    mline(id) { return this.mlines.find((c) => c.id === id); },
+    addMLine(a, b, props) { if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 10) return null; const id = (this.eseq.mline = (this.eseq.mline || 0) + 1), m = Object.assign({ id, a: [a[0], a[1]], b: [b[0], b[1]], base: this.levels[0].id, off: 0, color: '#ffb454' }, props || {}); m.id = id; this.mlines.push(m); return m; },
+    setMLine(id, p) { const m = this.mline(id); if (!m) return false; if (p.off !== undefined) m.off = +p.off || 0; if (p.color) m.color = p.color; if (p.base !== undefined) m.base = this.level(+p.base).id; return true; },
+    removeMLine(id) { const n = this.mlines.length; this.mlines = this.mlines.filter((c) => c.id !== id); return n !== this.mlines.length; },
+    mlineZ(m) { return this.level(m.base).elev + (m.off || 0); },
+    refplane(id) { return this.refs.find((c) => c.id === id); },
+    addRef(a, b, name) { if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 10) return null; const id = (this.eseq.ref = (this.eseq.ref || 0) + 1), r = { id, a: [a[0], a[1]], b: [b[0], b[1]], name: name || 'Mặt phẳng ' + id, base: this.levels[0].id }; this.refs.push(r); return r; },
+    setRef(id, p) { const r = this.refplane(id); if (!r) return false; if (p.name !== undefined) r.name = String(p.name); return true; },
+    removeRef(id) { const n = this.refs.length; this.refs = this.refs.filter((c) => c.id !== id); return n !== this.refs.length; },
+    t3d(id) { return this.texts3d.find((c) => c.id === id); },
+    addText3d(p, text, props) { const id = (this.eseq.t3d = (this.eseq.t3d || 0) + 1), t = Object.assign({ id, p: [p[0], p[1]], text: text || 'Chữ 3D', size: 400, thick: 80, rot: 0, base: this.levels[0].id, baseOff: 0, color: '#d9dee8' }, props || {}); t.id = id; this.texts3d.push(t); return t; },
+    setText3d(id, p) { const t = this.t3d(id); if (!t) return false; if (p.text !== undefined) { if (!String(p.text).trim()) return false; t.text = String(p.text); } for (const k of ['size', 'thick']) if (p[k] !== undefined) { if (!(+p[k] > 0)) return false; t[k] = +p[k]; } if (p.rot !== undefined) t.rot = +p.rot || 0; if (p.baseOff !== undefined) t.baseOff = +p.baseOff || 0; if (p.px !== undefined) t.p[0] = +p.px || 0; if (p.py !== undefined) t.p[1] = +p.py || 0; if (p.color) t.color = p.color; if (p.base !== undefined) t.base = this.level(+p.base).id; return true; },
+    removeText3d(id) { const n = this.texts3d.length; this.texts3d = this.texts3d.filter((c) => c.id !== id); return n !== this.texts3d.length; },
+  });
   const SCHED_NAME = { rooms: 'Bảng thống kê phòng', areas: 'Bảng thống kê diện tích', doors: 'Bảng thống kê cửa đi', windows: 'Bảng thống kê cửa sổ', walls: 'Bảng thống kê tường', floors: 'Bảng thống kê sàn/trần/mái', columns: 'Bảng thống kê cột', stairs: 'Bảng thống kê cầu thang' };
-  const api = { SCHED_NAME, TYPE_KEYS, TYPE_LABEL, MAT, SHEET_SIZES, OPEN_DEF, shoelace, BimDoc, LOC, arcPoints, VERSION, PALETTE, nearestOnSeg, rayHitSeg, dist };
+  const api = { COMP_LIB, SCHED_NAME, TYPE_KEYS, TYPE_LABEL, MAT, SHEET_SIZES, OPEN_DEF, shoelace, BimDoc, LOC, arcPoints, VERSION, PALETTE, nearestOnSeg, rayHitSeg, dist };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else (root.KMBim = root.KMBim || {}).model = api;
 })(typeof self !== 'undefined' ? self : globalThis);

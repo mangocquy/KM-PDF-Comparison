@@ -251,3 +251,12 @@ test('Sửa tường: xoay, đối xứng, tách, cắt/nối góc, offset, căn
   d.rotateWalls([c.id], 90, [0, 0]); assert.ok(Math.abs(c.a[1]) < 1e-6 || Math.abs(c.a[0]) > 100);
   const m = d.copyWallsXf([c.id], (p) => [-p[0], p[1]], true); assert.ok(m.length === 1); d.mirrorWalls([c.id], 'v', [0, 0]);
 });
+
+test('Cấu kiện, đường mô hình, mặt phẳng tham chiếu, chữ 3D', () => {
+  const d = new M.BimDoc(); const c = d.addComp('bed', [1000, 1000], { rot: 90 }); const parts = d.compParts(c); assert.ok(parts.length >= 3); assert.equal(d.compOutline(c).length, 4);
+  assert.equal(d.setComp(c.id, { w: 0 }), false); assert.equal(d.setComp(c.id, { w: 1800, rot: 0 }), true); assert.equal(d.addComp('zzz', [0, 0]), null);
+  const m = d.addMLine([0, 0], [1000, 0], { off: 500 }); assert.equal(d.mlineZ(m), 500); assert.equal(d.addMLine([0, 0], [1, 0]), null);
+  const r = d.addRef([0, 0], [0, 5000]); assert.ok(r.name); const t = d.addText3d([0, 0], 'ABC'); assert.equal(d.setText3d(t.id, { text: ' ' }), false);
+  const j = M.BimDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON()))); assert.equal(j.comps.length + j.mlines.length + j.refs.length + j.texts3d.length, 4);
+  for (const k of Object.keys(M.COMP_LIB)) { const cc = d.addComp(k, [0, 0]); assert.ok(d.compParts(cc).length >= 1, k); }
+});
