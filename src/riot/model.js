@@ -26,7 +26,7 @@
       for (const p of Object.keys(this._items)) { const it = this._items[p].find((x) => x.id === id); if (it) return it; }
       return null;
     }
-    removeItem(id) { for (const p of Object.keys(this._items)) this._items[p] = this._items[p].filter((x) => x.id !== id); }
+    removeItem(id) { for (const p of Object.keys(this._items)) this._items[p] = this._items[p].filter((x) => x.id !== id && !(x.kind === 'opening' && x.host === id)); /* xóa tường thì xóa luôn cửa gắn trên tường */ }
 
     // gán nhóm / màu cho nhiều điểm cùng lúc (nhóm chưa có thì tạo mới với màu `color`)
     setItemsGroup(ids, name, color) {

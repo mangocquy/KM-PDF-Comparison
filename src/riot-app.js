@@ -363,18 +363,29 @@
   // khóa cửa trong biên tường: tâm cách hai đầu tường ít nhất nửa chiều rộng cửa
   function clampOnWall(b, wMm, mpu) {
     const hw = wMm / 2 / (mpu || 1), L = b.L || 0, sc = L <= 2 * hw ? L / 2 : Math.max(hw, Math.min(L - hw, b.s)), r = pointAtLen(b.pts, sc);
-    return r ? { ...b, q: r.q, ang: r.ang } : b;
+    return r ? { ...b, q: r.q, ang: r.ang, s: sc } : b;
+  }
+  // cửa dính vào tường: giữ khoảng cách (dọc tường) tính từ đầu tường, nên tường dời / kéo đỉnh / sửa điểm thì cửa đi theo
+  function syncOpenings() {
+    for (const it of S.doc.items(S.page)) {
+      if (it.type !== 'measure' || it.kind !== 'opening') continue;
+      const host = S.doc.findItem(it.host); if (!host || !host.path) continue;
+      const pts = W.points(host.path, 48); let L = 0; for (let i = 0; i + 1 < pts.length; i++) L += Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
+      if (it.sd == null) { const b = wallNearest(it.pos, Infinity, host.id); if (!b) continue; it.sd = b.s; }
+      const hw = it.wMm / 2 / (it.mpu || 1), sc = L <= 2 * hw ? L / 2 : Math.max(hw, Math.min(L - hw, it.sd)), r = pointAtLen(pts, sc); if (!r) continue;
+      it.pos = r.q; it.ang = r.ang; S.doc.rebuildOpening(it);
+    }
   }
   function snapOpening(it, p, tol) { // đặt lại pos/ang của cửa theo tường chủ, trong biên tường
     const host = S.doc.findItem(it.host); if (!host) return false; const b0 = wallNearest(p, tol == null ? Infinity : tol, host.id); if (!b0) return false;
-    const b = clampOnWall(b0, it.wMm, it.mpu); it.pos = b.q; it.ang = b.ang; S.doc.rebuildOpening(it); return true;
+    const b = clampOnWall(b0, it.wMm, it.mpu); it.pos = b.q; it.ang = b.ang; it.sd = b.s; S.doc.rebuildOpening(it); return true;
   }
   // gắn cửa như một block: rộng đúng bằng kích thước nhập, nằm trên tường, che đoạn tường tương ứng; kéo trượt dọc tường được
   function placeOpening(t, p) {
     const cal = pageCal(); if (!cal) return toast('Chưa set tỉ lệ trang nên chưa gắn cửa được', 'err');
     const best = wallNearest(p, 16 / S.vp.scale); if (!best) return toast('Bấm vào nét tường để gắn cửa', 'err');
     const df = S.doc.openDef[t === 'window' ? 'window' : 'door'], bc = clampOnWall(best, df.w, cal.mmPerUnit);
-    mutate(() => { const o = S.doc.addItem(S.page, { type: 'measure', kind: 'opening', otype: t, wall: best.it.wall, host: best.it.id, pos: bc.q, ang: bc.ang, wMm: df.w, hMm: df.h, mpu: cal.mmPerUnit, color: t === 'window' ? '#2aa1d8' : '#e08a1e' }); S.doc.rebuildOpening(o); });
+    mutate(() => { const o = S.doc.addItem(S.page, { type: 'measure', kind: 'opening', otype: t, wall: best.it.wall, host: best.it.id, pos: bc.q, ang: bc.ang, sd: bc.s, wMm: df.w, hMm: df.h, mpu: cal.mmPerUnit, color: t === 'window' ? '#2aa1d8' : '#e08a1e' }); S.doc.rebuildOpening(o); });
   }
   function drawOpening(g, it, ghost) {
     if (!it.path) return; const col = it.color || '#e08a1e', on = !ghost && (S.msel.includes(it.id) || (S.sel && S.sel.kind === 'item' && S.sel.id === it.id));
@@ -503,6 +514,7 @@
         else drawPathItem(g, it.path, it.color, it.kind === 'area', cal, it.showLabels, it.kind === 'area');
       } else drawMarkup(g, it);
     }
+    syncOpenings();
     for (const it of ops) S.doc.rebuildOpening(it); // luôn khớp độ dày tường và tỉ lệ hiện tại
     for (const it of ops) drawOpening(el('g', { 'data-kind': 'item', 'data-id': it.id }, root), it);
     if (S.tool === 'opening' && S.cursor && cal) { // bản xem trước: block cửa bám theo tường gần con trỏ
@@ -588,11 +600,12 @@
   }
   const inSet = (L, k) => L.some((x) => x.kind === k.kind && x.id === k.id);
   function copySelection() {
-    const out = [];
+    const out = [], idMap = {};
     for (const k of curSet()) {
-      if (k.kind === 'item') { const it = S.doc.findItem(k.id); if (!it) continue; const c = JSON.parse(JSON.stringify(it)); delete c.id; delete c.page; if (c.kind === 'length') delete c.name; out.push({ kind: 'item', id: S.doc.addItem(S.page, c).id }); }
+      if (k.kind === 'item') { const it = S.doc.findItem(k.id); if (!it) continue; const c = JSON.parse(JSON.stringify(it)); delete c.id; delete c.page; if (c.kind === 'length') delete c.name; const nit = S.doc.addItem(S.page, c); idMap[k.id] = nit.id; out.push({ kind: 'item', id: nit.id }); }
       else { const z = S.doc.zones.zones.find((x) => x.id === k.id); if (!z) continue; out.push({ kind: 'zone', id: S.doc.addZone(S.page, JSON.parse(JSON.stringify(z.outer)), JSON.parse(JSON.stringify(z.holes || []))).id }); }
     }
+    for (const o of out) { const n = o.kind === 'item' ? S.doc.findItem(o.id) : null; if (n && n.kind === 'opening' && idMap[n.host]) n.host = idMap[n.host]; } // cửa sao chép theo tường sao chép
     setSelection(out);
   }
   function groupBox(kind, id) {
@@ -600,14 +613,15 @@
     if (!g) return null; try { return g.getBBox(); } catch (e) { return null; }
   }
   const shiftPath = (P, dx, dy) => { for (const sg of P.segments) { sg.a = [sg.a[0] + dx, sg.a[1] + dy]; sg.b = [sg.b[0] + dx, sg.b[1] + dy]; if (sg.mid) sg.mid = [sg.mid[0] + dx, sg.mid[1] + dy]; } };
+  function moveWallItem(it, dx, dy) { shiftPath(it.path, dx, dy); /* cửa trên tường tự đi theo ở lần vẽ lại (syncOpenings) */ }
   function moveObj(k, dx, dy) {
     if (k.kind === 'zone') { const z = S.doc.zones.zones.find((x) => x.id === k.id); if (z) { shiftPath(z.outer, dx, dy); (z.holes || []).forEach((h) => shiftPath(h, dx, dy)); } return; }
     const it = S.doc.findItem(k.id); if (!it) return;
-    if (it.kind === 'opening') { // cửa chỉ trượt dọc theo tường chủ; nếu tường chủ cũng đang được chọn thì đi theo tường
-      const host = S.doc.findItem(it.host), inSel = host && curSet().some((x) => x.kind === 'item' && x.id === host.id);
-      if (host && !inSel) { snapOpening(it, [it.pos[0] + dx, it.pos[1] + dy]); return; }
+    if (it.kind === 'opening') { // cửa chỉ trượt dọc tường chủ; nếu tường chủ cũng đang được chọn thì cửa đi theo tường (syncOpenings)
+      const host = S.doc.findItem(it.host);
+      if (host) { if (!curSet().some((x) => x.kind === 'item' && x.id === host.id)) snapOpening(it, [it.pos[0] + dx, it.pos[1] + dy]); return; }
     }
-    if (it.kind === 'wall') { const sel = curSet(); for (const o of S.doc.items(S.page)) if (o.type === 'measure' && o.kind === 'opening' && o.host === it.id && !sel.some((x) => x.kind === 'item' && x.id === o.id)) { shiftPath(o.path, dx, dy); o.pos = [o.pos[0] + dx, o.pos[1] + dy]; } } // cửa đi theo tường khi dời tường
+    if (it.kind === 'wall') return moveWallItem(it, dx, dy);
     if (it.path) shiftPath(it.path, dx, dy);
     for (const f of ['pos', 'a', 'b', 'k']) if (it[f]) it[f] = [it[f][0] + dx, it[f][1] + dy];
     if (it.rect) it.rect = [it.rect[0] + dx, it.rect[1] + dy, it.rect[2] + dx, it.rect[3] + dy];
