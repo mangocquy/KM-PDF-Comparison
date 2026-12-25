@@ -2372,6 +2372,7 @@ a.btn{text-decoration:none;color:var(--text)}
 .pill.warn{color:#ffb454;border-color:#8a5a1c}
 #calSec h4{display:flex;align-items:center;justify-content:space-between}
 .opdef{gap:8px;flex-wrap:wrap;align-items:center;font-size:12px}.opdef b{min-width:58px}.opdef input{width:64px}
+.seg{display:flex;gap:6px;margin:6px 0}.seg .btn{flex:1}.seg .btn.on{border-color:var(--accent);color:var(--accent)}.opdef.cur b{color:var(--accent)}
 
 &lt;/style&gt;
 &lt;/head&gt;
@@ -2428,9 +2429,10 @@ a.btn{text-decoration:none;color:var(--text)}
         &lt;div class=&quot;row&quot; id=&quot;wallAssign&quot; hidden&gt;&lt;span class=&quot;hint&quot; id=&quot;wallAsInfo&quot;&gt;&lt;/span&gt;&lt;select id=&quot;wallAsSel&quot;&gt;&lt;/select&gt;&lt;button class=&quot;btn sm&quot; id=&quot;wallAsGo&quot;&gt;Gán nhóm&lt;/button&gt;&lt;/div&gt;
         &lt;p class=&quot;hint&quot;&gt;Công cụ Tường (W): vẽ như đường line. Mỗi nhóm tường có độ dày và chiều cao; diện tích tường = tổng chiều dài × chiều cao. Đổi độ dày/chiều cao ở nhóm thì số liệu tự cập nhật.&lt;/p&gt;&lt;/section&gt;
       &lt;section id=&quot;opSec&quot; data-for=&quot;opening&quot;&gt;&lt;h4&gt;Lỗ mở tường &lt;span id=&quot;opTot&quot; class=&quot;pill&quot;&gt;&lt;/span&gt;&lt;/h4&gt;
-        &lt;p class=&quot;hint&quot;&gt;Công cụ Cửa đi (C) / Cửa sổ (O): bấm vào một nét tường, cửa tự gắn vào tường đó và trừ diện tích. Độ dày bằng tường nên không cần nhập.&lt;/p&gt;
-        &lt;div class=&quot;row opdef&quot;&gt;&lt;b&gt;Cửa đi&lt;/b&gt;&lt;label&gt;Rộng &lt;input type=&quot;number&quot; id=&quot;opDoorW&quot; min=&quot;1&quot; step=&quot;10&quot;&gt;&lt;/label&gt;&lt;label&gt;Cao &lt;input type=&quot;number&quot; id=&quot;opDoorH&quot; min=&quot;1&quot; step=&quot;10&quot;&gt;&lt;/label&gt;&lt;span class=&quot;hint&quot;&gt;mm&lt;/span&gt;&lt;/div&gt;
-        &lt;div class=&quot;row opdef&quot;&gt;&lt;b&gt;Cửa sổ&lt;/b&gt;&lt;label&gt;Rộng &lt;input type=&quot;number&quot; id=&quot;opWinW&quot; min=&quot;1&quot; step=&quot;10&quot;&gt;&lt;/label&gt;&lt;label&gt;Cao &lt;input type=&quot;number&quot; id=&quot;opWinH&quot; min=&quot;1&quot; step=&quot;10&quot;&gt;&lt;/label&gt;&lt;span class=&quot;hint&quot;&gt;mm&lt;/span&gt;&lt;/div&gt;
+        &lt;div class=&quot;seg&quot; id=&quot;opType&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;btn sm on&quot; data-ot=&quot;door&quot;&gt;Cửa đi&lt;/button&gt;&lt;button type=&quot;button&quot; class=&quot;btn sm&quot; data-ot=&quot;window&quot;&gt;Cửa sổ&lt;/button&gt;&lt;/div&gt;
+        &lt;p class=&quot;hint&quot;&gt;Công cụ Lỗ mở (O): chọn loại cửa, rồi bấm vào nét tường để gắn. Cửa tự thuộc tường đó và trừ diện tích; độ dày bằng tường nên không cần nhập.&lt;/p&gt;
+        &lt;div class=&quot;row opdef&quot; data-ot=&quot;door&quot;&gt;&lt;b&gt;Cửa đi&lt;/b&gt;&lt;label&gt;Rộng &lt;input type=&quot;number&quot; id=&quot;opDoorW&quot; min=&quot;1&quot; step=&quot;10&quot;&gt;&lt;/label&gt;&lt;label&gt;Cao &lt;input type=&quot;number&quot; id=&quot;opDoorH&quot; min=&quot;1&quot; step=&quot;10&quot;&gt;&lt;/label&gt;&lt;span class=&quot;hint&quot;&gt;mm&lt;/span&gt;&lt;/div&gt;
+        &lt;div class=&quot;row opdef&quot; data-ot=&quot;window&quot;&gt;&lt;b&gt;Cửa sổ&lt;/b&gt;&lt;label&gt;Rộng &lt;input type=&quot;number&quot; id=&quot;opWinW&quot; min=&quot;1&quot; step=&quot;10&quot;&gt;&lt;/label&gt;&lt;label&gt;Cao &lt;input type=&quot;number&quot; id=&quot;opWinH&quot; min=&quot;1&quot; step=&quot;10&quot;&gt;&lt;/label&gt;&lt;span class=&quot;hint&quot;&gt;mm&lt;/span&gt;&lt;/div&gt;
         &lt;div id=&quot;opEdit&quot; hidden&gt;&lt;div class=&quot;row opdef&quot;&gt;&lt;b id=&quot;opEditT&quot;&gt;Đã chọn&lt;/b&gt;&lt;label&gt;Rộng &lt;input type=&quot;number&quot; id=&quot;opW&quot; min=&quot;1&quot; step=&quot;10&quot;&gt;&lt;/label&gt;&lt;label&gt;Cao &lt;input type=&quot;number&quot; id=&quot;opH&quot; min=&quot;1&quot; step=&quot;10&quot;&gt;&lt;/label&gt;&lt;span class=&quot;hint&quot;&gt;mm&lt;/span&gt;&lt;/div&gt;
         &lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;hint&quot;&gt;Thuộc nhóm tường&lt;/span&gt;&lt;select id=&quot;opGrp&quot;&gt;&lt;/select&gt;&lt;/div&gt;&lt;/div&gt;
         &lt;p class=&quot;hint&quot; id=&quot;opInfo&quot;&gt;&lt;/p&gt;&lt;/section&gt;
@@ -3504,8 +3506,7 @@ a.btn{text-decoration:none;color:var(--text)}
     [&#39;calib&#39;, &#39;K&#39;, &#39;Tỉ lệ&#39;, &#39;Chỉnh tỉ lệ: bấm 2 điểm của một kích thước đã biết (con trỏ tự hút vào đầu mút/nét của bản vẽ; giữ Alt để tắt hút), rồi nhập số thật.&#39;],
     [&#39;length&#39;, &#39;L&#39;, &#39;Đường line&#39;, &#39;Vẽ đường line (đơn hoặc nối tiếp): bấm từng điểm, mỗi đường tự đặt tên Line 1, 2… và vào bảng thống kê chiều dài; bấm Esc để kết thúc đường đang vẽ (Esc lần nữa để thoát lệnh); phím A bật/tắt cung (bấm điểm giữa cung rồi điểm cuối); Enter hoặc nhấp đúp để kết thúc; Shift giữ thẳng góc; Backspace lùi một điểm.&#39;],
     [&#39;wall&#39;, &#39;W&#39;, &#39;Tường&#39;, &#39;Vẽ tường: bấm từng điểm như đường line (Esc kết thúc). Chọn nhóm tường ở cột phải; mỗi nhóm có độ dày và chiều cao, diện tích tường = chiều dài × chiều cao.&#39;],
-    [&#39;door&#39;, &#39;C&#39;, &#39;Cửa đi&#39;, &#39;Cửa đi: bấm vào nét tường để gắn cửa (tự trừ diện tích tường). Kích thước mặc định ở cột phải; chọn cửa rồi sửa rộng/cao riêng.&#39;],
-    [&#39;window&#39;, &#39;O&#39;, &#39;Cửa sổ&#39;, &#39;Cửa sổ: bấm vào nét tường để gắn cửa sổ (tự trừ diện tích tường). Kích thước mặc định ở cột phải.&#39;],
+    [&#39;opening&#39;, &#39;O&#39;, &#39;Lỗ mở&#39;, &#39;Lỗ mở tường: chọn Cửa đi hoặc Cửa sổ ở cột phải, rồi bấm vào nét tường để gắn (tự trừ diện tích tường). Chọn cửa rồi kéo để trượt dọc tường.&#39;],
     [&#39;zone&#39;, &#39;Z&#39;, &#39;Zone&#39;, &#39;Vẽ Zone: mặc định kéo chuột để được hình chữ nhật. Giữ chuột trái khoảng 2 giây để chọn Zigzag hoặc Tròn. Khi đang bo zigzag, giữ Ctrl để chọn cạnh thẳng / cung. Enter hoặc bấm lại điểm đầu để khép kín.&#39;],
     [&#39;hole&#39;, &#39;H&#39;, &#39;Lỗ&#39;, &#39;Khoét lỗ: vẽ phần cần trừ ngay trong Zone (tự nhận Zone chứa nó) (cách vẽ giống Zone: kéo chữ nhật, giữ 2 giây để chọn Zigzag/Tròn, giữ Ctrl để đổi cạnh).&#39;],
     [&#39;dim&#39;, &#39;D&#39;, &#39;Kích thước&#39;, &#39;Thước kích thước: bấm điểm đầu, điểm cuối (giữ Shift để khoá góc 0/45/90/135/180°), rồi bấm vị trí đặt đường kích thước. Có số mm và tích 2 đầu.&#39;],
@@ -3559,7 +3560,9 @@ a.btn{text-decoration:none;color:var(--text)}
       const sel = $(&#39;#opGrp&#39;); sel.innerHTML = &#39;&#39;; for (const g of S.doc.wallGroups) { const o = document.createElement(&#39;option&#39;); o.value = g.id; o.textContent = g.name; sel.appendChild(o); } sel.value = String(a.wall);
     }
   }
+  function setOpType(t) { S.opType = t; document.querySelectorAll(&#39;#opType button&#39;).forEach((b) =&gt; b.classList.toggle(&#39;on&#39;, b.dataset.ot === t)); document.querySelectorAll(&#39;#opSec .opdef[data-ot]&#39;).forEach((r) =&gt; r.classList.toggle(&#39;cur&#39;, r.dataset.ot === t)); if (S.tool === &#39;opening&#39;) drawOverlay(); }
   function initOpenings() {
+    document.querySelectorAll(&#39;#opType button&#39;).forEach((b) =&gt; { b.onclick = () =&gt; setOpType(b.dataset.ot); }); setOpType(&#39;door&#39;);
     const num = (e) =&gt; { const v = parseFloat(String(e.target.value).replace(&#39;,&#39;, &#39;.&#39;)); return v &gt; 0 ? v : null; };
     const def = (k, f) =&gt; (e) =&gt; { const v = num(e); if (v == null) return renderOpenings(); mutate(() =&gt; { S.doc.openDef[k][f] = v; }); };
     $(&#39;#opDoorW&#39;).onchange = def(&#39;door&#39;, &#39;w&#39;); $(&#39;#opDoorH&#39;).onchange = def(&#39;door&#39;, &#39;h&#39;); $(&#39;#opWinW&#39;).onchange = def(&#39;window&#39;, &#39;w&#39;); $(&#39;#opWinH&#39;).onchange = def(&#39;window&#39;, &#39;h&#39;);
@@ -3975,9 +3978,9 @@ a.btn{text-decoration:none;color:var(--text)}
       } else drawMarkup(g, it);
     }
     for (const it of ops) drawOpening(el(&#39;g&#39;, { &#39;data-kind&#39;: &#39;item&#39;, &#39;data-id&#39;: it.id }, root), it);
-    if ((S.tool === &#39;door&#39; || S.tool === &#39;window&#39;) &amp;&amp; S.cursor &amp;&amp; cal) { // bản xem trước: block cửa bám theo tường gần con trỏ
-      const b = wallNearest(S.cursor, 16 / S.vp.scale), df = S.doc.openDef[S.tool];
-      if (b) { const gh = { pos: b.q, ang: b.ang, wall: b.it.wall, wMm: df.w, hMm: df.h, mpu: cal.mmPerUnit, otype: S.tool, color: S.tool === &#39;window&#39; ? &#39;#2aa1d8&#39; : &#39;#e08a1e&#39; }; S.doc.rebuildOpening(gh); drawOpening(el(&#39;g&#39;, {}, root), gh, true); }
+    if (S.tool === &#39;opening&#39; &amp;&amp; S.cursor &amp;&amp; cal) { // bản xem trước: block cửa bám theo tường gần con trỏ
+      const b = wallNearest(S.cursor, 16 / S.vp.scale), ot = S.opType || &#39;door&#39;, df = S.doc.openDef[ot];
+      if (b) { const gh = { pos: b.q, ang: b.ang, wall: b.it.wall, wMm: df.w, hMm: df.h, mpu: cal.mmPerUnit, otype: ot, color: ot === &#39;window&#39; ? &#39;#2aa1d8&#39; : &#39;#e08a1e&#39; }; S.doc.rebuildOpening(gh); drawOpening(el(&#39;g&#39;, {}, root), gh, true); }
     }
     drawTable(root);
     // chọn + tay cầm
@@ -4391,7 +4394,7 @@ a.btn{text-decoration:none;color:var(--text)}
   function openNewBox(it) { if (it.tool === &#39;text&#39;) { S.pendItem = it; drawOverlay(); setTimeout(() =&gt; editBoxText(it, true), 60); return; } const f = fitGeom({ ...it, pos: it.pos, w: it.w, h: it.h }, &#39;&#39;); it.w = Math.max(it.w, f.w); it.h = Math.max(it.h, f.h); S.pendItem = it; drawOverlay(); setTimeout(() =&gt; editBoxText(it, true), 60); }
 
   // công cụ vẽ đang rảnh (chưa bấm điểm đầu): bấm vào đối tượng có sẵn thì chọn nó (giữ Alt để vẫn vẽ)
-  const pickIdle = () =&gt; S.tool !== &#39;select&#39; &amp;&amp; ![&#39;zone&#39;, &#39;hole&#39;, &#39;door&#39;, &#39;window&#39;, &#39;calib&#39;, &#39;table&#39;, &#39;ptable&#39;, &#39;ltable&#39;].includes(S.tool) &amp;&amp; !S.draft &amp;&amp; !S.mark &amp;&amp; !S.anchor &amp;&amp; !S.dim &amp;&amp; !(S.calPts &amp;&amp; S.calPts.length) &amp;&amp; !S.press &amp;&amp; !S.pendItem &amp;&amp; !S.box &amp;&amp; !document.querySelector(&#39;textarea.boxedit&#39;);
+  const pickIdle = () =&gt; S.tool !== &#39;select&#39; &amp;&amp; ![&#39;zone&#39;, &#39;hole&#39;, &#39;opening&#39;, &#39;calib&#39;, &#39;table&#39;, &#39;ptable&#39;, &#39;ltable&#39;].includes(S.tool) &amp;&amp; !S.draft &amp;&amp; !S.mark &amp;&amp; !S.anchor &amp;&amp; !S.dim &amp;&amp; !(S.calPts &amp;&amp; S.calPts.length) &amp;&amp; !S.press &amp;&amp; !S.pendItem &amp;&amp; !S.box &amp;&amp; !document.querySelector(&#39;textarea.boxedit&#39;);
   function onDown(e) {
     if (!S.pdf || e.button !== 0) return;
     if (!e.altKey &amp;&amp; pickIdle() &amp;&amp; e.target.closest) { // chuyển sang Chọn rồi xử lý như bấm chọn bình thường
@@ -4431,7 +4434,7 @@ a.btn{text-decoration:none;color:var(--text)}
       else { const d = S.dim, off = Dm.offsetFrom(d.a, d.b, p), g = curGroup(); S.dim = null; mutate(() =&gt; { const it = S.doc.addItem(S.page, { type: &#39;measure&#39;, kind: &#39;dim&#39;, group: g.name, color: g.color, a: d.a, b: d.b, off }); S.sel = { kind: &#39;item&#39;, id: it.id }; }); setTool(&#39;select&#39;); return; }
       drawOverlay(); return;
     }
-    if (t === &#39;door&#39; || t === &#39;window&#39;) { placeOpening(t, p); return; }
+    if (t === &#39;opening&#39;) { placeOpening(S.opType || &#39;door&#39;, p); return; }
     if (t === &#39;count&#39;) { const g = curGroup(); mutate(() =&gt; S.doc.addItem(S.page, { type: &#39;measure&#39;, kind: &#39;count&#39;, group: g.name, color: g.color, pos: p, count: 1 })); return; }
     if (t === &#39;ltable&#39;) { mutate(() =&gt; { S.doc.ltable[S.page] = { page: S.page, x: p[0], y: p[1] }; }); toast(&#39;Đã đặt bảng thống kê đường line ở trang &#39; + S.page + &#39; (chỉ tính trang này)&#39;, &#39;ok&#39;); setTool(&#39;select&#39;); return; }
     if (t === &#39;ptable&#39;) { mutate(() =&gt; { S.doc.ptable[S.page] = { page: S.page, x: p[0], y: p[1] }; }); toast(&#39;Đã đặt bảng thống kê điểm ở trang &#39; + S.page + &#39; (chỉ tính trang này)&#39;, &#39;ok&#39;); setTool(&#39;select&#39;); return; }
@@ -4490,7 +4493,7 @@ a.btn{text-decoration:none;color:var(--text)}
     S.cursor = eventPt(e);
     const hintChanged = (S.hint ? S.hint.p.join() + S.hint.kind : &#39;&#39;) !== prevHint;
     const cal = pageCal(); $(&#39;#stScale&#39;).textContent = cal ? &#39;Tỉ lệ 1:&#39; + Math.round(cal.mmPerUnit / (25.4 / 72)) : &#39;Chưa chỉnh tỉ lệ&#39;;
-    if (S.draft || S.calPts || S.dim || S.press || S.anchor || (hintChanged &amp;&amp; S.tool !== &#39;select&#39;) || S.tool === &#39;door&#39; || S.tool === &#39;window&#39;) drawOverlay();
+    if (S.draft || S.calPts || S.dim || S.press || S.anchor || (hintChanged &amp;&amp; S.tool !== &#39;select&#39;) || S.tool === &#39;opening&#39;) drawOverlay();
   }
   function onUp(e) {
     if (S.box) {
@@ -4649,7 +4652,7 @@ a.btn{text-decoration:none;color:var(--text)}
   const penBtn = (title, fn) =&gt; { const b = document.createElement(&#39;button&#39;); b.type = &#39;button&#39;; b.className = &#39;pen&#39;; b.textContent = &#39;✎&#39;; b.title = title; b.onclick = (e) =&gt; { e.stopPropagation(); fn(); }; return b; };
   // mỗi chức năng một phần cài đặt riêng: chỉ hiện phần của công cụ đang dùng hoặc của đối tượng đang chọn
   function applyFeatureVis() {
-    const f = new Set(), T = { length: [&#39;line&#39;, &#39;grp&#39;], wall: [&#39;wall&#39;], door: [&#39;opening&#39;, &#39;wall&#39;], window: [&#39;opening&#39;, &#39;wall&#39;], zone: [&#39;zone&#39;], hole: [&#39;zone&#39;], count: [&#39;pt&#39;, &#39;grp&#39;] };
+    const f = new Set(), T = { length: [&#39;line&#39;, &#39;grp&#39;], wall: [&#39;wall&#39;], opening: [&#39;opening&#39;, &#39;wall&#39;], zone: [&#39;zone&#39;], hole: [&#39;zone&#39;], count: [&#39;pt&#39;, &#39;grp&#39;] };
     (T[S.tool] || []).forEach((x) =&gt; f.add(x));
     for (const k of (S.tool === &#39;select&#39; ? curSet() : [])) { // đang dùng công cụ vẽ nào thì chỉ hiện cài đặt của công cụ đó; đối tượng đang chọn chỉ quyết định khi ở lệnh Chọn
       if (k.kind === &#39;zone&#39;) { f.add(&#39;zone&#39;); continue; }
@@ -4756,8 +4759,7 @@ a.btn{text-decoration:none;color:var(--text)}
   const ICONS = {
     select: &#39;&lt;path d=&quot;M5 3v16l4.5-4.5L13 21l2.5-1.2-3.5-6.5h6.5z&quot;/&gt;&#39;,
     calib: &#39;&lt;path d=&quot;M3 17L17 3l4 4L7 21z&quot;/&gt;&lt;path d=&quot;M7 13l2 2M10 10l2 2M13 7l2 2&quot;/&gt;&#39;,
-    door: &#39;&lt;path d=&quot;M5 21V4h14v17&quot;/&gt;&lt;path d=&quot;M5 21h14M15 12.5v1&quot;/&gt;&#39;,
-    window: &#39;&lt;rect x=&quot;4&quot; y=&quot;5&quot; width=&quot;16&quot; height=&quot;14&quot;/&gt;&lt;path d=&quot;M12 5v14M4 12h16&quot;/&gt;&#39;,
+    opening: &#39;&lt;path d=&quot;M3 20V6h6v14M15 20V6h6v14&quot;/&gt;&lt;path d=&quot;M9 10h6M9 16h6&quot; stroke-dasharray=&quot;2 2&quot;/&gt;&#39;,
     wall: &#39;&lt;path d=&quot;M3 20V8l9-4 9 4v12&quot;/&gt;&lt;path d=&quot;M3 12h18M3 16h18M9 8v4M15 12v4M9 16v4&quot;/&gt;&#39;,
     length: &#39;&lt;path d=&quot;M3 18l5-8 5 6 8-11&quot;/&gt;&lt;circle cx=&quot;3&quot; cy=&quot;18&quot; r=&quot;1.5&quot;/&gt;&lt;circle cx=&quot;21&quot; cy=&quot;5&quot; r=&quot;1.5&quot;/&gt;&#39;,
     zone: &#39;&lt;path d=&quot;M4 8l8-4 8 5-2 10-10 1z&quot; fill=&quot;currentColor&quot; fill-opacity=&quot;.22&quot;/&gt;&#39;,

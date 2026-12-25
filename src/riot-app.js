@@ -11,8 +11,7 @@
     ['calib', 'K', 'Tỉ lệ', 'Chỉnh tỉ lệ: bấm 2 điểm của một kích thước đã biết (con trỏ tự hút vào đầu mút/nét của bản vẽ; giữ Alt để tắt hút), rồi nhập số thật.'],
     ['length', 'L', 'Đường line', 'Vẽ đường line (đơn hoặc nối tiếp): bấm từng điểm, mỗi đường tự đặt tên Line 1, 2… và vào bảng thống kê chiều dài; bấm Esc để kết thúc đường đang vẽ (Esc lần nữa để thoát lệnh); phím A bật/tắt cung (bấm điểm giữa cung rồi điểm cuối); Enter hoặc nhấp đúp để kết thúc; Shift giữ thẳng góc; Backspace lùi một điểm.'],
     ['wall', 'W', 'Tường', 'Vẽ tường: bấm từng điểm như đường line (Esc kết thúc). Chọn nhóm tường ở cột phải; mỗi nhóm có độ dày và chiều cao, diện tích tường = chiều dài × chiều cao.'],
-    ['door', 'C', 'Cửa đi', 'Cửa đi: bấm vào nét tường để gắn cửa (tự trừ diện tích tường). Kích thước mặc định ở cột phải; chọn cửa rồi sửa rộng/cao riêng.'],
-    ['window', 'O', 'Cửa sổ', 'Cửa sổ: bấm vào nét tường để gắn cửa sổ (tự trừ diện tích tường). Kích thước mặc định ở cột phải.'],
+    ['opening', 'O', 'Lỗ mở', 'Lỗ mở tường: chọn Cửa đi hoặc Cửa sổ ở cột phải, rồi bấm vào nét tường để gắn (tự trừ diện tích tường). Chọn cửa rồi kéo để trượt dọc tường.'],
     ['zone', 'Z', 'Zone', 'Vẽ Zone: mặc định kéo chuột để được hình chữ nhật. Giữ chuột trái khoảng 2 giây để chọn Zigzag hoặc Tròn. Khi đang bo zigzag, giữ Ctrl để chọn cạnh thẳng / cung. Enter hoặc bấm lại điểm đầu để khép kín.'],
     ['hole', 'H', 'Lỗ', 'Khoét lỗ: vẽ phần cần trừ ngay trong Zone (tự nhận Zone chứa nó) (cách vẽ giống Zone: kéo chữ nhật, giữ 2 giây để chọn Zigzag/Tròn, giữ Ctrl để đổi cạnh).'],
     ['dim', 'D', 'Kích thước', 'Thước kích thước: bấm điểm đầu, điểm cuối (giữ Shift để khoá góc 0/45/90/135/180°), rồi bấm vị trí đặt đường kích thước. Có số mm và tích 2 đầu.'],
@@ -66,7 +65,9 @@
       const sel = $('#opGrp'); sel.innerHTML = ''; for (const g of S.doc.wallGroups) { const o = document.createElement('option'); o.value = g.id; o.textContent = g.name; sel.appendChild(o); } sel.value = String(a.wall);
     }
   }
+  function setOpType(t) { S.opType = t; document.querySelectorAll('#opType button').forEach((b) => b.classList.toggle('on', b.dataset.ot === t)); document.querySelectorAll('#opSec .opdef[data-ot]').forEach((r) => r.classList.toggle('cur', r.dataset.ot === t)); if (S.tool === 'opening') drawOverlay(); }
   function initOpenings() {
+    document.querySelectorAll('#opType button').forEach((b) => { b.onclick = () => setOpType(b.dataset.ot); }); setOpType('door');
     const num = (e) => { const v = parseFloat(String(e.target.value).replace(',', '.')); return v > 0 ? v : null; };
     const def = (k, f) => (e) => { const v = num(e); if (v == null) return renderOpenings(); mutate(() => { S.doc.openDef[k][f] = v; }); };
     $('#opDoorW').onchange = def('door', 'w'); $('#opDoorH').onchange = def('door', 'h'); $('#opWinW').onchange = def('window', 'w'); $('#opWinH').onchange = def('window', 'h');
@@ -482,9 +483,9 @@
       } else drawMarkup(g, it);
     }
     for (const it of ops) drawOpening(el('g', { 'data-kind': 'item', 'data-id': it.id }, root), it);
-    if ((S.tool === 'door' || S.tool === 'window') && S.cursor && cal) { // bản xem trước: block cửa bám theo tường gần con trỏ
-      const b = wallNearest(S.cursor, 16 / S.vp.scale), df = S.doc.openDef[S.tool];
-      if (b) { const gh = { pos: b.q, ang: b.ang, wall: b.it.wall, wMm: df.w, hMm: df.h, mpu: cal.mmPerUnit, otype: S.tool, color: S.tool === 'window' ? '#2aa1d8' : '#e08a1e' }; S.doc.rebuildOpening(gh); drawOpening(el('g', {}, root), gh, true); }
+    if (S.tool === 'opening' && S.cursor && cal) { // bản xem trước: block cửa bám theo tường gần con trỏ
+      const b = wallNearest(S.cursor, 16 / S.vp.scale), ot = S.opType || 'door', df = S.doc.openDef[ot];
+      if (b) { const gh = { pos: b.q, ang: b.ang, wall: b.it.wall, wMm: df.w, hMm: df.h, mpu: cal.mmPerUnit, otype: ot, color: ot === 'window' ? '#2aa1d8' : '#e08a1e' }; S.doc.rebuildOpening(gh); drawOpening(el('g', {}, root), gh, true); }
     }
     drawTable(root);
     // chọn + tay cầm
@@ -898,7 +899,7 @@
   function openNewBox(it) { if (it.tool === 'text') { S.pendItem = it; drawOverlay(); setTimeout(() => editBoxText(it, true), 60); return; } const f = fitGeom({ ...it, pos: it.pos, w: it.w, h: it.h }, ''); it.w = Math.max(it.w, f.w); it.h = Math.max(it.h, f.h); S.pendItem = it; drawOverlay(); setTimeout(() => editBoxText(it, true), 60); }
 
   // công cụ vẽ đang rảnh (chưa bấm điểm đầu): bấm vào đối tượng có sẵn thì chọn nó (giữ Alt để vẫn vẽ)
-  const pickIdle = () => S.tool !== 'select' && !['zone', 'hole', 'door', 'window', 'calib', 'table', 'ptable', 'ltable'].includes(S.tool) && !S.draft && !S.mark && !S.anchor && !S.dim && !(S.calPts && S.calPts.length) && !S.press && !S.pendItem && !S.box && !document.querySelector('textarea.boxedit');
+  const pickIdle = () => S.tool !== 'select' && !['zone', 'hole', 'opening', 'calib', 'table', 'ptable', 'ltable'].includes(S.tool) && !S.draft && !S.mark && !S.anchor && !S.dim && !(S.calPts && S.calPts.length) && !S.press && !S.pendItem && !S.box && !document.querySelector('textarea.boxedit');
   function onDown(e) {
     if (!S.pdf || e.button !== 0) return;
     if (!e.altKey && pickIdle() && e.target.closest) { // chuyển sang Chọn rồi xử lý như bấm chọn bình thường
@@ -938,7 +939,7 @@
       else { const d = S.dim, off = Dm.offsetFrom(d.a, d.b, p), g = curGroup(); S.dim = null; mutate(() => { const it = S.doc.addItem(S.page, { type: 'measure', kind: 'dim', group: g.name, color: g.color, a: d.a, b: d.b, off }); S.sel = { kind: 'item', id: it.id }; }); setTool('select'); return; }
       drawOverlay(); return;
     }
-    if (t === 'door' || t === 'window') { placeOpening(t, p); return; }
+    if (t === 'opening') { placeOpening(S.opType || 'door', p); return; }
     if (t === 'count') { const g = curGroup(); mutate(() => S.doc.addItem(S.page, { type: 'measure', kind: 'count', group: g.name, color: g.color, pos: p, count: 1 })); return; }
     if (t === 'ltable') { mutate(() => { S.doc.ltable[S.page] = { page: S.page, x: p[0], y: p[1] }; }); toast('Đã đặt bảng thống kê đường line ở trang ' + S.page + ' (chỉ tính trang này)', 'ok'); setTool('select'); return; }
     if (t === 'ptable') { mutate(() => { S.doc.ptable[S.page] = { page: S.page, x: p[0], y: p[1] }; }); toast('Đã đặt bảng thống kê điểm ở trang ' + S.page + ' (chỉ tính trang này)', 'ok'); setTool('select'); return; }
@@ -997,7 +998,7 @@
     S.cursor = eventPt(e);
     const hintChanged = (S.hint ? S.hint.p.join() + S.hint.kind : '') !== prevHint;
     const cal = pageCal(); $('#stScale').textContent = cal ? 'Tỉ lệ 1:' + Math.round(cal.mmPerUnit / (25.4 / 72)) : 'Chưa chỉnh tỉ lệ';
-    if (S.draft || S.calPts || S.dim || S.press || S.anchor || (hintChanged && S.tool !== 'select') || S.tool === 'door' || S.tool === 'window') drawOverlay();
+    if (S.draft || S.calPts || S.dim || S.press || S.anchor || (hintChanged && S.tool !== 'select') || S.tool === 'opening') drawOverlay();
   }
   function onUp(e) {
     if (S.box) {
@@ -1156,7 +1157,7 @@
   const penBtn = (title, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'pen'; b.textContent = '✎'; b.title = title; b.onclick = (e) => { e.stopPropagation(); fn(); }; return b; };
   // mỗi chức năng một phần cài đặt riêng: chỉ hiện phần của công cụ đang dùng hoặc của đối tượng đang chọn
   function applyFeatureVis() {
-    const f = new Set(), T = { length: ['line', 'grp'], wall: ['wall'], door: ['opening', 'wall'], window: ['opening', 'wall'], zone: ['zone'], hole: ['zone'], count: ['pt', 'grp'] };
+    const f = new Set(), T = { length: ['line', 'grp'], wall: ['wall'], opening: ['opening', 'wall'], zone: ['zone'], hole: ['zone'], count: ['pt', 'grp'] };
     (T[S.tool] || []).forEach((x) => f.add(x));
     for (const k of (S.tool === 'select' ? curSet() : [])) { // đang dùng công cụ vẽ nào thì chỉ hiện cài đặt của công cụ đó; đối tượng đang chọn chỉ quyết định khi ở lệnh Chọn
       if (k.kind === 'zone') { f.add('zone'); continue; }
@@ -1263,8 +1264,7 @@
   const ICONS = {
     select: '<path d="M5 3v16l4.5-4.5L13 21l2.5-1.2-3.5-6.5h6.5z"/>',
     calib: '<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>',
-    door: '<path d="M5 21V4h14v17"/><path d="M5 21h14M15 12.5v1"/>',
-    window: '<rect x="4" y="5" width="16" height="14"/><path d="M12 5v14M4 12h16"/>',
+    opening: '<path d="M3 20V6h6v14M15 20V6h6v14"/><path d="M9 10h6M9 16h6" stroke-dasharray="2 2"/>',
     wall: '<path d="M3 20V8l9-4 9 4v12"/><path d="M3 12h18M3 16h18M9 8v4M15 12v4M9 16v4"/>',
     length: '<path d="M3 18l5-8 5 6 8-11"/><circle cx="3" cy="18" r="1.5"/><circle cx="21" cy="5" r="1.5"/>',
     zone: '<path d="M4 8l8-4 8 5-2 10-10 1z" fill="currentColor" fill-opacity=".22"/>',

@@ -60,9 +60,10 @@
         <div class="row" id="wallAssign" hidden><span class="hint" id="wallAsInfo"></span><select id="wallAsSel"></select><button class="btn sm" id="wallAsGo">Gán nhóm</button></div>
         <p class="hint">Công cụ Tường (W): vẽ như đường line. Mỗi nhóm tường có độ dày và chiều cao; diện tích tường = tổng chiều dài × chiều cao. Đổi độ dày/chiều cao ở nhóm thì số liệu tự cập nhật.</p></section>
       <section id="opSec" data-for="opening"><h4>Lỗ mở tường <span id="opTot" class="pill"></span></h4>
-        <p class="hint">Công cụ Cửa đi (C) / Cửa sổ (O): bấm vào một nét tường, cửa tự gắn vào tường đó và trừ diện tích. Độ dày bằng tường nên không cần nhập.</p>
-        <div class="row opdef"><b>Cửa đi</b><label>Rộng <input type="number" id="opDoorW" min="1" step="10"></label><label>Cao <input type="number" id="opDoorH" min="1" step="10"></label><span class="hint">mm</span></div>
-        <div class="row opdef"><b>Cửa sổ</b><label>Rộng <input type="number" id="opWinW" min="1" step="10"></label><label>Cao <input type="number" id="opWinH" min="1" step="10"></label><span class="hint">mm</span></div>
+        <div class="seg" id="opType"><button type="button" class="btn sm on" data-ot="door">Cửa đi</button><button type="button" class="btn sm" data-ot="window">Cửa sổ</button></div>
+        <p class="hint">Công cụ Lỗ mở (O): chọn loại cửa, rồi bấm vào nét tường để gắn. Cửa tự thuộc tường đó và trừ diện tích; độ dày bằng tường nên không cần nhập.</p>
+        <div class="row opdef" data-ot="door"><b>Cửa đi</b><label>Rộng <input type="number" id="opDoorW" min="1" step="10"></label><label>Cao <input type="number" id="opDoorH" min="1" step="10"></label><span class="hint">mm</span></div>
+        <div class="row opdef" data-ot="window"><b>Cửa sổ</b><label>Rộng <input type="number" id="opWinW" min="1" step="10"></label><label>Cao <input type="number" id="opWinH" min="1" step="10"></label><span class="hint">mm</span></div>
         <div id="opEdit" hidden><div class="row opdef"><b id="opEditT">Đã chọn</b><label>Rộng <input type="number" id="opW" min="1" step="10"></label><label>Cao <input type="number" id="opH" min="1" step="10"></label><span class="hint">mm</span></div>
         <div class="row"><span class="hint">Thuộc nhóm tường</span><select id="opGrp"></select></div></div>
         <p class="hint" id="opInfo"></p></section>
