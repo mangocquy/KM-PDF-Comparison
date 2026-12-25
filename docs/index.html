@@ -6651,18 +6651,18 @@ table.pt{width:100%;border-collapse:collapse}
 .pt input:disabled{opacity:.45}
 .pt input[type=checkbox]{margin:0}
 #bubbles{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.bub{position:absolute;transform:translate(-50%,-50%);min-width:22px;height:22px;box-sizing:border-box;padding:0 4px;border:1.5px solid #e0566e;border-radius:50%;background:#10151f;color:#ff8fa0;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;pointer-events:auto;cursor:pointer;white-space:nowrap}
+.bub{position:absolute;transform:translate(-50%,-50%);min-width:var(--bub,22px);height:var(--bub,22px);box-sizing:border-box;padding:0 4px;border:1.5px solid #e0566e;border-radius:50%;background:#10151f;color:#ff8fa0;font-size:var(--fs,12px);font-weight:600;display:flex;align-items:center;justify-content:center;pointer-events:auto;cursor:pointer;white-space:nowrap}
 .bub.on{border-color:#6aa6ff;color:#9cc7ff}
 .zgrip{position:absolute;transform:translate(-50%,-50%);width:20px;height:16px;line-height:16px;text-align:center;font-size:12px;color:#fff;background:#3b7ddd;border:1px solid #fff;border-radius:3px;cursor:ns-resize;z-index:6;user-select:none}
 .zgrip[hidden]{display:none}
 .bub.hv{border-color:#ffc94a;color:#ffd97a}
 #dimSvg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
-#dimSvg line{stroke:#d9dee8;stroke-width:1;fill:none}
+#dimSvg line{stroke:#d9dee8;stroke-width:var(--lwd,1);fill:none}
 #dimSvg .hit{stroke:transparent;stroke-width:12;pointer-events:none}
 #dimSvg.pick .hit{pointer-events:stroke;cursor:pointer}
 #dimSvg .ext{stroke-width:.7;opacity:.8}
-#dimSvg .tk{stroke-width:1.6}
-#dimSvg text{fill:#e8edf6;font-size:12px;paint-order:stroke;stroke:#10151f;stroke-width:3px;stroke-linejoin:round;pointer-events:none}
+#dimSvg .tk{stroke-width:var(--lwt,1.6)}
+#dimSvg text{fill:#e8edf6;font-size:var(--fs,12px);paint-order:stroke;stroke:#10151f;stroke-width:3px;stroke-linejoin:round;pointer-events:none}
 #dimSvg .dim.prev{opacity:.7}
 #dimSvg .dim.sel line:not(.hit),#dimSvg .dim.sel text{stroke:#6aa6ff;fill:#9cc7ff}
 #dimSvg .dim.sel text{stroke:#10151f}
@@ -6672,15 +6672,15 @@ table.pt{width:100%;border-collapse:collapse}
 #dimSvg line.pk{stroke:#6aa6ff;stroke-width:3;stroke-linecap:round}
 #planSvg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
 #planSvg path{fill:none;stroke:#f2f5fa;stroke-linecap:square}
-#planSvg .pw .pl{stroke-width:1.1}
-#planSvg .pw.cut .pl{stroke-width:2.6}
+#planSvg .pw .pl{stroke-width:var(--lwp,1.1)}
+#planSvg .pw.cut .pl{stroke-width:var(--lwc,2.6)}
 #planSvg .pw.cut .pf{fill:#f2f5fa;fill-opacity:.14;stroke:none}
 #planSvg .pw.beyond .pl{opacity:.45}
 #planSvg .pw.sel path.pl{stroke:#6aa6ff}
 #planSvg .pw.sel .pf{fill:#6aa6ff;fill-opacity:.25}
 #planSvg .pw.hv path.pl{stroke:#ffc94a}
-#planSvg .lv line{stroke:#7fa6d8;stroke-width:1;stroke-dasharray:14 4 2 4}
-#planSvg .lv text{fill:#9cc0ee;font-size:12px}
+#planSvg .lv line{stroke:#7fa6d8;stroke-width:var(--lwd,1);stroke-dasharray:14 4 2 4}
+#planSvg .lv text{fill:#9cc0ee;font-size:var(--fs,12px)}
 .modal{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:50}
 .modal .dlg{background:#1b2230;border:1px solid var(--line);border-radius:8px;min-width:640px;max-width:92vw;box-shadow:0 10px 40px #000a}
 .dlg .dh{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);font-weight:600}
@@ -7082,7 +7082,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     for (const b of bubs) {
       const pts = doc.gridPoints(b.g), P = b.end === &#39;a&#39; ? pts[0] : pts[pts.length - 1], Q = b.end === &#39;a&#39; ? pts[1] : pts[pts.length - 2], sp = proj3(P[0], P[1], 0), sq = proj3(Q[0], Q[1], 0);
       let dx = sp[0] - sq[0], dy = sp[1] - sq[1]; const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
-      b.el.style.left = sp[0] + dx * 16 + &#39;px&#39;; b.el.style.top = sp[1] + dy * 16 + &#39;px&#39;;
+      const off = (S.ann ? S.ann.bub : 22) * 0.75; b.el.style.left = sp[0] + dx * off + &#39;px&#39;; b.el.style.top = sp[1] + dy * off + &#39;px&#39;;
     }
   }
   function hitGrid(e) { // chọn lưới trục bằng cách bấm gần đường (≤7px)
@@ -7127,17 +7127,24 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     if (!sameRef(best, S.dhover) || (best === null) !== (S.dhover === null)) { S.dhover = best; redraw(); }
   }
   const sp2 = (q) =&gt; proj3(q[0], q[1], 0);
+  /* Tỷ lệ view kiểu Revit: chữ và nét ghi chú có kích thước cố định trên giấy (mm), nên khi tỷ lệ đổi (1:50 → 1:200) hay thu phóng thì chữ / nét đổi theo */
+  const clampN = (v, lo, hi) =&gt; Math.max(lo, Math.min(hi, v));
+  function annot() {
+    let a = { fs: 12, lwc: 2.6, lwp: 1.1, lwd: 1, lwt: 1.6, bub: 22 };
+    if (S.view !== &#39;3d&#39;) { placeCamera(); const ppm = doc.viewProp(vkey()).scale / mmPerPx([0, 0]); a = { fs: clampN(ppm * 3, 7, 72), lwc: clampN(ppm * 0.5, 1.2, 10), lwp: clampN(ppm * 0.18, 0.7, 4), lwd: clampN(ppm * 0.13, 0.7, 2), lwt: clampN(ppm * 0.3, 1.2, 4), bub: clampN(ppm * 6, 16, 110) }; }
+    const r = document.documentElement.style, o = S.ann || {}; for (const k of Object.keys(a)) if (o[k] !== a[k]) r.setProperty(&#39;--&#39; + k, a[k].toFixed(2) + (k === &#39;fs&#39; || k === &#39;bub&#39; ? &#39;px&#39; : &#39;&#39;)); S.ann = a; return a;
+  }
   function dimSvg(d, cls) {
-    const g = doc.dimGeom(d); if (!g) return &#39;&#39;; const s1 = sp2(g.q1), s2 = sp2(g.q2), x1 = sp2(g.e1), x2 = sp2(g.e2), L = Math.hypot(s2[0] - s1[0], s2[1] - s1[1]) || 1, u = [(s2[0] - s1[0]) / L, (s2[1] - s1[1]) / L], n = [-u[1], u[0]], tk = [(u[0] + n[0]) * 5, (u[1] + n[1]) * 5];
+    const g = doc.dimGeom(d); if (!g) return &#39;&#39;; const s1 = sp2(g.q1), s2 = sp2(g.q2), x1 = sp2(g.e1), x2 = sp2(g.e2), L = Math.hypot(s2[0] - s1[0], s2[1] - s1[1]) || 1, u = [(s2[0] - s1[0]) / L, (s2[1] - s1[1]) / L], n = [-u[1], u[0]], K = S.ann.fs / 12, tk = [(u[0] + n[0]) * 5 * K, (u[1] + n[1]) * 5 * K];
     const f = (v) =&gt; v.toFixed(1), ln = (a, b, c) =&gt; &#39;&lt;line&#39; + (c ? &#39; class=&quot;&#39; + c + &#39;&quot;&#39; : &#39;&#39;) + &#39; x1=&quot;&#39; + f(a[0]) + &#39;&quot; y1=&quot;&#39; + f(a[1]) + &#39;&quot; x2=&quot;&#39; + f(b[0]) + &#39;&quot; y2=&quot;&#39; + f(b[1]) + &#39;&quot;/&gt;&#39;;
-    let ang = Math.atan2(u[1], u[0]) * 180 / Math.PI; if (ang &gt; 90 || ang &lt; -90) ang += 180; const mx = (s1[0] + s2[0]) / 2 + n[0] * -9, my = (s1[1] + s2[1]) / 2 + n[1] * -9;
+    let ang = Math.atan2(u[1], u[0]) * 180 / Math.PI; if (ang &gt; 90 || ang &lt; -90) ang += 180; const mx = (s1[0] + s2[0]) / 2 + n[0] * -9 * K, my = (s1[1] + s2[1]) / 2 + n[1] * -9 * K;
     return &#39;&lt;g class=&quot;dim &#39; + (cls || &#39;&#39;) + &#39;&quot;&#39; + (d.id ? &#39; data-did=&quot;&#39; + d.id + &#39;&quot;&#39; : &#39;&#39;) + &#39;&gt;&#39; + ln(s1, s2, &#39;hit&#39;) + ln(x1, s1, &#39;ext&#39;) + ln(x2, s2, &#39;ext&#39;) + ln(s1, s2, &#39;dl&#39;) + ln([s1[0] - tk[0], s1[1] - tk[1]], [s1[0] + tk[0], s1[1] + tk[1]], &#39;tk&#39;) + ln([s2[0] - tk[0], s2[1] - tk[1]], [s2[0] + tk[0], s2[1] + tk[1]], &#39;tk&#39;)
       + &#39;&lt;text transform=&quot;translate(&#39; + f(mx) + &#39; &#39; + f(my) + &#39;) rotate(&#39; + f(ang) + &#39;)&quot; text-anchor=&quot;middle&quot;&gt;&#39; + Math.round(g.value) + &#39;&lt;/text&gt;&lt;/g&gt;&#39;;
   }
   /* ---------- bản vẽ 2D: mặt bằng vẽ bằng nét trắng theo View Range (nét đậm ở chỗ bị cắt), mặt đứng có ẩn nét khuất + đường mức ---------- */
   let planHtmlLast = &#39;&#39;;
   function updatePlanSvg() {
-    const el = $(&#39;#planSvg&#39;); let h = &#39;&#39;;
+    annot(); const el = $(&#39;#planSvg&#39;); let h = &#39;&#39;;
     if (S.view === &#39;plan&#39;) {
       placeCamera(); const z = doc.vrZ(S.planLevel), rank = { beyond: 0, proj: 1, cut: 2 }, items = [];
       for (const w of doc.walls) { const c = doc.planClass(w, S.planLevel, z); if (c) items.push([c, w]); }
@@ -7157,7 +7164,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
   }
   let dimHtmlLast = &#39;&#39;;
   function updateDims() {
-    const el = $(&#39;#dimSvg&#39;); let h = &#39;&#39;;
+    annot(); const el = $(&#39;#dimSvg&#39;); let h = &#39;&#39;;
     if (S.view === &#39;plan&#39;) {
       placeCamera(); for (const d of doc.dims) h += dimSvg(d, S.dsel === d.id ? &#39;sel&#39; : &#39;&#39;);
       if (S.tool === &#39;dim&#39;) {
@@ -7701,7 +7708,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
   function typeRows(g) {
     return psec(&#39;Thông số loại (nhóm tường)&#39;, prow(&#39;Tên nhóm&#39;, &#39;&lt;input type=&quot;text&quot; class=&quot;gn&quot; value=&quot;&#39; + esc(g.name) + &#39;&quot;&gt;&#39;) + prow(&#39;Độ dày (mm)&#39;, &#39;&lt;input type=&quot;number&quot; class=&quot;gt&quot; min=&quot;1&quot; step=&quot;10&quot; value=&quot;&#39; + g.thickMm + &#39;&quot;&gt;&#39;) + prow(&#39;Chiều cao (mm)&#39;, &#39;&lt;input type=&quot;number&quot; class=&quot;gh&quot; min=&quot;1&quot; step=&quot;50&quot; value=&quot;&#39; + g.heightMm + &#39;&quot;&gt;&#39;) + prow(&#39;Màu&#39;, &#39;&lt;input type=&quot;color&quot; class=&quot;gc&quot; value=&quot;&#39; + g.color + &#39;&quot;&gt;&#39;), &#39; data-g=&quot;&#39; + g.id + &#39;&quot;&#39;);
   }
-  const vkey = () =&gt; (S.view === &#39;plan&#39; ? &#39;plan&#39; + S.planLevel : S.view);
+  const vkey = () =&gt; (S.view === &#39;plan&#39; ? &#39;plan&#39; : S.view);
   function applyViewProp(t) {
     const k = t.dataset.vp;
     if (k === &#39;showGrid&#39; || k === &#39;showEdges&#39;) { S[k] = t.checked; rebuild(); syncTools(); redraw(); return; }
@@ -7761,7 +7768,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
       const vsel = (k, opts, val) =&gt; &#39;&lt;select data-vp=&quot;&#39; + k + &#39;&quot;&gt;&#39; + opts.map(([v, l]) =&gt; &#39;&lt;option value=&quot;&#39; + v + &#39;&quot;&#39; + (String(v) === String(val) ? &#39; selected&#39; : &#39;&#39;) + &#39;&gt;&#39; + esc(l) + &#39;&lt;/option&gt;&#39;).join(&#39;&#39;) + &#39;&lt;/select&gt;&#39;;
       const vchk = (k, val) =&gt; &#39;&lt;input type=&quot;checkbox&quot; data-vp=&quot;&#39; + k + &#39;&quot;&#39; + (val ? &#39; checked&#39; : &#39;&#39;) + &#39;&gt;&#39;;
       h += &#39;&lt;div class=&quot;ptype&quot;&gt;&lt;div class=&quot;pico&quot;&gt;&lt;svg viewBox=&quot;0 0 24 24&quot;&gt;&#39; + ICONS[S.view === &#39;3d&#39; ? &#39;cube&#39; : plan ? &#39;plan&#39; : &#39;elev&#39;] + &#39;&lt;/svg&gt;&lt;/div&gt;&lt;div class=&quot;psel&quot;&gt;&lt;div class=&quot;pk&quot;&gt;Hướng nhìn&lt;/div&gt;&lt;b&gt;&#39; + (plan ? &#39;Mặt bằng&#39; : VIEWS[S.view]) + &#39;&lt;/b&gt;&lt;/div&gt;&lt;/div&gt;&#39;
-        + psec(&#39;Đồ họa&#39;, prow(&#39;Tỷ lệ view&#39;, vsel(&#39;scale&#39;, [[20, &#39;1 : 20&#39;], [50, &#39;1 : 50&#39;], [100, &#39;1 : 100&#39;], [200, &#39;1 : 200&#39;], [500, &#39;1 : 500&#39;]], vp.scale)) + prow(&#39;Giá trị tỷ lệ  1:&#39;, vp.scale, &#39;ro&#39;)
+        + psec(&#39;Đồ họa&#39;, (S.view === &#39;3d&#39; ? prow(&#39;Tỷ lệ view&#39;, &#39;Không áp dụng cho 3D&#39;, &#39;ro&#39;) : prow(&#39;Tỷ lệ view&#39;, vsel(&#39;scale&#39;, [[20, &#39;1 : 20&#39;], [50, &#39;1 : 50&#39;], [100, &#39;1 : 100&#39;], [200, &#39;1 : 200&#39;], [500, &#39;1 : 500&#39;]], vp.scale)) + prow(&#39;Giá trị tỷ lệ  1:&#39;, vp.scale, &#39;ro&#39;))
           + prow(&#39;Mô hình hiển thị&#39;, vsel(&#39;model&#39;, [[&#39;normal&#39;, &#39;Bình thường&#39;], [&#39;wire&#39;, &#39;Khung dây&#39;]], S.wire ? &#39;wire&#39; : &#39;normal&#39;)) + prow(&#39;Mức chi tiết&#39;, vsel(&#39;detail&#39;, [[&#39;coarse&#39;, &#39;Thô&#39;], [&#39;medium&#39;, &#39;Trung bình&#39;], [&#39;fine&#39;, &#39;Mịn&#39;]], vp.detail))
           + prow(&#39;Hiển thị lưới nền&#39;, vchk(&#39;showGrid&#39;, S.showGrid)) + prow(&#39;Hiển thị viền cạnh&#39;, vchk(&#39;showEdges&#39;, S.showEdges)) + prow(&#39;Bước lưới bắt điểm (mm)&#39;, &#39;&lt;input type=&quot;number&quot; data-vp=&quot;gridMm&quot; min=&quot;1&quot; step=&quot;50&quot; value=&quot;&#39; + S.gridMm + &#39;&quot;&gt;&#39;)
           + prow(&#39;Bộ môn&#39;, vsel(&#39;discipline&#39;, [[&#39;Kiến trúc&#39;, &#39;Kiến trúc&#39;], [&#39;Kết cấu&#39;, &#39;Kết cấu&#39;], [&#39;Phối hợp&#39;, &#39;Phối hợp&#39;]], vp.discipline)) + prow(&#39;Hiển thị nối tường&#39;, &#39;Dọn sạch mọi chỗ nối&#39;, &#39;ro&#39;))

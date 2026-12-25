@@ -109,7 +109,7 @@
     for (const b of bubs) {
       const pts = doc.gridPoints(b.g), P = b.end === 'a' ? pts[0] : pts[pts.length - 1], Q = b.end === 'a' ? pts[1] : pts[pts.length - 2], sp = proj3(P[0], P[1], 0), sq = proj3(Q[0], Q[1], 0);
       let dx = sp[0] - sq[0], dy = sp[1] - sq[1]; const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
-      b.el.style.left = sp[0] + dx * 16 + 'px'; b.el.style.top = sp[1] + dy * 16 + 'px';
+      const off = (S.ann ? S.ann.bub : 22) * 0.75; b.el.style.left = sp[0] + dx * off + 'px'; b.el.style.top = sp[1] + dy * off + 'px';
     }
   }
   function hitGrid(e) { // chọn lưới trục bằng cách bấm gần đường (≤7px)
@@ -154,17 +154,24 @@
     if (!sameRef(best, S.dhover) || (best === null) !== (S.dhover === null)) { S.dhover = best; redraw(); }
   }
   const sp2 = (q) => proj3(q[0], q[1], 0);
+  /* Tỷ lệ view kiểu Revit: chữ và nét ghi chú có kích thước cố định trên giấy (mm), nên khi tỷ lệ đổi (1:50 → 1:200) hay thu phóng thì chữ / nét đổi theo */
+  const clampN = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  function annot() {
+    let a = { fs: 12, lwc: 2.6, lwp: 1.1, lwd: 1, lwt: 1.6, bub: 22 };
+    if (S.view !== '3d') { placeCamera(); const ppm = doc.viewProp(vkey()).scale / mmPerPx([0, 0]); a = { fs: clampN(ppm * 3, 7, 72), lwc: clampN(ppm * 0.5, 1.2, 10), lwp: clampN(ppm * 0.18, 0.7, 4), lwd: clampN(ppm * 0.13, 0.7, 2), lwt: clampN(ppm * 0.3, 1.2, 4), bub: clampN(ppm * 6, 16, 110) }; }
+    const r = document.documentElement.style, o = S.ann || {}; for (const k of Object.keys(a)) if (o[k] !== a[k]) r.setProperty('--' + k, a[k].toFixed(2) + (k === 'fs' || k === 'bub' ? 'px' : '')); S.ann = a; return a;
+  }
   function dimSvg(d, cls) {
-    const g = doc.dimGeom(d); if (!g) return ''; const s1 = sp2(g.q1), s2 = sp2(g.q2), x1 = sp2(g.e1), x2 = sp2(g.e2), L = Math.hypot(s2[0] - s1[0], s2[1] - s1[1]) || 1, u = [(s2[0] - s1[0]) / L, (s2[1] - s1[1]) / L], n = [-u[1], u[0]], tk = [(u[0] + n[0]) * 5, (u[1] + n[1]) * 5];
+    const g = doc.dimGeom(d); if (!g) return ''; const s1 = sp2(g.q1), s2 = sp2(g.q2), x1 = sp2(g.e1), x2 = sp2(g.e2), L = Math.hypot(s2[0] - s1[0], s2[1] - s1[1]) || 1, u = [(s2[0] - s1[0]) / L, (s2[1] - s1[1]) / L], n = [-u[1], u[0]], K = S.ann.fs / 12, tk = [(u[0] + n[0]) * 5 * K, (u[1] + n[1]) * 5 * K];
     const f = (v) => v.toFixed(1), ln = (a, b, c) => '<line' + (c ? ' class="' + c + '"' : '') + ' x1="' + f(a[0]) + '" y1="' + f(a[1]) + '" x2="' + f(b[0]) + '" y2="' + f(b[1]) + '"/>';
-    let ang = Math.atan2(u[1], u[0]) * 180 / Math.PI; if (ang > 90 || ang < -90) ang += 180; const mx = (s1[0] + s2[0]) / 2 + n[0] * -9, my = (s1[1] + s2[1]) / 2 + n[1] * -9;
+    let ang = Math.atan2(u[1], u[0]) * 180 / Math.PI; if (ang > 90 || ang < -90) ang += 180; const mx = (s1[0] + s2[0]) / 2 + n[0] * -9 * K, my = (s1[1] + s2[1]) / 2 + n[1] * -9 * K;
     return '<g class="dim ' + (cls || '') + '"' + (d.id ? ' data-did="' + d.id + '"' : '') + '>' + ln(s1, s2, 'hit') + ln(x1, s1, 'ext') + ln(x2, s2, 'ext') + ln(s1, s2, 'dl') + ln([s1[0] - tk[0], s1[1] - tk[1]], [s1[0] + tk[0], s1[1] + tk[1]], 'tk') + ln([s2[0] - tk[0], s2[1] - tk[1]], [s2[0] + tk[0], s2[1] + tk[1]], 'tk')
       + '<text transform="translate(' + f(mx) + ' ' + f(my) + ') rotate(' + f(ang) + ')" text-anchor="middle">' + Math.round(g.value) + '</text></g>';
   }
   /* ---------- bản vẽ 2D: mặt bằng vẽ bằng nét trắng theo View Range (nét đậm ở chỗ bị cắt), mặt đứng có ẩn nét khuất + đường mức ---------- */
   let planHtmlLast = '';
   function updatePlanSvg() {
-    const el = $('#planSvg'); let h = '';
+    annot(); const el = $('#planSvg'); let h = '';
     if (S.view === 'plan') {
       placeCamera(); const z = doc.vrZ(S.planLevel), rank = { beyond: 0, proj: 1, cut: 2 }, items = [];
       for (const w of doc.walls) { const c = doc.planClass(w, S.planLevel, z); if (c) items.push([c, w]); }
@@ -184,7 +191,7 @@
   }
   let dimHtmlLast = '';
   function updateDims() {
-    const el = $('#dimSvg'); let h = '';
+    annot(); const el = $('#dimSvg'); let h = '';
     if (S.view === 'plan') {
       placeCamera(); for (const d of doc.dims) h += dimSvg(d, S.dsel === d.id ? 'sel' : '');
       if (S.tool === 'dim') {
@@ -728,7 +735,7 @@
   function typeRows(g) {
     return psec('Thông số loại (nhóm tường)', prow('Tên nhóm', '<input type="text" class="gn" value="' + esc(g.name) + '">') + prow('Độ dày (mm)', '<input type="number" class="gt" min="1" step="10" value="' + g.thickMm + '">') + prow('Chiều cao (mm)', '<input type="number" class="gh" min="1" step="50" value="' + g.heightMm + '">') + prow('Màu', '<input type="color" class="gc" value="' + g.color + '">'), ' data-g="' + g.id + '"');
   }
-  const vkey = () => (S.view === 'plan' ? 'plan' + S.planLevel : S.view);
+  const vkey = () => (S.view === 'plan' ? 'plan' : S.view);
   function applyViewProp(t) {
     const k = t.dataset.vp;
     if (k === 'showGrid' || k === 'showEdges') { S[k] = t.checked; rebuild(); syncTools(); redraw(); return; }
@@ -788,7 +795,7 @@
       const vsel = (k, opts, val) => '<select data-vp="' + k + '">' + opts.map(([v, l]) => '<option value="' + v + '"' + (String(v) === String(val) ? ' selected' : '') + '>' + esc(l) + '</option>').join('') + '</select>';
       const vchk = (k, val) => '<input type="checkbox" data-vp="' + k + '"' + (val ? ' checked' : '') + '>';
       h += '<div class="ptype"><div class="pico"><svg viewBox="0 0 24 24">' + ICONS[S.view === '3d' ? 'cube' : plan ? 'plan' : 'elev'] + '</svg></div><div class="psel"><div class="pk">Hướng nhìn</div><b>' + (plan ? 'Mặt bằng' : VIEWS[S.view]) + '</b></div></div>'
-        + psec('Đồ họa', prow('Tỷ lệ view', vsel('scale', [[20, '1 : 20'], [50, '1 : 50'], [100, '1 : 100'], [200, '1 : 200'], [500, '1 : 500']], vp.scale)) + prow('Giá trị tỷ lệ  1:', vp.scale, 'ro')
+        + psec('Đồ họa', (S.view === '3d' ? prow('Tỷ lệ view', 'Không áp dụng cho 3D', 'ro') : prow('Tỷ lệ view', vsel('scale', [[20, '1 : 20'], [50, '1 : 50'], [100, '1 : 100'], [200, '1 : 200'], [500, '1 : 500']], vp.scale)) + prow('Giá trị tỷ lệ  1:', vp.scale, 'ro'))
           + prow('Mô hình hiển thị', vsel('model', [['normal', 'Bình thường'], ['wire', 'Khung dây']], S.wire ? 'wire' : 'normal')) + prow('Mức chi tiết', vsel('detail', [['coarse', 'Thô'], ['medium', 'Trung bình'], ['fine', 'Mịn']], vp.detail))
           + prow('Hiển thị lưới nền', vchk('showGrid', S.showGrid)) + prow('Hiển thị viền cạnh', vchk('showEdges', S.showEdges)) + prow('Bước lưới bắt điểm (mm)', '<input type="number" data-vp="gridMm" min="1" step="50" value="' + S.gridMm + '">')
           + prow('Bộ môn', vsel('discipline', [['Kiến trúc', 'Kiến trúc'], ['Kết cấu', 'Kết cấu'], ['Phối hợp', 'Phối hợp']], vp.discipline)) + prow('Hiển thị nối tường', 'Dọn sạch mọi chỗ nối', 'ro'))
