@@ -1979,5 +1979,5 @@
   });
 
   window.__bim = { proj3, dimCands, doc: () => doc, S, setTool, setView, fit, snapPlan };
-  buildRibbon(); renderAll(); resize(); fit(); rebuild(); loop();
+  buildRibbon(); renderAll(); resize(); setView('plan'); fit(); rebuild(); loop();
 })();

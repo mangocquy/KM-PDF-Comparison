@@ -9954,7 +9954,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
   });
 
   window.__bim = { proj3, dimCands, doc: () =&gt; doc, S, setTool, setView, fit, snapPlan };
-  buildRibbon(); renderAll(); resize(); fit(); rebuild(); loop();
+  buildRibbon(); renderAll(); resize(); setView(&#39;plan&#39;); fit(); rebuild(); loop();
 })();
 &lt;/script&gt;
 &lt;script&gt;(function(){function show(m){try{if(!m||/cancelled|ResizeObserver/i.test(String(m)))return;var d=document.getElementById(&#39;__kmerr&#39;);if(!d){d=document.createElement(&#39;div&#39;);d.id=&#39;__kmerr&#39;;d.style.cssText=&#39;position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#5a1d1d;color:#fff;font:12px/1.4 system-ui,sans-serif;padding:6px 10px;white-space:pre-wrap;cursor:pointer&#39;;d.title=&#39;Bấm để ẩn&#39;;d.onclick=function(){d.remove()};document.body.appendChild(d);}d.textContent=&#39;Lỗi: &#39;+m;}catch(e){}}addEventListener(&#39;error&#39;,function(e){show(e.message||e)});addEventListener(&#39;unhandledrejection&#39;,function(e){show(e.reason&amp;&amp;e.reason.message||e.reason)});})();&lt;/script&gt;
