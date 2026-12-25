@@ -202,7 +202,7 @@ function renderTab1(){
   const dong=[1,3,4,9].includes(k);
   const arr=BT[k];
   dirStar={}; arr.forEach((tr,i)=>dirStar[tr]=BT_ORDER[i]);
-  window.FS_STATE={k,tri,dong,dirStar,door:Object.keys(TRI_DIR).find(t=>TRI_DIR[t].d===door)||null,TRI_DIR,BT_NAME,GOOD_KEYS};
+  window.FS_STATE={k,tri,dong,dirStar,gender:g==='nu'?'Nữ':'Nam',by,lcc:$('lcc').value,door:Object.keys(TRI_DIR).find(t=>TRI_DIR[t].d===door)||null,TRI_DIR,BT_NAME,GOOD_KEYS};
 
   let html=`<div class="tag">Cung phi</div>
     <div class="big">Cung ${tri} · Kua ${k}</div>
@@ -389,7 +389,15 @@ function buildSummary(){
 }
 
 /* ---------------- Điều phối ---------------- */
+const DIR8=['Bắc','Đông Bắc','Đông','Đông Nam','Nam','Tây Nam','Tây','Tây Bắc'];
+/* hướng nhà nhập bằng độ -> tự chọn hướng cửa chính tương ứng (mỗi hướng rộng 45°) */
+function syncDoorDeg(){
+  const v=$('doorDeg').value; if(v===''||isNaN(+v)) return;
+  $('door').value=DIR8[Math.round((((+v)%360)+360)%360/45)%8];
+}
+document.addEventListener('change',e=>{ if(e.target.id==='door'){ $('doorDeg').value=''; } },true);
 function renderAll(){
+  syncDoorDeg();
   syncLunar();
   renderTab1();
   renderTab2();

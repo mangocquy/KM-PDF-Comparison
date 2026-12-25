@@ -34,7 +34,7 @@ main{flex:1;min-height:0;overflow:auto;background:radial-gradient(circle at 20% 
 .card h2{font-size:15px;margin:0 0 12px;font-weight:600}
 label{font-size:13px;color:var(--muted);display:block;margin-bottom:4px}
 label.inline{display:flex;gap:8px;align-items:center;color:var(--text);margin:0;cursor:pointer}
-input[type=number],select,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg2);color:var(--text)}
+input[type=number],input[type=text],select,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg2);color:var(--text)}
 input[readonly]{opacity:.8}
 input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--accent)}
 select option{background:var(--panel);color:var(--text)}
@@ -183,3 +183,24 @@ body.nt1 .tb-plan{display:none}
 .row.tight input[type=number]::-webkit-outer-spin-button,.row.tight input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 #lunarInfo.ok{color:#5fd493;font-size:13px;margin-top:6px}
 #lunarInfo.ok b{color:var(--text)}
+
+/* ===== Âm bản, ghi chú phòng ===== */
+.wrapP canvas.neg{background:transparent;box-shadow:none}
+#pNotes{z-index:2}
+#pNotes .nbox{pointer-events:auto;cursor:pointer}
+#pNotes .nbox:hover rect{filter:brightness(1.35)}
+.noteEd{position:absolute;z-index:6;width:240px;background:#141922f4;border:1px solid var(--line2);border-radius:12px;padding:10px 12px;box-shadow:0 10px 30px #000b}
+.noteEd[hidden]{display:none}
+.noteEd .ne-h{font-weight:700;color:var(--text);margin-bottom:2px}
+.noteEd label{display:block;font-size:11px;color:var(--muted);margin:8px 0 2px}
+.noteEd input,.noteEd select{width:100%}
+.noteEd .ne-i{font-size:12px;margin-top:8px;line-height:1.4}
+.noteEd .ne-b{display:flex;gap:6px;margin-top:10px}
+#notesList .nl{display:flex;align-items:flex-start;gap:8px;padding:7px 2px;border-top:1px solid var(--line);cursor:pointer}
+#notesList .nl:first-child{border-top:0}
+#notesList .nl:hover{background:#ffffff08}
+#notesList .nd{flex:none;width:10px;height:10px;border-radius:50%;margin-top:5px}
+#notesList .nt{flex:1;min-width:0;font-size:13px;color:var(--text);line-height:1.35}
+#notesList .nt small{display:block;color:var(--muted);font-size:11.5px}
+#notesList .nx{flex:none;background:transparent;border:0;color:var(--muted);font-size:16px;line-height:1;padding:2px 6px;border-radius:6px}
+#notesList .nx:hover{background:#3a1c1f;color:#ff9a9c}
