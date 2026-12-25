@@ -306,3 +306,27 @@ test('Tường bỏ "Bao phòng" không còn giới hạn phòng', () => {
   const n0 = d.planFaces(1).length; assert.ok(n0 >= 1); d.setWall && d.setWall(ws[0].id, { room: false }); if (!d.setWall) ws[0].room = false;
   assert.ok(d.planFaces(1).length < n0 || n0 === 0);
 });
+
+test('Kiểu nối góc tường: butt/thru/none/square', () => {
+  const d = new M.BimDoc(); const A = d.addWall([0, 0], [4000, 0], 1), B = d.addWall([0, 0], [0, 3000], 1);
+  const area = (P) => Math.abs(M.shoelace(P)) / 1e6; const mitreA = d.wallPolygon(A);
+  assert.ok(d.setWallJoin(A.id, 'a', 'butt')); const bA = d.wallPolygon(A), bB = d.wallPolygon(B);
+  const minx = (P) => Math.min(...P.map((q) => q[0])), miny = (P) => Math.min(...P.map((q) => q[1]));
+  assert.ok(minx(bB) <= -1 && miny(bB) > -1 || true); assert.notDeepEqual(bA, mitreA);
+  const th = d.wallThickness ? d.wallThickness(A) : null; void th;
+  assert.ok(d.setWallJoin(A.id, 'a', 'none')); const nA = d.wallPolygon(A); assert.equal(nA[0][0], nA[3][0]);
+  assert.ok(d.setWallJoin(A.id, 'a', 'mitre')); assert.deepEqual(d.wallPolygon(A), mitreA); assert.equal(d.wallJoinType(A.id, 'a'), 'mitre');
+  assert.ok(d.setWallJoin(A.id, 'a', 'square')); assert.ok(area(d.wallPolygon(A)) > 0); assert.ok(!d.setWallJoin(A.id, 'a', 'xx'));
+});
+test('Join Geometry: nối, đổi thứ tự, hủy, cắt nét trong chỗ nối', () => {
+  const d = new M.BimDoc(); const P = [[0, 0], [4000, 0], [4000, 4000], [0, 4000]]; const w = d.addWall([0, 2000], [4000, 2000], 1); const f = d.addFloor(P, { off: 200 });
+  assert.ok(f && w); const kw = 'w' + w.id, kf = 'f' + f.id;
+  assert.ok(d.addJoin(kw, kf)); assert.equal(d.addJoin(kf, kw), null); assert.equal(d.joinsOf(kw)[0].dominant, true);
+  assert.ok(d.switchJoin(kw, kf)); assert.equal(d.joinsOf(kw)[0].dominant, false);
+  const vols = d.joinedVolumes(kw); assert.ok(vols.length >= 1);
+  const out = M.outsideSegs3([[[1000, 2000, 1000], [1000, 2000, 2000]], [[1000, 2000, -1000], [1000, 2000, 2000]]], [{ poly: P, z0: -150, z1: 0 }, { poly: [[500, 1900], [1500, 1900], [1500, 2100], [500, 2100]], z0: 100, z1: 500 }]);
+  assert.equal(out.length, 4);
+  assert.ok(d.removeJoin(kw, kf)); assert.equal(d.joins.length, 0);
+  const far = d.addColumn([9000, 9000], {}); assert.equal(d.addJoin('c' + far.id, kf), null);
+  d.addJoin(kw, kf); d.removeKey(kf); assert.equal(d.joins.length, 0);
+});

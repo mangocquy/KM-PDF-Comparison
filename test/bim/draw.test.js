@@ -57,3 +57,9 @@ test('mặt cắt: giếng cắt sàn tạo khoảng trống; vách kính & cấ
   d.addCurtain([500, 3500], [5500, 3500]); d.addComp('sofa', [3000, 2000]);
   const el = D.render(d, { kind: 'elev', name: 'front' }); assert.ok(el.items.filter((i) => i.k === 'poly').length > 20);
 });
+
+test('mặt cắt: tường nối với sàn gộp nét (không còn viền giữa hai phần cắt)', () => {
+  const d = new M.BimDoc(); const P = [[0, 0], [6000, 0], [6000, 4000], [0, 4000]]; P.forEach((p, i) => d.addWall(p, P[(i + 1) % 4], 1)); const f = d.addFloor(P, { off: 200 });
+  const sec = d.addSection([3000, -500], [3000, 4500], {}), count = () => D.render(d, { kind: 'section', section: d.section(sec.id) }).items.filter((i) => i.k === 'line' && i.lw === 'cut').length;
+  assert.equal(count(), 0); d.addJoin('w1', 'f' + f.id); d.addJoin('w3', 'f' + f.id); assert.ok(count() > 0, 'nét ngoài chỗ nối được vẽ riêng');
+});
