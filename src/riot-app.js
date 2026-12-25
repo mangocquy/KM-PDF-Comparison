@@ -57,10 +57,11 @@
     if (!typing) { $('#opDoorW').value = df.door.w; $('#opDoorH').value = df.door.h; $('#opWinW').value = df.window.w; $('#opWinH').value = df.window.h; }
     const wt = S.doc.wallTable(), d = wt.groups.reduce((a, r) => a + r.doorCount, 0), w = wt.groups.reduce((a, r) => a + r.winCount, 0);
     { const showD = $('#opShowDoor').checked, showW = $('#opShowWin').checked, tys = S.doc.openTypes().filter((t) => (t.otype === 'window' ? showW : showD)), box = $('#opStat'); box.innerHTML = '';
-      for (const t of tys) { const r = document.createElement('div'); r.className = 'oprow'; r.innerHTML = '<b></b><span class="opsz"></span><span class="opn"></span>'; r.children[0].textContent = t.name + ' (' + t.code + ')'; r.children[1].textContent = t.wMm + ' × ' + t.hMm + ' mm'; r.children[2].textContent = t.count + ' bộ · ' + f2(t.areaTotal) + ' m²'; box.appendChild(r); }
+      if (tys.length) { const tb = document.createElement('table'); tb.className = 'optb'; tb.innerHTML = '<thead><tr><th>STT</th><th>Loại cửa</th><th>Kích thước</th><th>SL</th></tr></thead><tbody></tbody>';
+        tys.forEach((t, i) => { const tr = document.createElement('tr'); for (const v of [String(i + 1), t.name.replace(/ (\d+)$/, ' (' + t.code + ')'), t.wMm + ' × ' + t.hMm, String(t.count)]) { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); } tb.tBodies[0].appendChild(tr); }); box.appendChild(tb); }
       if (!tys.length) box.innerHTML = '<div class="hint">' + (showD || showW ? 'Chưa có cửa nào.' : 'Hãy tick Cửa đi hoặc Cửa sổ để xem thống kê.') + '</div>'; }
-    $('#opTot').textContent = d || w ? '−' + f2(wt.totalOpenM2) + ' m²' : '';
-    { const sd = $('#opShowDoor').checked, sw = $('#opShowWin').checked, ts = S.doc.openTypes(), A = (o) => ts.filter((t) => t.otype === o).reduce((a, t) => a + t.areaTotal, 0), part = [sd ? d + ' cửa đi' : '', sw ? w + ' cửa sổ' : ''].filter(Boolean); $('#opInfo').textContent = part.length && (d || w) ? 'Tổng: ' + part.join(' · ') + ' → trừ ' + f2((sd ? A('door') : 0) + (sw ? A('window') : 0)) + ' m² khỏi diện tích tường.' : ''; }
+    $('#opTot').textContent = d || w ? (d + w) + ' cửa' : '';
+    { const sd = $('#opShowDoor').checked, sw = $('#opShowWin').checked, part = [sd ? d + ' cửa đi' : '', sw ? w + ' cửa sổ' : ''].filter(Boolean); $('#opInfo').textContent = part.length && (d || w) ? 'Tổng: ' + part.join(' · ') : ''; }
     const ids = opSelIds(), ed = $('#opEdit'); ed.hidden = !ids.length;
     if (ids.length && !typing) {
       const its = ids.map((id) => S.doc.findItem(id)), a = its[0]; const ty = ids.length === 1 ? S.doc.openType(a) : null; $('#opEditT').textContent = ids.length > 1 ? ids.length + ' cửa' : (ty ? ty.name + ' · ' + ty.code : '');
@@ -230,7 +231,7 @@
     for (const [n, t] of Object.entries(gs.groups)) rows.push(['Nhóm đo', n, num(t.lengthMm, 0), num(t.areaM2, 2), String(t.count)]);
     const wt = S.doc.wallTable();
     for (const r of wt.groups) rows.push(['Tường (dày ' + r.thickMm + ' mm, cao ' + r.heightMm + ' mm)', r.name, num(r.lengthMm, 0), num(r.areaM2, 2), String(r.count)]);
-    for (const t of S.doc.openTypes()) rows.push([t.name + ' (' + t.code + ') ' + t.wMm + 'x' + t.hMm + ' mm', '', '', num(t.areaTotal, 2), String(t.count)]);
+    for (const t of S.doc.openTypes()) rows.push([t.name + ' (' + t.code + ') ' + t.wMm + 'x' + t.hMm + ' mm', '', '', '', String(t.count)]);
     for (const r of wt.groups) { if (r.doorCount) rows.push(['Cửa đi (trừ khỏi ' + r.name + ')', r.name, '', num(-r.doorAreaM2, 2), String(r.doorCount)]); if (r.winCount) rows.push(['Cửa sổ (trừ khỏi ' + r.name + ')', r.name, '', num(-r.winAreaM2, 2), String(r.winCount)]); if (r.doorCount || r.winCount) rows.push(['Diện tích tường thực', r.name, '', num(r.netAreaM2, 2), '']); }
     if (wt.groups.length) rows.push(['Tổng tường (đã trừ cửa)', '', num(wt.totalLengthMm, 0), num(wt.totalNetAreaM2, 2), '']);
     const zt = S.doc.zoneTable();

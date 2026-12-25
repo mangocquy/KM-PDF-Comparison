@@ -2380,6 +2380,7 @@ a.btn{text-decoration:none;color:var(--text)}
 .oprow b{grid-column:1}.oprow .opsz{grid-column:2;color:var(--muted);text-align:right}.oprow .opn{grid-column:1/3;color:var(--text)}
 .opdef{flex-wrap:nowrap!important}.opdef label{white-space:nowrap}.opdef input{width:60px!important}.opdef b{min-width:54px}
 .opdef[hidden]{display:none!important}
+.optb{width:100%;border-collapse:collapse;font-size:12px;margin-top:4px}.optb th,.optb td{border:1px solid var(--line);padding:5px 6px;text-align:left}.optb th{background:var(--bg2);color:var(--muted);font-weight:600}.optb td:first-child,.optb th:first-child,.optb td:last-child,.optb th:last-child{text-align:center;width:36px}
 
 &lt;/style&gt;
 &lt;/head&gt;
@@ -3575,10 +3576,11 @@ a.btn{text-decoration:none;color:var(--text)}
     if (!typing) { $(&#39;#opDoorW&#39;).value = df.door.w; $(&#39;#opDoorH&#39;).value = df.door.h; $(&#39;#opWinW&#39;).value = df.window.w; $(&#39;#opWinH&#39;).value = df.window.h; }
     const wt = S.doc.wallTable(), d = wt.groups.reduce((a, r) =&gt; a + r.doorCount, 0), w = wt.groups.reduce((a, r) =&gt; a + r.winCount, 0);
     { const showD = $(&#39;#opShowDoor&#39;).checked, showW = $(&#39;#opShowWin&#39;).checked, tys = S.doc.openTypes().filter((t) =&gt; (t.otype === &#39;window&#39; ? showW : showD)), box = $(&#39;#opStat&#39;); box.innerHTML = &#39;&#39;;
-      for (const t of tys) { const r = document.createElement(&#39;div&#39;); r.className = &#39;oprow&#39;; r.innerHTML = &#39;&lt;b&gt;&lt;/b&gt;&lt;span class=&quot;opsz&quot;&gt;&lt;/span&gt;&lt;span class=&quot;opn&quot;&gt;&lt;/span&gt;&#39;; r.children[0].textContent = t.name + &#39; (&#39; + t.code + &#39;)&#39;; r.children[1].textContent = t.wMm + &#39; × &#39; + t.hMm + &#39; mm&#39;; r.children[2].textContent = t.count + &#39; bộ · &#39; + f2(t.areaTotal) + &#39; m²&#39;; box.appendChild(r); }
+      if (tys.length) { const tb = document.createElement(&#39;table&#39;); tb.className = &#39;optb&#39;; tb.innerHTML = &#39;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;STT&lt;/th&gt;&lt;th&gt;Loại cửa&lt;/th&gt;&lt;th&gt;Kích thước&lt;/th&gt;&lt;th&gt;SL&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;&lt;/tbody&gt;&#39;;
+        tys.forEach((t, i) =&gt; { const tr = document.createElement(&#39;tr&#39;); for (const v of [String(i + 1), t.name.replace(/ (\d+)$/, &#39; (&#39; + t.code + &#39;)&#39;), t.wMm + &#39; × &#39; + t.hMm, String(t.count)]) { const td = document.createElement(&#39;td&#39;); td.textContent = v; tr.appendChild(td); } tb.tBodies[0].appendChild(tr); }); box.appendChild(tb); }
       if (!tys.length) box.innerHTML = &#39;&lt;div class=&quot;hint&quot;&gt;&#39; + (showD || showW ? &#39;Chưa có cửa nào.&#39; : &#39;Hãy tick Cửa đi hoặc Cửa sổ để xem thống kê.&#39;) + &#39;&lt;/div&gt;&#39;; }
-    $(&#39;#opTot&#39;).textContent = d || w ? &#39;−&#39; + f2(wt.totalOpenM2) + &#39; m²&#39; : &#39;&#39;;
-    { const sd = $(&#39;#opShowDoor&#39;).checked, sw = $(&#39;#opShowWin&#39;).checked, ts = S.doc.openTypes(), A = (o) =&gt; ts.filter((t) =&gt; t.otype === o).reduce((a, t) =&gt; a + t.areaTotal, 0), part = [sd ? d + &#39; cửa đi&#39; : &#39;&#39;, sw ? w + &#39; cửa sổ&#39; : &#39;&#39;].filter(Boolean); $(&#39;#opInfo&#39;).textContent = part.length &amp;&amp; (d || w) ? &#39;Tổng: &#39; + part.join(&#39; · &#39;) + &#39; → trừ &#39; + f2((sd ? A(&#39;door&#39;) : 0) + (sw ? A(&#39;window&#39;) : 0)) + &#39; m² khỏi diện tích tường.&#39; : &#39;&#39;; }
+    $(&#39;#opTot&#39;).textContent = d || w ? (d + w) + &#39; cửa&#39; : &#39;&#39;;
+    { const sd = $(&#39;#opShowDoor&#39;).checked, sw = $(&#39;#opShowWin&#39;).checked, part = [sd ? d + &#39; cửa đi&#39; : &#39;&#39;, sw ? w + &#39; cửa sổ&#39; : &#39;&#39;].filter(Boolean); $(&#39;#opInfo&#39;).textContent = part.length &amp;&amp; (d || w) ? &#39;Tổng: &#39; + part.join(&#39; · &#39;) : &#39;&#39;; }
     const ids = opSelIds(), ed = $(&#39;#opEdit&#39;); ed.hidden = !ids.length;
     if (ids.length &amp;&amp; !typing) {
       const its = ids.map((id) =&gt; S.doc.findItem(id)), a = its[0]; const ty = ids.length === 1 ? S.doc.openType(a) : null; $(&#39;#opEditT&#39;).textContent = ids.length &gt; 1 ? ids.length + &#39; cửa&#39; : (ty ? ty.name + &#39; · &#39; + ty.code : &#39;&#39;);
@@ -3748,7 +3750,7 @@ a.btn{text-decoration:none;color:var(--text)}
     for (const [n, t] of Object.entries(gs.groups)) rows.push([&#39;Nhóm đo&#39;, n, num(t.lengthMm, 0), num(t.areaM2, 2), String(t.count)]);
     const wt = S.doc.wallTable();
     for (const r of wt.groups) rows.push([&#39;Tường (dày &#39; + r.thickMm + &#39; mm, cao &#39; + r.heightMm + &#39; mm)&#39;, r.name, num(r.lengthMm, 0), num(r.areaM2, 2), String(r.count)]);
-    for (const t of S.doc.openTypes()) rows.push([t.name + &#39; (&#39; + t.code + &#39;) &#39; + t.wMm + &#39;x&#39; + t.hMm + &#39; mm&#39;, &#39;&#39;, &#39;&#39;, num(t.areaTotal, 2), String(t.count)]);
+    for (const t of S.doc.openTypes()) rows.push([t.name + &#39; (&#39; + t.code + &#39;) &#39; + t.wMm + &#39;x&#39; + t.hMm + &#39; mm&#39;, &#39;&#39;, &#39;&#39;, &#39;&#39;, String(t.count)]);
     for (const r of wt.groups) { if (r.doorCount) rows.push([&#39;Cửa đi (trừ khỏi &#39; + r.name + &#39;)&#39;, r.name, &#39;&#39;, num(-r.doorAreaM2, 2), String(r.doorCount)]); if (r.winCount) rows.push([&#39;Cửa sổ (trừ khỏi &#39; + r.name + &#39;)&#39;, r.name, &#39;&#39;, num(-r.winAreaM2, 2), String(r.winCount)]); if (r.doorCount || r.winCount) rows.push([&#39;Diện tích tường thực&#39;, r.name, &#39;&#39;, num(r.netAreaM2, 2), &#39;&#39;]); }
     if (wt.groups.length) rows.push([&#39;Tổng tường (đã trừ cửa)&#39;, &#39;&#39;, num(wt.totalLengthMm, 0), num(wt.totalNetAreaM2, 2), &#39;&#39;]);
     const zt = S.doc.zoneTable();
