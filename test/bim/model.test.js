@@ -271,3 +271,11 @@ test('Giếng cắt sàn, vách kính', () => {
   const cb = d.curtainBoxes(c); assert.ok(cb.boxes.length > 4); assert.ok(d.setCurtain(c.id, { mull: false })); assert.equal(d.curtainBoxes(c).boxes.length, 1);
   const j = M.BimDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON()))); assert.equal(j.shafts.length, 1); assert.equal(j.curtains.length, 1);
 });
+
+test('Nền hình ảnh / CAD, đọc DXF', () => {
+  const dxf = ['0','SECTION','2','ENTITIES','0','LINE','8','0','10','0','20','0','11','1000','21','0','0','CIRCLE','10','500','20','500','40','200','0','LWPOLYLINE','90','4','70','1','10','0','20','0','10','100','20','0','10','100','20','100','10','0','20','100','0','ENDSEC','0','EOF'].join('\n');
+  const r = M.parseDxf(dxf); assert.equal(r.length, 3); assert.equal(r[0].length, 2); assert.equal(r[2].length, 5);
+  const d = new M.BimDoc(); const u = d.addUnder('cad', { lines: r }); assert.ok(u); assert.ok(d.addUnder('img', { data: 'data:image/png;base64,AA==' })); assert.equal(d.addUnder('zzz'), null);
+  assert.ok(d.setUnder(u.id, { opacity: 5 })); assert.equal(d.under(u.id).opacity, 1);
+  const j = M.BimDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON()))); assert.equal(j.unders.length, 2);
+});

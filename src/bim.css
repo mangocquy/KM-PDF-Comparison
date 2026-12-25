@@ -201,3 +201,6 @@ table.sch{border-collapse:collapse;width:100%;background:#fff}table.sch th,table
 
 #planSvg .shf path{fill:rgba(106,166,255,.08);stroke:#6aa6ff;stroke-width:1;stroke-dasharray:6 3}#planSvg .shf.sel path,#planSvg .shf.hv path{stroke-width:2.2}
 #planSvg .cur path{fill:none;stroke:#8fd0f0;stroke-width:1.1}#planSvg .cur.sel path,#planSvg .cur.hv path{stroke:#6aa6ff;stroke-width:2.2}
+
+#planSvg .und .ufr{fill:none;stroke:none}#planSvg .und.sel .ufr,#planSvg .und.hv .ufr{stroke:#6aa6ff;stroke-width:1.6;stroke-dasharray:6 3}
+#planSvg .und.cad path{fill:none;stroke:#8d98ad;stroke-width:.7}#planSvg .und.cad.sel path,#planSvg .und.cad.hv path{stroke:#6aa6ff}
