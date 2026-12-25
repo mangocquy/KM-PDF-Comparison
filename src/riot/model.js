@@ -6,7 +6,7 @@
   const VERSION = 1;
 
   class RiotDoc {
-    constructor() { this.nextId = 1; this.cals = {}; this._items = {}; this.zones = new Zn.ZoneRegistry(); this.table = {}; this.ptable = {}; this.ltable = {}; this.lineSeq = 0; this.groups = []; }
+    constructor() { this.nextId = 1; this.cals = {}; this._items = {}; this.zones = new Zn.ZoneRegistry(); this.table = {}; this.ptable = {}; this.ltable = {}; this.tblOpt = { area: true, points: true, total: true }; this.lineSeq = 0; this.groups = []; }
 
     getCal(page) { return this.cals[page] || null; }
     setCal(page, cal) { this.cals[page] = { mmPerUnit: cal.mmPerUnit }; }
@@ -138,18 +138,18 @@
       return { groups, uncalibratedPages: Array.from(uncal).sort((a, b) => a - b) };
     }
 
-    toJSON() { return { version: VERSION, nextId: this.nextId, cals: this.cals, items: this._items, zones: this.zones.toJSON(), table: this.table, ptable: this.ptable, ltable: this.ltable, lineSeq: this.lineSeq, groups: this.groups }; }
+    toJSON() { return { version: VERSION, nextId: this.nextId, cals: this.cals, items: this._items, zones: this.zones.toJSON(), table: this.table, ptable: this.ptable, ltable: this.ltable, tblOpt: this.tblOpt, lineSeq: this.lineSeq, groups: this.groups }; }
     static fromJSON(data) {
       const d = new RiotDoc();
       if (!data || data.version !== VERSION) return d;
-      d.nextId = data.nextId || 1; d.cals = data.cals || {}; d._items = data.items || {}; d.zones = Zn.ZoneRegistry.fromJSON(data.zones); d.table = normTbl(data.table); d.ptable = normTbl(data.ptable); d.ltable = normTbl(data.ltable); d.lineSeq = data.lineSeq || 0; d.groups = Array.isArray(data.groups) ? data.groups : [];
+      d.nextId = data.nextId || 1; d.cals = data.cals || {}; d._items = data.items || {}; d.zones = Zn.ZoneRegistry.fromJSON(data.zones); d.table = normTbl(data.table); d.ptable = normTbl(data.ptable); d.ltable = normTbl(data.ltable); d.tblOpt = Object.assign({ area: true, points: true, total: true }, data.tblOpt || {}); d.lineSeq = data.lineSeq || 0; d.groups = Array.isArray(data.groups) ? data.groups : [];
       return d;
     }
   }
   // bản cũ lưu 1 bảng duy nhất {page,x,y}; bản mới là map trang -> bảng
   function normTbl(v) { if (!v) return {}; if (typeof v.x === 'number' && typeof v.y === 'number') { const o = {}; o[v.newPage ? 'new' : v.page] = v; return o; } return v; }
   /** dòng bảng Zone: dòng zone rồi các dòng cạnh "Điểm 1–2" (độ dài m) */
-  function zoneFlat(zt, fmtA, fmtL) { const out = []; for (const r of zt.rows) { out.push({ name: r.name, color: r.color, value: fmtA(r.areaM2) }); for (const e of r.edges || []) out.push({ name: '  Điểm ' + e.label, color: r.color, value: fmtL(e.m), sub: true }); } return out; }
+  function zoneFlat(zt, fmtA, fmtL, opt) { const o = Object.assign({ area: true, points: true, total: true }, opt || {}), out = []; for (const r of zt.rows) { out.push({ name: r.name, color: r.color, value: o.area ? fmtA(r.areaM2) : '', header: !o.area && o.points }); if (o.points) for (const e of r.edges || []) out.push({ name: '  Điểm ' + e.label, color: r.color, value: fmtL(e.m), sub: true }); } return out; }
   const api = { RiotDoc, VERSION, zoneFlat };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else (root.KMRiot = root.KMRiot || {}).model = api;
 })(typeof self !== 'undefined' ? self : globalThis);

@@ -306,19 +306,18 @@
   }
   // bảng thống kê trên màn hình, giống bảng ghi vào PDF: 2 cột, dòng tô cùng màu, nền trắng đặc che nét bản vẽ
   function drawStatTable(root, kind, pos, headers, rows, totalText) {
-    const z = S.zoom, cols = [110, 100], Wd = 210 * z, rh = 18 * z, hh = 20 * z, x0 = toScr([pos.x, pos.y]), g = el('g', { 'data-kind': kind }, root);
+    const z = S.zoom, cols = [110, 100], Wd = 210 * z, rh = 18 * z, hh = 20 * z, x0 = toScr([pos.x, pos.y]), g = el('g', { 'data-kind': kind }, root), hasTot = totalText != null;
     let y = x0[1];
     const tx = (str, col, yy, h, bold, right) => { const cx = x0[0] + cols.slice(0, col).reduce((a, b) => a + b, 0) * z; const t = el('text', { x: right ? cx + cols[col] * z - 5 * z : cx + 5 * z, y: yy + h / 2, 'dominant-baseline': 'central', 'text-anchor': right ? 'end' : 'start', 'font-size': 9 * z, 'font-weight': bold ? 700 : 400, fill: '#000', style: 'stroke:none;paint-order:normal;pointer-events:none' }, g); t.textContent = str; };
-    el('rect', { x: x0[0], y, width: Wd, height: hh + rh * (rows.length + 1), fill: '#fff', stroke: '#8c8c8c', 'stroke-width': 0.6, class: 'hitf' }, g);
+    el('rect', { x: x0[0], y, width: Wd, height: hh + rh * (rows.length + (hasTot ? 1 : 0)), fill: '#fff', stroke: '#8c8c8c', 'stroke-width': 0.6, class: 'hitf' }, g);
     tx(headers[0], 0, y, hh, true); tx(headers[1], 1, y, hh, true, true); y += hh;
     for (const r of rows) { el('rect', { x: x0[0], y, width: Wd, height: rh, fill: r.color, 'fill-opacity': r.header ? 0.6 : 0.35, stroke: '#8c8c8c', 'stroke-width': 0.6, style: 'pointer-events:none' }, g); tx(r.name, 0, y, rh, !!r.header); tx(r.value, 1, y, rh, !!r.header, true); y += rh; }
-    el('rect', { x: x0[0], y, width: Wd, height: rh, fill: 'none', stroke: '#8c8c8c', 'stroke-width': 0.6, style: 'pointer-events:none' }, g);
-    tx('Tổng', 0, y, rh, true); tx(totalText, 1, y, rh, true, true);
-    el('line', { x1: x0[0] + cols[0] * z, y1: x0[1], x2: x0[0] + cols[0] * z, y2: y + rh, stroke: '#8c8c8c', 'stroke-width': 0.6, style: 'pointer-events:none' }, g);
+    if (hasTot) { el('rect', { x: x0[0], y, width: Wd, height: rh, fill: 'none', stroke: '#8c8c8c', 'stroke-width': 0.6, style: 'pointer-events:none' }, g); tx('Tổng', 0, y, rh, true); tx(totalText, 1, y, rh, true, true); }
+    el('line', { x1: x0[0] + cols[0] * z, y1: x0[1], x2: x0[0] + cols[0] * z, y2: y + (hasTot ? rh : 0), stroke: '#8c8c8c', 'stroke-width': 0.6, style: 'pointer-events:none' }, g);
   }
   function drawTable(root) {
     const tab = S.doc.table[S.page];
-    if (tab) { const zt = S.doc.zoneTable(tab.all ? null : S.page); if (zt.rows.length) drawStatTable(root, 'table', tab, ['Zone', 'Diện tích (m²)'], Model.zoneFlat(zt, (v) => fmtM2(v).replace(' m²', ''), (m) => fmtM(m * 1000)), fmtM2(zt.total).replace(' m²', '')); }
+    if (tab) { const zt = S.doc.zoneTable(tab.all ? null : S.page); if (zt.rows.length) { const o = S.doc.tblOpt; drawStatTable(root, 'table', tab, ['Zone', o.area ? 'Diện tích (m²)' : o.points ? 'Chiều dài (m)' : ''], Model.zoneFlat(zt, (v) => fmtM2(v).replace(' m²', ''), (m) => fmtM(m * 1000), o), o.area && o.total ? fmtM2(zt.total).replace(' m²', '') : null); } }
     const lt = S.doc.ltable[S.page];
     if (lt) { const t = S.doc.lineTable(lt.all ? null : S.page); drawStatTable(root, 'ltable', lt, ['Đường line', 'Chiều dài (m)'], t.rows.length ? t.flat.map((r) => ({ header: r.header, name: r.name, color: r.color, value: fmtM(r.mm).replace(' m', '') })) : [{ name: '(chưa có đường line nào)', color: '#9aa0a6', value: '0,00' }], fmtM(t.totalMm).replace(' m', '')); }
     const pt = S.doc.ptable[S.page];
@@ -1039,6 +1038,7 @@
       r.append(col, nm, ar, x); r.onclick = (ev) => { if (ev.target === r || ev.target === ar) { S.sel = { kind: 'zone', id: z.id }; if (z.page !== S.page) gotoPage(z.page); else refresh(); } }; zl.appendChild(r);
     }
     $('#zoneTotal').textContent = zt.rows.length ? 'Tổng ' + fmtM2(zt.total) : ''; $('#zoneTotal').className = 'pill' + (zt.rows.length ? ' ok' : '');
+    [['tblArea', 'area'], ['tblPts', 'points'], ['tblTot', 'total']].forEach(([id, k]) => { const c = $('#' + id); if (c.checked !== !!S.doc.tblOpt[k]) c.checked = !!S.doc.tblOpt[k]; });
     const tks = Object.keys(S.doc.table); $('#tblInfo').textContent = !tks.length ? 'Chưa đặt bảng thống kê. Bảng sẽ được ghi vào PDF khi Lưu.' : 'Bảng Zone đặt ở trang ' + tks.filter((k) => k !== 'new').join(', ') + (S.doc.table.new ? ' + trang mới cuối file (tổng toàn file)' : '') + '. Mỗi bảng chỉ thống kê trang của nó; cập nhật tự thay thế, không bị nhân đôi.';
     if (zt.uncalibratedZones.length) $('#tblInfo').textContent += ' Chưa tính: ' + zt.uncalibratedZones.join(', ') + ' (trang chưa có tỉ lệ).';
     const cal = pageCal(); $('#calInfo').textContent = cal ? '1:' + Math.round(cal.mmPerUnit / (25.4 / 72)) : 'chưa chỉnh'; $('#calInfo').className = 'pill' + (cal ? ' ok' : '');
@@ -1170,6 +1170,7 @@
     $('#ptNewGo').onclick = () => { const ids = pointSel(), n = $('#ptNewName').value.trim(); if (!ids.length) return toast('Hãy chọn các điểm hoặc đường trước (quét khung hoặc Shift+bấm)', 'err'); if (!n) return toast('Nhập tên nhóm', 'err'); mutate(() => S.doc.setItemsGroup(ids, n, $('#ptColor').value)); $('#ptNewName').value = ''; };
     $('#lnTblPlace').onclick = () => setTool('ltable'); $('#lnTblOff').onclick = () => mutate(() => { delete S.doc.ltable[S.page]; });
     $('#ptTblPlace').onclick = () => setTool('ptable'); $('#ptTblOff').onclick = () => mutate(() => { delete S.doc.ptable[S.page]; });
+    [['tblArea', 'area'], ['tblPts', 'points'], ['tblTot', 'total']].forEach(([id, k]) => { const c = $('#' + id); c.checked = !!S.doc.tblOpt[k]; c.onchange = () => mutate(() => { S.doc.tblOpt[k] = c.checked; }); });
     $('#tblPlace').onclick = () => setTool('table'); $('#tblNew').onclick = () => mutate(() => { S.doc.table.new = { newPage: true, page: null, x: 40, y: 0, all: true }; }); $('#tblOff').onclick = () => mutate(() => { delete S.doc.table[S.page]; delete S.doc.table.new; });
     const stage = $('#stage');
     ['dragover', 'dragenter'].forEach((n) => stage.addEventListener(n, (e) => { e.preventDefault(); $('#drop').classList.add('over'); }));
