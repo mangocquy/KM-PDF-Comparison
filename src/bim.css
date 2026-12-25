@@ -290,3 +290,4 @@ table.sch{border-collapse:collapse;width:100%;background:#fff}table.sch th,table
 #dimSvg line.hv{stroke:#22c7ff}.bub.hv{border-color:#22c7ff;color:#8fe3ff}
 #planSvg .trpv path{fill:rgba(80,220,140,.28);stroke:#46d68a;stroke-width:1.6;stroke-dasharray:5 3}#planSvg .trpv.bad path{fill:rgba(255,107,107,.2);stroke:#ff6b6b}
 #planSvg g.knife path{fill:none;stroke:#22c7ff;stroke-width:1.8;stroke-dasharray:6 3}#planSvg g.knife path.kg{fill:rgba(34,199,255,.2);stroke:none}#planSvg g.knife.bad path{stroke:#ff6b6b}#planSvg g.knife.bad path.kg{fill:rgba(255,107,107,.2)}
+#tdim .tdv.ro{pointer-events:none;cursor:default}

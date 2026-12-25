@@ -6834,6 +6834,7 @@ table.sch{border-collapse:collapse;width:100%;background:#fff}table.sch th,table
 #dimSvg line.hv{stroke:#22c7ff}.bub.hv{border-color:#22c7ff;color:#8fe3ff}
 #planSvg .trpv path{fill:rgba(80,220,140,.28);stroke:#46d68a;stroke-width:1.6;stroke-dasharray:5 3}#planSvg .trpv.bad path{fill:rgba(255,107,107,.2);stroke:#ff6b6b}
 #planSvg g.knife path{fill:none;stroke:#22c7ff;stroke-width:1.8;stroke-dasharray:6 3}#planSvg g.knife path.kg{fill:rgba(34,199,255,.2);stroke:none}#planSvg g.knife.bad path{stroke:#ff6b6b}#planSvg g.knife.bad path.kg{fill:rgba(255,107,107,.2)}
+#tdim .tdv.ro{pointer-events:none;cursor:default}
 
 &lt;/style&gt;
 &lt;/head&gt;
@@ -8602,6 +8603,13 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
         btn += &#39;&lt;button class=&quot;tdf&quot; data-td=&quot;flip&quot; title=&quot;Đảo mặt trong / mặt ngoài của tường (mặt ngoài là phía có mũi tên)&quot; style=&quot;left:&#39; + F[0].toFixed(0) + &#39;px;top:&#39; + F[1].toFixed(0) + &#39;px&quot;&gt;&lt;svg viewBox=&quot;-10 -10 20 20&quot; width=&quot;18&quot; height=&quot;18&quot; style=&quot;transform:rotate(&#39; + ang.toFixed(0) + &#39;deg)&quot;&gt;&lt;path d=&quot;M0 -8V8M-4 -4L0 -8L4 -4M-4 4L0 8L4 4&quot; fill=&quot;none&quot; stroke=&quot;#6aa6ff&quot; stroke-width=&quot;1.8&quot;/&gt;&lt;/svg&gt;&lt;/button&gt;&#39;;
         html = &#39;&lt;svg&gt;&#39; + svg + &#39;&lt;/svg&gt;&#39; + btn;
       }
+    }
+    if ((S.tool === &#39;split&#39; || S.tool === &#39;splitg&#39;) &amp;&amp; S.hoverW !== null &amp;&amp; S.pvP &amp;&amp; (S.view === &#39;plan&#39; || S.view === &#39;3d&#39;) &amp;&amp; !S.tdEdit) { /* kích thước tạm chạy theo đường cắt: từ đầu a và đến đầu b */
+      const w = doc.wall(S.hoverW); if (w) { placeCamera(); const L = doc.length(w), t = doc.tOnWall(w, S.pvP), g = S.tool === &#39;splitg&#39; ? S.sgap / 2 : 0, u = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L], n = [-u[1], u[0]], E = doc.edges(w), mid = [(w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2], px = mmPerPx(mid), z0 = S.view === &#39;3d&#39; ? doc.wallZ(w).z0 : 0, d0 = E.eL + px * 26;
+        const P = (tt, d) =&gt; proj3(w.a[0] + u[0] * tt + n[0] * d, w.a[1] + u[1] * tt + n[1] * d, z0), ln = (p, q, c) =&gt; &#39;&lt;line x1=&quot;&#39; + p[0].toFixed(1) + &#39;&quot; y1=&quot;&#39; + p[1].toFixed(1) + &#39;&quot; x2=&quot;&#39; + q[0].toFixed(1) + &#39;&quot; y2=&quot;&#39; + q[1].toFixed(1) + &#39;&quot; class=&quot;&#39; + c + &#39;&quot;/&gt;&#39;, dot = (p) =&gt; &#39;&lt;circle cx=&quot;&#39; + p[0].toFixed(1) + &#39;&quot; cy=&quot;&#39; + p[1].toFixed(1) + &#39;&quot; r=&quot;3&quot;/&gt;&#39;;
+        let svg = &#39;&#39;, lb = &#39;&#39;; const seg = (t0, t1) =&gt; { if (t1 - t0 &lt; 1) return; const A0 = P(t0, E.eL), B0 = P(t1, E.eL), A1 = P(t0, d0), B1 = P(t1, d0), m = [(A1[0] + B1[0]) / 2, (A1[1] + B1[1]) / 2]; svg += ln(A0, A1, &#39;ext&#39;) + ln(B0, B1, &#39;ext&#39;) + ln(A1, B1, &#39;dl&#39;) + dot(A1) + dot(B1); lb += &#39;&lt;span class=&quot;tdv ro&quot; style=&quot;left:&#39; + m[0].toFixed(0) + &#39;px;top:&#39; + m[1].toFixed(0) + &#39;px&quot;&gt;&#39; + tdFmt(t1 - t0) + &#39;&lt;/span&gt;&#39;; };
+        seg(0, Math.max(0, t - g)); seg(Math.min(L, t + g), L);
+        html = &#39;&lt;svg&gt;&#39; + svg + &#39;&lt;/svg&gt;&#39; + lb; }
     }
     if (html !== tdLast) { tdLast = html; el.innerHTML = html; }
   }

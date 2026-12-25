@@ -496,6 +496,13 @@
         html = '<svg>' + svg + '</svg>' + btn;
       }
     }
+    if ((S.tool === 'split' || S.tool === 'splitg') && S.hoverW !== null && S.pvP && (S.view === 'plan' || S.view === '3d') && !S.tdEdit) { /* kích thước tạm chạy theo đường cắt: từ đầu a và đến đầu b */
+      const w = doc.wall(S.hoverW); if (w) { placeCamera(); const L = doc.length(w), t = doc.tOnWall(w, S.pvP), g = S.tool === 'splitg' ? S.sgap / 2 : 0, u = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L], n = [-u[1], u[0]], E = doc.edges(w), mid = [(w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2], px = mmPerPx(mid), z0 = S.view === '3d' ? doc.wallZ(w).z0 : 0, d0 = E.eL + px * 26;
+        const P = (tt, d) => proj3(w.a[0] + u[0] * tt + n[0] * d, w.a[1] + u[1] * tt + n[1] * d, z0), ln = (p, q, c) => '<line x1="' + p[0].toFixed(1) + '" y1="' + p[1].toFixed(1) + '" x2="' + q[0].toFixed(1) + '" y2="' + q[1].toFixed(1) + '" class="' + c + '"/>', dot = (p) => '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="3"/>';
+        let svg = '', lb = ''; const seg = (t0, t1) => { if (t1 - t0 < 1) return; const A0 = P(t0, E.eL), B0 = P(t1, E.eL), A1 = P(t0, d0), B1 = P(t1, d0), m = [(A1[0] + B1[0]) / 2, (A1[1] + B1[1]) / 2]; svg += ln(A0, A1, 'ext') + ln(B0, B1, 'ext') + ln(A1, B1, 'dl') + dot(A1) + dot(B1); lb += '<span class="tdv ro" style="left:' + m[0].toFixed(0) + 'px;top:' + m[1].toFixed(0) + 'px">' + tdFmt(t1 - t0) + '</span>'; };
+        seg(0, Math.max(0, t - g)); seg(Math.min(L, t + g), L);
+        html = '<svg>' + svg + '</svg>' + lb; }
+    }
     if (html !== tdLast) { tdLast = html; el.innerHTML = html; }
   }
   $('#tdim').addEventListener('click', (e) => {
