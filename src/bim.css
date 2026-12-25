@@ -244,3 +244,20 @@ table.sch{border-collapse:collapse;width:100%;background:#fff}table.sch th,table
 .rmenu .bb svg{width:24px;height:24px;flex:none}
 .ribbon .bb{max-width:70px}.ribbon .bb:has(.ar){min-width:60px}
 .rp[data-pl] .bb{max-width:none}
+
+/* Sửa loại tường / Cấu tạo lớp */
+.ptype .psel .btn{margin-top:4px;width:100%}
+.wtt{width:100%;margin-bottom:8px}.wtt td{padding:3px 4px;font-size:12px}.wtt select{width:100%}
+.wtbox{border:1px solid var(--line);border-radius:6px;max-height:50vh;overflow:auto}.wtp{width:100%;border-collapse:collapse}
+.wtp .th td{background:#26324a;font-weight:600;padding:4px 8px;font-size:12px}.wtp td{padding:4px 8px;font-size:12px;border-bottom:1px solid #202a3c}.wtp .tl{width:48%;color:#aab6cc}
+.wtp input[type=text],.wtp input[type=number],.wtp select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:3px 5px;color:var(--text)}
+.wtp .ro{color:#8fa0bb}.mut{color:#8fa0bb}
+.asw{display:flex;gap:14px}.asl{flex:1;min-width:0}.asp{width:270px;flex:none}
+.ash{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;margin-bottom:6px}
+.cc{text-align:center;font-size:11px;letter-spacing:.1em;margin:4px 0}
+.asm{width:100%;border-collapse:collapse;font-size:12px}.asm th{background:#26324a;padding:4px;font-weight:600;font-size:11px}
+.asm td{padding:2px 4px;border:1px solid #202a3c}.asm tr.on td{background:#1f4a8a}.asm tr.core td{background:#1d2840}.asm tr.core.on td{background:#1f4a8a}.asm tr.bd td{background:#2c3550;color:#cdd6e6;font-size:11px}
+.asm select,.asm input[type=number]{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:3px;padding:2px 4px;color:var(--text)}.asm td.c{text-align:center}.asm td.r{text-align:right}
+.asb{display:flex;gap:6px;margin:8px 0}.asd{display:flex;gap:12px;align-items:center;font-size:12px;border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+.asd select{background:var(--bg);border:1px solid var(--line);border-radius:3px;color:var(--text);padding:2px 4px}
+.dlg .df{display:flex;gap:8px;align-items:center;padding:10px 14px;border-top:1px solid var(--line)}

@@ -379,3 +379,15 @@ test('alignApply: mặt tường theo mặt tường, tim cột theo lưới, c�
   const f = d.addFloor([[0, 0], [1000, 0], [1000, 1000], [0, 1000]]); const fe = d.alignCands(lv, z, 'face').find((x) => x.t === 'f' && x.id === f.id && x.i === 1);
   assert.ok(d.alignApply({ t: 'g', id: g.id, i: 0, a: g.a, b: g.b }, fe).ok); assert.ok(Math.abs(d.floor(f.id).pts[1][0] - 2000) < 0.01 && Math.abs(d.floor(f.id).pts[2][0] - 2000) < 0.01 && d.floor(f.id).pts[0][0] === 0);
 });
+
+test('tường nhiều lớp: setLayers, độ dày tổng, đường định vị theo lõi, hình học lớp', () => {
+  const d = new M.BimDoc(), w = d.addWall([0, 0], [6000, 0], 1);
+  assert.ok(d.setLayers(1, [{ fn: 'fin1', mat: 'Vữa trát', thick: 20 }, { fn: 'struct', mat: 'Gạch', thick: 200, struct: true }, { fn: 'fin1', mat: 'Sơn', thick: 10 }], [1, 2]));
+  assert.equal(d.group(1).thickMm, 230);
+  let e = d.edges(w); assert.deepEqual([e.eL, e.eR], [115, -115]);
+  w.loc = 'coreC'; e = d.edges(w); assert.deepEqual([e.eL, e.eR], [120, -110]); w.loc = 'coreExt'; e = d.edges(w); assert.deepEqual([e.eL, e.eR], [20, -210]); w.loc = 'ext'; e = d.edges(w); assert.deepEqual([e.eL, e.eR], [0, -230]);
+  w.loc = 'center'; const lg = d.layerGeom(w); assert.equal(lg.fills.length, 3); assert.equal(lg.lines.length, 2); assert.ok(Math.abs(lg.lines[0][0][1] - (115 - 20)) < 0.01);
+  assert.equal(d.setLayers(1, [{ fn: 'struct', mat: 'Gạch', thick: 0 }], [0, 1]), false); assert.equal(d.setLayers(1, [], [0, 0]), false);
+  d.setGroup(1, { thickMm: 460 }); assert.equal(d.group(1).layers.reduce((a, l) => a + l.thick, 0), 460);
+  const d2 = M.BimDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON()))); assert.equal(d2.group(1).layers.length, 3); assert.deepEqual(d2.group(1).core, [1, 2]);
+});

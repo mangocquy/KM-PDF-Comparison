@@ -7,7 +7,11 @@
   const same = (p, q) => dist(p, q) <= JOIN_TOL;
 
   const DEF_VR = { top: { lv: 'assoc', off: 3000 }, cut: { off: 2600 }, bot: { lv: 'assoc', off: 0 }, depth: { lv: 'assoc', off: 0 } };
-  const LOC = { center: 'Đường tim tường', ext: 'Mặt hoàn thiện: phía ngoài', int: 'Mặt hoàn thiện: phía trong' };
+  const LOC = { center: 'Đường tim tường', coreC: 'Đường tim lõi', ext: 'Mặt hoàn thiện: phía ngoài', int: 'Mặt hoàn thiện: phía trong', coreExt: 'Mặt lõi: phía ngoài', coreInt: 'Mặt lõi: phía trong' };
+  /* ---- cấu tạo tường nhiều lớp (như Edit Assembly của Revit): lớp xếp từ phía NGOÀI vào phía TRONG; lõi nằm giữa hai ranh giới lõi ---- */
+  const WMATS = { 'Bê tông': '#b9a98f', 'Gạch': '#c97b5a', 'Vữa trát': '#d9d2c3', 'Sơn': '#f4f1e8', 'Gạch ốp': '#8fb0c2', 'Thạch cao': '#e6e3dc', 'Cách nhiệt': '#e8d27a', 'Khe khí': '#dcebf2', 'Màng chống thấm': '#33363f', 'Gỗ': '#a9743f', 'Đá granite': '#8d8d93', 'Kính': '#8fb8d8', 'Thép': '#7f8a99' };
+  const LAYER_FN = { struct: 'Kết cấu [1]', subst: 'Lớp nền [2]', therm: 'Cách nhiệt / Khe khí [3]', memb: 'Màng chống thấm', fin1: 'Hoàn thiện 1 [4]', fin2: 'Hoàn thiện 2 [5]' };
+  const WALL_FN = { ext: 'Ngoại thất', int: 'Nội thất', found: 'Móng', retain: 'Tường chắn', soffit: 'Diềm mái', core: 'Lõi - giếng' };
   const WALL_DEF = () => ({ base: 1, baseOff: 0, top: 'unc', topOff: 0, h: null, loc: 'center', room: true, struct: false, comments: '', mark: '', phase: 'new', phaseDem: 'none' });
   class BimDoc {
     constructor() { this.groups = []; this.walls = []; this.nextId = 1; this.groupSeq = 0; this.name = 'Dự án BIM'; this.levels = [{ id: 1, name: 'Tầng 1', elev: 0 }]; this.grids = []; this.gridSeq = 0; this.dims = []; this.dimSeq = 0; this.viewRanges = {}; this.viewProps = {}; this.openings = []; this.floors = []; this.columns = []; this.sections = []; this.sheets = []; this.types = defaultTypes(); this.stairs = []; this.railings = []; this.rooms = []; this.areas = []; this.seps = []; this.schedules = []; this.notes = []; this.comps = []; this.mlines = []; this.refs = []; this.texts3d = []; this.shafts = []; this.unders = []; this.mgroups = []; this.joins = []; this.joinOff = []; this.curtains = []; this.eseq = { open: 0, floor: 0, col: 0, sec: 0, sheet: 0, stair: 0, rail: 0, room: 0, area: 0, sep: 0, sched: 0, note: 0, comp: 0, mline: 0, ref: 0, t3d: 0, shaft: 0, curt: 0, und: 0, mgrp: 0 }; this.addGroup(); }
@@ -20,17 +24,41 @@
     }
     wallH(w) { const z = this.wallZ(w); return z.z1 - z.z0; }
     /* hai mép của tường theo pháp tuyến trái của đường định vị: [mép trái, mép phải] */
-    edges(w) { const h = this.group(w.grp).thickMm / 2, s = w.loc === 'ext' ? -h : w.loc === 'int' ? h : 0; return { eL: h + s, eR: -h + s }; }
+    /* cạnh hai mặt tường so với đường định vị: eL (phía ngoài, +pháp tuyến) và eR (phía trong); phụ thuộc cấu tạo lớp và đường định vị (tim, mặt, lõi) */
+    edges(w) { const g = this.group(w.grp), T = g.thickMm, c = this.corePos(g), p = w.loc === 'ext' ? 0 : w.loc === 'int' ? T : w.loc === 'coreC' ? (c.e0 + c.e1) / 2 : w.loc === 'coreExt' ? c.e0 : w.loc === 'coreInt' ? c.e1 : T / 2; return { eL: p, eR: p - T }; }
+    /* đảm bảo nhóm có danh sách lớp (dữ liệu cũ chỉ có thickMm) */
+    layersOf(g) { if (!g.layers || !g.layers.length) g.layers = [{ fn: 'struct', mat: 'Bê tông', thick: g.thickMm, wraps: false, struct: true, variable: false }]; if (!g.core || g.core.length !== 2) g.core = [0, g.layers.length]; return g.layers; }
+    /* khoảng cách từ mặt ngoài tới hai ranh giới lõi */
+    corePos(g) { const L = this.layersOf(g); let e0 = 0, e1 = 0; L.forEach((l, i) => { if (i < g.core[0]) e0 += l.thick; if (i < g.core[1]) e1 += l.thick; }); return { e0, e1, T: g.thickMm }; }
+    /* thay toàn bộ cấu tạo lớp của nhóm; kiểm tra hợp lệ, độ dày tổng cập nhật; false nếu sai */
+    setLayers(id, layers, core) {
+      const g = this.group(id); if (!g || !Array.isArray(layers) || !layers.length) return false;
+      const L = layers.map((l) => ({ fn: LAYER_FN[l.fn] ? l.fn : 'struct', mat: String(l.mat || 'Bê tông'), thick: +l.thick, wraps: !!l.wraps, struct: !!l.struct, variable: !!l.variable }));
+      if (L.some((l) => !(l.thick >= 0) || !isFinite(l.thick)) || L.some((l) => l.fn !== 'memb' && l.thick <= 0)) return false;
+      const T = L.reduce((a, l) => a + l.thick, 0); if (!(T >= 1)) return false; const c = (core || [0, L.length]).map((x) => Math.max(0, Math.min(L.length, Math.round(x)))); if (c[1] < c[0]) return false;
+      const oldT = g.thickMm; g.layers = L; g.core = c; g.thickMm = Math.round(T * 100) / 100;
+      if (g.thickMm !== oldT && g.nameCustom === false && /^Tường/.test(g.name || '')) g.name = 'Tường ' + g.thickMm; return true;
+    }
+    /* hình học các lớp trên mặt bằng: fills (đa giác từng lớp) và lines (ranh giới giữa các lớp, đã cắt ở chỗ cửa) */
+    layerGeom(w) {
+      const g = this.group(w.grp), L = this.layersOf(g), T = g.thickMm, P = this.wallPolygon(w), lerp = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f], fills = [], lines = [];
+      if (L.length < 2 || !(T > 0)) return { fills, lines }; const len = this.length(w), u = [(w.b[0] - w.a[0]) / len, (w.b[1] - w.a[1]) / len], ops = this.openingsOf(w.id).map((o) => [o.t - o.w / 2, o.t + o.w / 2]).sort((x, y) => x[0] - y[0]);
+      let acc = 0; for (let i = 0; i < L.length; i++) {
+        const f0 = acc / T; acc += L[i].thick; const f1 = acc / T; if (L[i].thick > 0) fills.push({ poly: [lerp(P[0], P[3], f0), lerp(P[1], P[2], f0), lerp(P[1], P[2], f1), lerp(P[0], P[3], f1)], color: WMATS[L[i].mat] || '#b9a98f', mat: L[i].mat, i });
+        if (i < L.length - 1 && f1 > 1e-6 && f1 < 1 - 1e-6) { const A = lerp(P[0], P[3], f1), B = lerp(P[1], P[2], f1), pr = (q) => (q[0] - w.a[0]) * u[0] + (q[1] - w.a[1]) * u[1], t0 = pr(A), t1 = pr(B), at = (t) => lerp(A, B, (t - t0) / ((t1 - t0) || 1)); let cur = t0; for (const [o0, o1] of ops) { if (o0 > cur + 0.5) lines.push([at(cur), at(Math.min(o0, t1))]); cur = Math.max(cur, o1); } if (t1 > cur + 0.5) lines.push([at(cur), B]); }
+      }
+      return { fills, lines };
+    }
     /* ---- nhóm tường: tên, màu, dày, cao. Tên dạng "Tường 220" tự chạy theo độ dày cho tới khi người dùng tự gõ tên ---- */
     addGroup(o) {
       const n = this.groups.length, g = Object.assign({ thickMm: 220, heightMm: 3000, color: PALETTE[n % PALETTE.length], nameCustom: false }, o || {});
       if (!g.name) g.name = 'Tường ' + g.thickMm; g.id = ++this.groupSeq; this.groups.push(g); return g;
     }
-    group(id) { return this.groups.find((g) => g.id === id) || null; }
+    group(id) { const g = this.groups.find((x) => x.id === id) || null; if (g && !g.layers) this.layersOf(g); return g; }
     setGroup(id, patch) {
       const g = this.group(id); if (!g) return; const oldT = g.thickMm;
       if (patch.name !== undefined) g.nameCustom = true;
-      Object.assign(g, patch);
+      Object.assign(g, patch); if (patch.thickMm && patch.thickMm !== oldT && g.layers && g.layers.length) { const L = g.layers, f = patch.thickMm / (L.reduce((a, l) => a + l.thick, 0) || 1); for (const l of L) l.thick = Math.round(l.thick * f * 100) / 100; }
       if (patch.thickMm && patch.thickMm !== oldT && patch.name === undefined) {
         const m = /\d+(?:[.,]\d+)?/.exec(g.name || '');
         const auto = g.nameCustom === false && m && /^Tường/.test(g.name);
@@ -82,7 +110,7 @@
     vrError(lvId, vr) {
       const z = this.vrZ(lvId, vr); if (z.top < z.cut) return 'Mặt trên phải cao hơn hoặc bằng mặt cắt.'; if (z.cut < z.bot) return 'Mặt cắt phải cao hơn hoặc bằng mặt dưới.'; if (z.bot < z.depth) return 'Mặt dưới phải cao hơn hoặc bằng độ sâu nhìn.'; return '';
     }
-    viewProp(key) { return Object.assign({ scale: 100, detail: 'coarse', discipline: 'Kiến trúc', phaseFilter: 'all', comments: '' }, this.viewProps[key]); }
+    viewProp(key) { return Object.assign({ scale: 100, detail: 'medium', discipline: 'Kiến trúc', phaseFilter: 'all', comments: '' }, this.viewProps[key]); }
     setViewProp(key, patch) { this.viewProps[key] = Object.assign({}, this.viewProps[key], patch); }
     nextLevelName() { let n = this.levels.length + 1; while (this.levels.some((l) => l.name === 'Tầng ' + n)) n++; return 'Tầng ' + n; }
     addLevel(elev, name) { elev = Math.round(+elev); if (!Number.isFinite(elev) || this.levels.some((l) => Math.abs(l.elev - elev) < 1)) return null; const l = { id: Math.max(0, ...this.levels.map((x) => x.id)) + 1, name: name || this.nextLevelName(), elev }; this.levels.push(l); this.levels.sort((p, q) => p.elev - q.elev); return l; }
@@ -198,7 +226,7 @@
     toJSON() { return { types: this.types, openings: this.openings, floors: this.floors, stairs: this.stairs, railings: this.railings, rooms: this.rooms, areas: this.areas, seps: this.seps, schedules: this.schedules, notes: this.notes, comps: this.comps, mlines: this.mlines, refs: this.refs, texts3d: this.texts3d, shafts: this.shafts, unders: this.unders, mgroups: this.mgroups, joins: this.joins, joinOff: this.joinOff, curtains: this.curtains, columns: this.columns, sections: this.sections, sheets: this.sheets, eseq: this.eseq, viewProps: this.viewProps, viewRanges: this.viewRanges, dims: this.dims, dimSeq: this.dimSeq, grids: this.grids, gridSeq: this.gridSeq, version: VERSION, name: this.name, nextId: this.nextId, groupSeq: this.groupSeq, groups: this.groups, walls: this.walls, levels: this.levels }; }
     static fromJSON(data) {
       const d = new BimDoc(); if (!data) return d;
-      d.groups = (data.groups && data.groups.length ? data.groups : d.groups).map((g) => Object.assign({}, g)); if (data.levels && data.levels.length) d.levels = data.levels.map((l) => Object.assign({}, l)); d.walls = (data.walls || []).map((w) => Object.assign(WALL_DEF(), w, { a: w.a.slice(), b: w.b.slice() }));
+      d.groups = (data.groups && data.groups.length ? data.groups : d.groups).map((g) => JSON.parse(JSON.stringify(g))); if (data.levels && data.levels.length) d.levels = data.levels.map((l) => Object.assign({}, l)); d.walls = (data.walls || []).map((w) => Object.assign(WALL_DEF(), w, { a: w.a.slice(), b: w.b.slice() }));
       d.nextId = data.nextId || (d.walls.reduce((m, w) => Math.max(m, w.id), 0) + 1); d.groupSeq = data.groupSeq || d.groups.reduce((m, g) => Math.max(m, g.id), 0); d.name = data.name || d.name;
       d.grids = (data.grids || []).map((g) => Object.assign({ bub: [false, true] }, g)); d.gridSeq = data.gridSeq || d.grids.reduce((m, g) => Math.max(m, g.id), 0);
       d.viewRanges = JSON.parse(JSON.stringify(data.viewRanges || {})); d.viewProps = JSON.parse(JSON.stringify(data.viewProps || {}));
@@ -866,6 +894,6 @@
   BimDoc.flatFilterSegs = flatFilterSegs;
   BimDoc.outsideSegs3 = outsideSegs3;
   const SCHED_NAME = { rooms: 'Bảng thống kê phòng', areas: 'Bảng thống kê diện tích', doors: 'Bảng thống kê cửa đi', windows: 'Bảng thống kê cửa sổ', walls: 'Bảng thống kê tường', floors: 'Bảng thống kê sàn/trần/mái', columns: 'Bảng thống kê cột', stairs: 'Bảng thống kê cầu thang' };
-  const api = { flatFilterSegs, outsideSegs3, polysOverlap, parseDxf, COMP_LIB, SCHED_NAME, TYPE_KEYS, TYPE_LABEL, MAT, SHEET_SIZES, OPEN_DEF, shoelace, BimDoc, LOC, arcPoints, VERSION, PALETTE, nearestOnSeg, rayHitSeg, dist };
+  const api = { WMATS, LAYER_FN, WALL_FN, flatFilterSegs, outsideSegs3, polysOverlap, parseDxf, COMP_LIB, SCHED_NAME, TYPE_KEYS, TYPE_LABEL, MAT, SHEET_SIZES, OPEN_DEF, shoelace, BimDoc, LOC, arcPoints, VERSION, PALETTE, nearestOnSeg, rayHitSeg, dist };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else (root.KMBim = root.KMBim || {}).model = api;
 })(typeof self !== 'undefined' ? self : globalThis);
