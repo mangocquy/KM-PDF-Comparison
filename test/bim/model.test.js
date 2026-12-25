@@ -191,3 +191,12 @@ test('Cầu thang thẳng: số bậc, nối tầng, JSON, di chuyển/xoay', ()
   d.rotateElem('t', s, 90); assert.ok(Math.abs(s.a[0] - s.b[0]) < 1e-6);
   assert.equal(d.removeStair(s.id), true);
 });
+
+test('Lan can: thêm/sửa/xóa, JSON, đa giác, xoay', () => {
+  const d = new M.BimDoc(); const r = d.addRailing([0, 0], [2000, 0], { h: 1000 });
+  assert.equal(d.railZ(r).z1 - d.railZ(r).z0, 1000); assert.equal(d.railPoly(r).length, 4);
+  assert.equal(d.setRailing(r.id, { h: 0 }), false); assert.equal(d.setRailing(r.id, { h: 1100, t: 60 }), true);
+  assert.equal(M.BimDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON()))).railings[0].h, 1100);
+  assert.equal(d.addRailing([0, 0], [10, 0]), null); d.mirrorElem('r', r); assert.equal(r.a[0], 2000);
+  assert.equal(d.removeRailing(r.id), true);
+});
