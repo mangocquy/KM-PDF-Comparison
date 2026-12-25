@@ -6614,7 +6614,7 @@ button,input,select{font:inherit;color:inherit}
 .rt.ctx{color:#ffd9a0;background:#33290f;border-color:#6a5220}.rt.ctx.on{background:#4a3a14;color:#fff}
 .bb.big{min-width:64px;padding-top:8px}.bb.big svg{width:40px;height:40px}
 .bb.soon svg{opacity:.7}
-#optbar{display:flex;align-items:center;gap:18px;padding:5px 12px;background:#202a3d;border-bottom:1px solid var(--line);flex:none;color:#c6d0e4}
+#optbar{display:flex;align-items:center;gap:18px;padding:5px 12px;min-height:34px;background:#202a3d;border-top:2px solid #3f7d5a;border-bottom:1px solid var(--line);flex:none;color:#c6d0e4}
 #optbar[hidden]{display:none}
 #optbar label{display:flex;align-items:center;gap:6px;font-size:12px}
 #optbar select,#optbar input[type=number],#optbar input:disabled{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:2px 6px;color:inherit}
@@ -6769,6 +6769,9 @@ table.sch{border-collapse:collapse;width:100%;background:#fff}table.sch th,table
 .rp[data-pl] .bb svg{width:18px;height:18px;flex:none}
 .rp[data-pl=&quot;2&quot;] .bb{font-size:0;gap:0;padding:4px}
 .rp[data-pl=&quot;2&quot;] .bb svg{width:20px;height:20px}
+
+#optbar .obl{color:#bfe8cf;font-weight:600;font-size:12px;padding-right:14px;border-right:1px solid var(--line);white-space:nowrap}
+#optbar{flex-wrap:wrap;row-gap:4px}
 
 &lt;/style&gt;
 &lt;/head&gt;
@@ -7621,7 +7624,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
       this.joins = this.joins.filter((j) =&gt; !j.auto || overlap(j.a, j.b));
       for (let i = 0; i &lt; ws.length; i++) for (let k = i + 1; k &lt; ws.length; k++) {
         const A = ws[i], B = ws[k], a = box(A), b = box(B); if (a[2] &lt; b[0] || b[2] &lt; a[0] || a[3] &lt; b[1] || b[3] &lt; a[1]) continue;
-        const ka = &#39;w&#39; + A.id, kb = &#39;w&#39; + B.id; if (this.joinOf(ka, kb) || this.joinOff.includes(this._jk(ka, kb))) continue; if (overlap(ka, kb)) this.joins.push({ a: ka, b: kb, auto: true });
+        if (A.noJoin || B.noJoin) continue; const ka = &#39;w&#39; + A.id, kb = &#39;w&#39; + B.id; if (this.joinOf(ka, kb) || this.joinOff.includes(this._jk(ka, kb))) continue; if (overlap(ka, kb)) this.joins.push({ a: ka, b: kb, auto: true });
       }
     },
     removeJoinsOf(key) { const n = this.joins.length; this.joins = this.joins.filter((j) =&gt; j.a !== key &amp;&amp; j.b !== key); return n - this.joins.length; },
@@ -8569,7 +8572,12 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
   }
   const shapeSegs = (sh) =&gt; { const out = [], n = sh.points.length; for (let i = 0; i &lt; (sh.closed ? n : n - 1); i++) out.push([sh.points[i], sh.points[(i + 1) % n]]); return out; };
   function previewShape() { const sh = S.sp &amp;&amp; S.curP ? shapePoints(S.shape, S.sp, S.curP) : null; ghostSegs(sh ? shapeSegs(sh) : []); }
-  function createShape(sh) { commit(() =&gt; { for (const [a, b] of shapeSegs(sh)) doc.addWall(a, b, S.cur); S.sel = []; }); }
+  /* tạo tường mới theo các tùy chọn ở thanh Options: đường định vị, độ lệch, trạng thái nối */
+  function newWall(a, b) {
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]); let A = a, B = b; if (S.woff &amp;&amp; L &gt; 1) { const n = [-(b[1] - a[1]) / L, (b[0] - a[0]) / L]; A = [a[0] + n[0] * S.woff, a[1] + n[1] * S.woff]; B = [b[0] + n[0] * S.woff, b[1] + n[1] * S.woff]; }
+    const w = doc.addWall(A, B, S.cur); if (w) { if (S.wloc &amp;&amp; S.wloc !== &#39;center&#39;) w.loc = S.wloc; if (S.wjoin === &#39;no&#39;) w.noJoin = true; } return w;
+  }
+  function createShape(sh) { commit(() =&gt; { for (const [a, b] of shapeSegs(sh)) newWall(a, b); S.sel = []; }); }
   function shapeLabel() {
     if (mv &amp;&amp; mv.moved) return &#39;Δ &#39; + fmtM(Math.hypot(mv.delta[0], mv.delta[1]));
     if (S.tool === &#39;grid&#39; &amp;&amp; S.gp &amp;&amp; S.curP &amp;&amp; S.gshape === &#39;line&#39; &amp;&amp; S.gp.length === 1) return fmtM(MD.dist(S.gp[0], S.curP));
@@ -8626,7 +8634,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
   }
   function addSeg(p) {
     const d = S.draft; if (!d || MD.dist(d.last, p) &lt; 1) return;
-    const w = doc.addWall(d.last, p, S.cur); if (!w) return; d.last = p; d.added++; S.sel = []; rebuild(); renderAll();
+    const w = newWall(d.last, p); if (!w) return; d.last = p; d.added++; S.sel = []; rebuild(); renderAll();
   }
   function placeTyped() {
     const d = S.draft, len = parseFloat(String(S.num).replace(&#39;,&#39;, &#39;.&#39;)); if (!d || !(len &gt; 0)) return;
@@ -9194,16 +9202,23 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
       S.ctx = mode;
     }
     const ob = $(&#39;#optbar&#39;);
-    if (S.tool === &#39;wall&#39;) {
-      const g = doc.group(S.cur);
-      ob.hidden = false; ob.innerHTML = &#39;&lt;label&gt;Nhóm tường &lt;select id=&quot;optGrp&quot;&gt;&#39; + doc.groups.map((x) =&gt; &#39;&lt;option value=&quot;&#39; + x.id + &#39;&quot;&#39; + (x.id === S.cur ? &#39; selected&#39; : &#39;&#39;) + &#39;&gt;&#39; + esc(x.name) + &#39;&lt;/option&gt;&#39;).join(&#39;&#39;) + &#39;&lt;/select&gt;&lt;/label&gt;&#39;
-        + &#39;&lt;label&gt;Chiều cao &lt;input id=&quot;optH&quot; type=&quot;number&quot; min=&quot;1&quot; step=&quot;50&quot; value=&quot;&#39; + g.heightMm + &#39;&quot;&gt; mm&lt;/label&gt;&lt;label&gt;Đường định vị &lt;select disabled&gt;&lt;option&gt;Đường tim tường&lt;/option&gt;&lt;/select&gt;&lt;/label&gt;&#39;
-        + (S.shape === &#39;line&#39; ? &#39;&lt;label class=&quot;ck&quot;&gt;&lt;input type=&quot;checkbox&quot; id=&quot;optChain&quot;&#39; + (S.chain ? &#39; checked&#39; : &#39;&#39;) + &#39;&gt; Vẽ liên tục&lt;/label&gt;&#39; : &#39;&#39;) + (S.shape === &#39;polygon&#39; ? &#39;&lt;label&gt;Số cạnh &lt;input id=&quot;optSides&quot; type=&quot;number&quot; min=&quot;3&quot; max=&quot;64&quot; step=&quot;1&quot; value=&quot;&#39; + S.sides + &#39;&quot;&gt;&lt;/label&gt;&#39; : &#39;&#39;) + &#39;&lt;label&gt;Lệch &lt;input disabled value=&quot;0&quot; size=&quot;4&quot;&gt; mm&lt;/label&gt;&#39;;
+    if (mode) {
+      const lab = &#39;&lt;b class=&quot;obl&quot;&gt;&#39; + esc(CTX[mode].label) + &#39;&lt;/b&gt;&#39;;
+      if (S.tool === &#39;wall&#39;) {
+        const g = doc.group(S.cur), opt = (v, l, cur) =&gt; &#39;&lt;option value=&quot;&#39; + v + &#39;&quot;&#39; + (v === cur ? &#39; selected&#39; : &#39;&#39;) + &#39;&gt;&#39; + l + &#39;&lt;/option&gt;&#39;;
+        ob.innerHTML = lab + &#39;&lt;label&gt;Loại &lt;select id=&quot;optGrp&quot;&gt;&#39; + doc.groups.map((x) =&gt; &#39;&lt;option value=&quot;&#39; + x.id + &#39;&quot;&#39; + (x.id === S.cur ? &#39; selected&#39; : &#39;&#39;) + &#39;&gt;&#39; + esc(x.name) + &#39;&lt;/option&gt;&#39;).join(&#39;&#39;) + &#39;&lt;/select&gt;&lt;/label&gt;&#39;
+          + &#39;&lt;label&gt;Chiều cao &lt;select disabled&gt;&lt;option&gt;Chưa nối&lt;/option&gt;&lt;/select&gt;&lt;input id=&quot;optH&quot; type=&quot;number&quot; min=&quot;1&quot; step=&quot;50&quot; value=&quot;&#39; + g.heightMm + &#39;&quot;&gt; mm&lt;/label&gt;&#39;
+          + &#39;&lt;label&gt;Đường định vị &lt;select id=&quot;optLoc&quot;&gt;&#39; + Object.keys(MD.LOC).map((k) =&gt; opt(k, esc(MD.LOC[k]), S.wloc || &#39;center&#39;)).join(&#39;&#39;) + &#39;&lt;/select&gt;&lt;/label&gt;&#39;
+          + (S.shape === &#39;line&#39; ? &#39;&lt;label class=&quot;ck&quot;&gt;&lt;input type=&quot;checkbox&quot; id=&quot;optChain&quot;&#39; + (S.chain ? &#39; checked&#39; : &#39;&#39;) + &#39;&gt; Vẽ liên tục&lt;/label&gt;&#39; : &#39;&#39;) + (S.shape === &#39;polygon&#39; ? &#39;&lt;label&gt;Số cạnh &lt;input id=&quot;optSides&quot; type=&quot;number&quot; min=&quot;3&quot; max=&quot;64&quot; step=&quot;1&quot; value=&quot;&#39; + S.sides + &#39;&quot;&gt;&lt;/label&gt;&#39; : &#39;&#39;)
+          + &#39;&lt;label&gt;Lệch &lt;input id=&quot;optOff&quot; type=&quot;number&quot; step=&quot;10&quot; value=&quot;&#39; + (S.woff || 0) + &#39;&quot;&gt; mm&lt;/label&gt;&lt;label&gt;Bán kính &lt;input disabled value=&quot;1000&quot; size=&quot;5&quot;&gt;&lt;/label&gt;&#39;
+          + &#39;&lt;label&gt;Trạng thái nối &lt;select id=&quot;optJoin&quot;&gt;&#39; + opt(&#39;yes&#39;, &#39;Cho phép&#39;, S.wjoin || &#39;yes&#39;) + opt(&#39;no&#39;, &#39;Không cho phép&#39;, S.wjoin || &#39;yes&#39;) + &#39;&lt;/select&gt;&lt;/label&gt;&#39;;
+      } else ob.innerHTML = lab;
+      ob.hidden = false;
     } else { ob.hidden = true; ob.innerHTML = &#39;&#39;; }
     resize();
   }
   $(&#39;#optbar&#39;).addEventListener(&#39;change&#39;, (e) =&gt; {
-    const t = e.target; if (t.id === &#39;optGrp&#39;) { S.cur = +t.value; renderAll(); } else if (t.id === &#39;optChain&#39;) S.chain = t.checked; else if (t.id === &#39;optSides&#39;) { S.sides = Math.max(3, Math.min(64, Math.round(+t.value) || 6)); t.value = S.sides; syncTools(); }
+    const t = e.target; if (t.id === &#39;optGrp&#39;) { S.cur = +t.value; renderAll(); } else if (t.id === &#39;optChain&#39;) S.chain = t.checked; else if (t.id === &#39;optLoc&#39;) S.wloc = t.value; else if (t.id === &#39;optOff&#39;) S.woff = parseFloat(String(t.value).replace(&#39;,&#39;, &#39;.&#39;)) || 0; else if (t.id === &#39;optJoin&#39;) S.wjoin = t.value; else if (t.id === &#39;optSides&#39;) { S.sides = Math.max(3, Math.min(64, Math.round(+t.value) || 6)); t.value = S.sides; syncTools(); }
     else if (t.id === &#39;optH&#39;) { const v = parseFloat(String(t.value).replace(&#39;,&#39;, &#39;.&#39;)); if (v &gt; 0) commit(() =&gt; doc.setGroup(S.cur, { heightMm: v })); else t.value = doc.group(S.cur).heightMm; }
   });
 

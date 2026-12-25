@@ -694,7 +694,12 @@
   }
   const shapeSegs = (sh) => { const out = [], n = sh.points.length; for (let i = 0; i < (sh.closed ? n : n - 1); i++) out.push([sh.points[i], sh.points[(i + 1) % n]]); return out; };
   function previewShape() { const sh = S.sp && S.curP ? shapePoints(S.shape, S.sp, S.curP) : null; ghostSegs(sh ? shapeSegs(sh) : []); }
-  function createShape(sh) { commit(() => { for (const [a, b] of shapeSegs(sh)) doc.addWall(a, b, S.cur); S.sel = []; }); }
+  /* tạo tường mới theo các tùy chọn ở thanh Options: đường định vị, độ lệch, trạng thái nối */
+  function newWall(a, b) {
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]); let A = a, B = b; if (S.woff && L > 1) { const n = [-(b[1] - a[1]) / L, (b[0] - a[0]) / L]; A = [a[0] + n[0] * S.woff, a[1] + n[1] * S.woff]; B = [b[0] + n[0] * S.woff, b[1] + n[1] * S.woff]; }
+    const w = doc.addWall(A, B, S.cur); if (w) { if (S.wloc && S.wloc !== 'center') w.loc = S.wloc; if (S.wjoin === 'no') w.noJoin = true; } return w;
+  }
+  function createShape(sh) { commit(() => { for (const [a, b] of shapeSegs(sh)) newWall(a, b); S.sel = []; }); }
   function shapeLabel() {
     if (mv && mv.moved) return 'Δ ' + fmtM(Math.hypot(mv.delta[0], mv.delta[1]));
     if (S.tool === 'grid' && S.gp && S.curP && S.gshape === 'line' && S.gp.length === 1) return fmtM(MD.dist(S.gp[0], S.curP));
@@ -751,7 +756,7 @@
   }
   function addSeg(p) {
     const d = S.draft; if (!d || MD.dist(d.last, p) < 1) return;
-    const w = doc.addWall(d.last, p, S.cur); if (!w) return; d.last = p; d.added++; S.sel = []; rebuild(); renderAll();
+    const w = newWall(d.last, p); if (!w) return; d.last = p; d.added++; S.sel = []; rebuild(); renderAll();
   }
   function placeTyped() {
     const d = S.draft, len = parseFloat(String(S.num).replace(',', '.')); if (!d || !(len > 0)) return;
@@ -1319,16 +1324,23 @@
       S.ctx = mode;
     }
     const ob = $('#optbar');
-    if (S.tool === 'wall') {
-      const g = doc.group(S.cur);
-      ob.hidden = false; ob.innerHTML = '<label>Nhóm tường <select id="optGrp">' + doc.groups.map((x) => '<option value="' + x.id + '"' + (x.id === S.cur ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + '</select></label>'
-        + '<label>Chiều cao <input id="optH" type="number" min="1" step="50" value="' + g.heightMm + '"> mm</label><label>Đường định vị <select disabled><option>Đường tim tường</option></select></label>'
-        + (S.shape === 'line' ? '<label class="ck"><input type="checkbox" id="optChain"' + (S.chain ? ' checked' : '') + '> Vẽ liên tục</label>' : '') + (S.shape === 'polygon' ? '<label>Số cạnh <input id="optSides" type="number" min="3" max="64" step="1" value="' + S.sides + '"></label>' : '') + '<label>Lệch <input disabled value="0" size="4"> mm</label>';
+    if (mode) {
+      const lab = '<b class="obl">' + esc(CTX[mode].label) + '</b>';
+      if (S.tool === 'wall') {
+        const g = doc.group(S.cur), opt = (v, l, cur) => '<option value="' + v + '"' + (v === cur ? ' selected' : '') + '>' + l + '</option>';
+        ob.innerHTML = lab + '<label>Loại <select id="optGrp">' + doc.groups.map((x) => '<option value="' + x.id + '"' + (x.id === S.cur ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + '</select></label>'
+          + '<label>Chiều cao <select disabled><option>Chưa nối</option></select><input id="optH" type="number" min="1" step="50" value="' + g.heightMm + '"> mm</label>'
+          + '<label>Đường định vị <select id="optLoc">' + Object.keys(MD.LOC).map((k) => opt(k, esc(MD.LOC[k]), S.wloc || 'center')).join('') + '</select></label>'
+          + (S.shape === 'line' ? '<label class="ck"><input type="checkbox" id="optChain"' + (S.chain ? ' checked' : '') + '> Vẽ liên tục</label>' : '') + (S.shape === 'polygon' ? '<label>Số cạnh <input id="optSides" type="number" min="3" max="64" step="1" value="' + S.sides + '"></label>' : '')
+          + '<label>Lệch <input id="optOff" type="number" step="10" value="' + (S.woff || 0) + '"> mm</label><label>Bán kính <input disabled value="1000" size="5"></label>'
+          + '<label>Trạng thái nối <select id="optJoin">' + opt('yes', 'Cho phép', S.wjoin || 'yes') + opt('no', 'Không cho phép', S.wjoin || 'yes') + '</select></label>';
+      } else ob.innerHTML = lab;
+      ob.hidden = false;
     } else { ob.hidden = true; ob.innerHTML = ''; }
     resize();
   }
   $('#optbar').addEventListener('change', (e) => {
-    const t = e.target; if (t.id === 'optGrp') { S.cur = +t.value; renderAll(); } else if (t.id === 'optChain') S.chain = t.checked; else if (t.id === 'optSides') { S.sides = Math.max(3, Math.min(64, Math.round(+t.value) || 6)); t.value = S.sides; syncTools(); }
+    const t = e.target; if (t.id === 'optGrp') { S.cur = +t.value; renderAll(); } else if (t.id === 'optChain') S.chain = t.checked; else if (t.id === 'optLoc') S.wloc = t.value; else if (t.id === 'optOff') S.woff = parseFloat(String(t.value).replace(',', '.')) || 0; else if (t.id === 'optJoin') S.wjoin = t.value; else if (t.id === 'optSides') { S.sides = Math.max(3, Math.min(64, Math.round(+t.value) || 6)); t.value = S.sides; syncTools(); }
     else if (t.id === 'optH') { const v = parseFloat(String(t.value).replace(',', '.')); if (v > 0) commit(() => doc.setGroup(S.cur, { heightMm: v })); else t.value = doc.group(S.cur).heightMm; }
   });
 

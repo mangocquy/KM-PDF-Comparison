@@ -798,7 +798,7 @@
       this.joins = this.joins.filter((j) => !j.auto || overlap(j.a, j.b));
       for (let i = 0; i < ws.length; i++) for (let k = i + 1; k < ws.length; k++) {
         const A = ws[i], B = ws[k], a = box(A), b = box(B); if (a[2] < b[0] || b[2] < a[0] || a[3] < b[1] || b[3] < a[1]) continue;
-        const ka = 'w' + A.id, kb = 'w' + B.id; if (this.joinOf(ka, kb) || this.joinOff.includes(this._jk(ka, kb))) continue; if (overlap(ka, kb)) this.joins.push({ a: ka, b: kb, auto: true });
+        if (A.noJoin || B.noJoin) continue; const ka = 'w' + A.id, kb = 'w' + B.id; if (this.joinOf(ka, kb) || this.joinOff.includes(this._jk(ka, kb))) continue; if (overlap(ka, kb)) this.joins.push({ a: ka, b: kb, auto: true });
       }
     },
     removeJoinsOf(key) { const n = this.joins.length; this.joins = this.joins.filter((j) => j.a !== key && j.b !== key); return n - this.joins.length; },

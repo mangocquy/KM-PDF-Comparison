@@ -70,7 +70,7 @@ button,input,select{font:inherit;color:inherit}
 .rt.ctx{color:#ffd9a0;background:#33290f;border-color:#6a5220}.rt.ctx.on{background:#4a3a14;color:#fff}
 .bb.big{min-width:64px;padding-top:8px}.bb.big svg{width:40px;height:40px}
 .bb.soon svg{opacity:.7}
-#optbar{display:flex;align-items:center;gap:18px;padding:5px 12px;background:#202a3d;border-bottom:1px solid var(--line);flex:none;color:#c6d0e4}
+#optbar{display:flex;align-items:center;gap:18px;padding:5px 12px;min-height:34px;background:#202a3d;border-top:2px solid #3f7d5a;border-bottom:1px solid var(--line);flex:none;color:#c6d0e4}
 #optbar[hidden]{display:none}
 #optbar label{display:flex;align-items:center;gap:6px;font-size:12px}
 #optbar select,#optbar input[type=number],#optbar input:disabled{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:2px 6px;color:inherit}
@@ -225,3 +225,6 @@ table.sch{border-collapse:collapse;width:100%;background:#fff}table.sch th,table
 .rp[data-pl] .bb svg{width:18px;height:18px;flex:none}
 .rp[data-pl="2"] .bb{font-size:0;gap:0;padding:4px}
 .rp[data-pl="2"] .bb svg{width:20px;height:20px}
+
+#optbar .obl{color:#bfe8cf;font-weight:600;font-size:12px;padding-right:14px;border-right:1px solid var(--line);white-space:nowrap}
+#optbar{flex-wrap:wrap;row-gap:4px}
