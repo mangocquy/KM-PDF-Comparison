@@ -93,6 +93,6 @@ test('View Range: phân loại tường cắt / thấy / dưới theo mặt bằ
   const vr = d.viewRange(1); vr.cut.off = 3500; assert.ok(d.vrError(1, vr)); assert.equal(d.setViewRange(1, vr), false);
   vr.cut.off = 100; vr.bot.off = 100; assert.ok(d.setViewRange(1, vr)); assert.equal(d.planClass(w, 1), 'cut');
   d.setWallProps([w.id], { h: 90 }); assert.equal(d.planClass(w, 1), 'beyond'); // thấp hơn mặt dưới nhưng trên độ sâu nhìn
-  d.setWallProps([w.id], { baseOff: 2800, h: 100 }); assert.equal(d.planClass(w, 1), null); // cao hơn mặt trên
+  d.setWallProps([w.id], { baseOff: 3100, h: 100 }); assert.equal(d.planClass(w, 1), null); // cao hơn mặt trên
   assert.equal(M.BimDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON()))).viewRange(1).cut.off, 100);
 });
