@@ -133,3 +133,13 @@ test('Sàn và cột: z, diện tích, chu vi từ tường, đa giác cột, JS
   assert.equal(d.columnPolygon(col).length, 4); d.setColumn(col.id, { shape: 'round' }); assert.equal(d.columnPolygon(col).length, 24);
   assert.equal(d.removeLevel(2), false); const r = M.BimDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON()))); assert.equal(r.floors.length, 1); assert.equal(r.columns.length, 1);
 });
+
+test('Mặt cắt: thêm, đổi tên (không trùng), độ sâu, đảo hướng, xoá, lưu/đọc', () => {
+  const d = new M.BimDoc(); const s = d.addSection([0, 0], [5000, 0]);
+  assert.equal(s.name, 'Mặt cắt 1'); assert.equal(d.addSection([0, 0], [10, 0]), null);
+  const s2 = d.addSection([0, 1000], [5000, 1000]); assert.equal(s2.name, 'Mặt cắt 2');
+  assert.equal(d.setSection(s2.id, { name: 'Mặt cắt 1' }), false); assert.equal(d.setSection(s2.id, { name: 'A-A', depth: 8000, flip: '1' }), true);
+  assert.equal(d.section(s2.id).flip, true); assert.equal(d.setSection(s2.id, { depth: 5 }), false);
+  const r = M.BimDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON()))); assert.equal(r.sections.length, 2); assert.equal(r.section(s2.id).name, 'A-A');
+  assert.equal(d.removeSection(s.id), true); assert.equal(d.sections.length, 1);
+});

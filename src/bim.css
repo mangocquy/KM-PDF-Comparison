@@ -169,3 +169,13 @@ table.pt{width:100%;border-collapse:collapse}
 #planSvg .ghostok .pl{stroke:#6ee7a0}#planSvg .ghostbad .pl{stroke:#ff6b6b}
 #planSvg .pw.sel .pl{stroke:#6aa6ff}#planSvg .pw.hv .pl{stroke:#ffc94a}
 .vvrow{display:block;padding:5px 4px;font-size:13px;cursor:pointer}.vvrow:hover{background:var(--panel2)}
+
+#vec{position:absolute;inset:0;background:#fff;z-index:3;overflow:hidden;touch-action:none}
+#vec svg{width:100%;height:100%;display:block;cursor:grab}
+#vec.pan svg{cursor:grabbing}
+#planSvg g.sec .sl{stroke:#e0a040;stroke-width:1.6;stroke-dasharray:10 3 2 3;fill:none}
+#planSvg g.sec .sa{fill:#e0a040;stroke:none}
+#planSvg g.sec text{fill:#e0a040;font-size:12px;font-family:Arial,sans-serif;text-anchor:middle}
+#planSvg g.sec.sel .sl{stroke:#6ab0ff;stroke-width:2.4}#planSvg g.sec.sel .sa,#planSvg g.sec.sel text{fill:#6ab0ff}
+#planSvg g.sec.hv .sl{stroke:#ffd27a}
+#planSvg g.sec.ghostok .sl{stroke:#5fd18a}

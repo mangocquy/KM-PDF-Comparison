@@ -288,6 +288,19 @@
     },
     removeColumn(id) { const n = this.columns.length; this.columns = this.columns.filter((c) => c.id !== id); return n !== this.columns.length; },
   });
+  Object.assign(BimDoc.prototype, {
+    section(id) { return this.sections.find((s) => s.id === id); },
+    nextSectionName() { let n = 1; const used = new Set(this.sections.map((s) => s.name)); while (used.has('Mặt cắt ' + n)) n++; return 'Mặt cắt ' + n; },
+    addSection(a, b, o) { if (dist(a, b) < 100) return null; o = o || {}; const s = { id: ++this.eseq.sec, name: o.name || this.nextSectionName(), a: a.slice(), b: b.slice(), depth: o.depth || 10000, flip: !!o.flip }; this.sections.push(s); return s; },
+    setSection(id, p) {
+      const s = this.section(id); if (!s) return false;
+      if (p.name !== undefined) { const n = String(p.name).trim(); if (!n || this.sections.some((x) => x.id !== id && x.name === n)) return false; s.name = n; }
+      if (p.depth !== undefined) { const v = +p.depth; if (!(v >= 100)) return false; s.depth = v; }
+      if (p.flip !== undefined) s.flip = p.flip === true || String(p.flip) === '1' || String(p.flip) === 'true';
+      if (p.a) s.a = p.a.slice(); if (p.b) s.b = p.b.slice(); return true;
+    },
+    removeSection(id) { const i = this.sections.findIndex((s) => s.id === id); if (i < 0) return false; this.sections.splice(i, 1); delete this.viewProps['sec:' + id]; return true; }
+  });
   const api = { OPEN_DEF, shoelace, BimDoc, LOC, arcPoints, VERSION, PALETTE, nearestOnSeg, rayHitSeg, dist };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else (root.KMBim = root.KMBim || {}).model = api;
 })(typeof self !== 'undefined' ? self : globalThis);
