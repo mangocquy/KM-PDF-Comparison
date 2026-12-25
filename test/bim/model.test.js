@@ -41,7 +41,7 @@ test('hai tường thẳng hàng nối tiếp: không cắt vát', () => {
 });
 test('toJSON/fromJSON giữ nhóm và tường, nhóm lạ được đưa về nhóm đầu', () => {
   const d = new M.BimDoc(), g2 = d.addGroup({ thickMm: 100, name: 'Vách' }); d.addWall([0, 0], [10, 0], g2.id); d.addWall([0, 0], [0, 10], d.groups[0].id);
-  const r = M.BimDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON()))); assert.equal(r.walls.length, 2); assert.equal(r.groups.length, 2); assert.equal(r.group(g2.id).name, 'Vách');
+  const r = M.BimDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON()))); assert.equal(r.walls.length, 2); assert.equal(r.groups.length, d.groups.length); assert.equal(r.group(g2.id).name, 'Vách');
   const j = d.toJSON(); j.walls[0].grp = 999; assert.equal(M.BimDoc.fromJSON(j).walls[0].grp, d.groups[0].id);
   assert.equal(r.addWall([5, 5], [50, 5]).id, d.nextId);
 });
@@ -390,4 +390,10 @@ test('tường nhiều lớp: setLayers, độ dày tổng, đường định v�
   assert.equal(d.setLayers(1, [{ fn: 'struct', mat: 'Gạch', thick: 0 }], [0, 1]), false); assert.equal(d.setLayers(1, [], [0, 0]), false);
   d.setGroup(1, { thickMm: 460 }); assert.equal(d.group(1).layers.reduce((a, l) => a + l.thick, 0), 460);
   const d2 = M.BimDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON()))); assert.equal(d2.group(1).layers.length, 3); assert.deepEqual(d2.group(1).core, [1, 2]);
+});
+
+test('mẫu tường dựng sẵn: gạch đơn 110 trát 2 mặt 10 = 130, không thêm lặp khi lưu/mở', () => {
+  const d = new M.BimDoc(), g = d.groups.find((x) => /gạch đơn 110/i.test(x.name)); assert.ok(g); assert.equal(g.thickMm, 130); assert.deepEqual(g.layers.map((l) => l.thick), [10, 110, 10]); assert.deepEqual(g.core, [1, 2]);
+  const n = d.groups.length, r = M.BimDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON()))); assert.equal(r.groups.length, n);
+  const old = d.toJSON(); delete old.presetsV; old.groups = old.groups.filter((x) => !/gạch đơn/.test(x.name)); assert.ok(M.BimDoc.fromJSON(old).groups.some((x) => /gạch đơn 110/.test(x.name)));
 });
