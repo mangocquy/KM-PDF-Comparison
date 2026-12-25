@@ -117,9 +117,12 @@
   function rebuild() {
     disposeGroup(wallsGroup);
     for (const w of doc.walls) {
-      const g = doc.group(w.grp), on = S.sel.includes(w.id), zz = doc.wallZ(w), { geo, mesh } = prism(doc.wallPolygon(w), zz.z1 - zz.z0, g.color);
-      mesh.position.y = zz.z0 * MM; mesh.userData.id = w.id; if (on) mesh.material.emissive = new T.Color(0x1c4a9a); wallsGroup.add(mesh);
-      const ed = new T.LineSegments(new T.EdgesGeometry(geo, 25), new T.LineBasicMaterial({ color: on ? 0x6aa6ff : 0x1b1f27 })); ed.visible = S.showEdges; ed.position.y = zz.z0 * MM; wallsGroup.add(ed);
+      const g = doc.group(w.grp), on = S.sel.includes(w.id);
+      for (const sl of doc.wallSlabs(w)) { // mỗi khối: chỗ giao tường vát góc, phần nhô lên/xuống ngoài chỗ giao cắt vuông góc
+        const { geo, mesh } = prism(sl.poly, sl.z1 - sl.z0, g.color);
+        mesh.position.y = sl.z0 * MM; mesh.userData.id = w.id; if (on) mesh.material.emissive = new T.Color(0x1c4a9a); wallsGroup.add(mesh);
+        const ed = new T.LineSegments(new T.EdgesGeometry(geo, 25), new T.LineBasicMaterial({ color: on ? 0x6aa6ff : 0x1b1f27 })); ed.visible = S.showEdges; ed.position.y = sl.z0 * MM; wallsGroup.add(ed);
+      }
     }
     gridGroup.visible = S.showGrid; rebuildGrids(); redraw();
   }
@@ -216,6 +219,8 @@
   function updateOverlay() {
     const mk = $('#snapMark'), lb = $('#dimLbl');
     const one = S.tool === 'select' && S.sel.length === 1 ? doc.wall(S.sel[0]) : null;
+    const zT = $('#zgripT'), zB = $('#zgripB'), zw = one && S.view !== 'plan' ? one : null; zT.hidden = zB.hidden = !zw;
+    if (zw) { const z = doc.wallZ(zw), mx = (zw.a[0] + zw.b[0]) / 2, my = (zw.a[1] + zw.b[1]) / 2, t = proj3(mx, my, z.z1), b = proj3(mx, my, z.z0); zT.style.left = t[0] + 'px'; zT.style.top = (t[1] - 12) + 'px'; zB.style.left = b[0] + 'px'; zB.style.top = (b[1] + 12) + 'px'; }
     const gone = S.tool === 'select' && S.gsel ? doc.grid(S.gsel) : null, tgt = one || gone; updateBubbles();
     for (const [el, end] of [[gripA, 'a'], [gripB, 'b']]) { el.hidden = !tgt; if (tgt) { const c = proj3(tgt[end][0], tgt[end][1], one ? doc.wallZ(one).z0 : 0); el.style.left = c[0] + 'px'; el.style.top = c[1] + 'px'; } }
     if ((S.tool === 'wall' || S.tool === 'grid') && S.curP && S.snap) { const s = toScreen(S.curP); mk.hidden = false; mk.className = S.snap.kind === 'none' ? 'grid' : S.snap.kind; mk.style.left = s[0] + 'px'; mk.style.top = s[1] + 'px'; } else mk.hidden = true;
@@ -287,6 +292,30 @@
     });
     const done = (e) => { if (!gd) return; const g = gd; gd = null; S.exclude = null; S.gripRef = null; try { el.releasePointerCapture(e.pointerId); } catch (x) { /* bỏ qua */ } $('#dimLbl').hidden = true; if (!g.moved) S.undo.pop(); else { S.redo = []; changed(); } };
     el.addEventListener('pointerup', done); el.addEventListener('pointercancel', done);
+  }
+  /* ---------- kéo mũi tên lên/xuống để đổi cao độ đỉnh (▲) hoặc chân (▼) của tường ---------- */
+  let zd = null;
+  const zPlane = new T.Plane(), zv = new T.Vector3(), zp = new T.Vector3();
+  function zAt(e, mx, my) { // cao độ (mm) của tia chuột trên mặt phẳng đứng đi qua giữa tường, quay mặt về phía camera
+    placeCamera(); setNdc(e); raycaster.setFromCamera(ndc, cam); cam.getWorldDirection(zv); zv.y = 0; if (zv.lengthSq() < 1e-9) return null; zv.normalize();
+    zPlane.setFromNormalAndCoplanarPoint(zv, zp.set(mx * MM, 0, -my * MM)); const hit = new T.Vector3(); return raycaster.ray.intersectPlane(zPlane, hit) ? hit.y / MM : null;
+  }
+  function zSnap(v) { let best = Math.round(v / 10) * 10; for (const l of doc.levels) if (Math.abs(l.elev - v) < 80) best = l.elev; return best; }
+  for (const [el, which] of [[$('#zgripT'), 'top'], [$('#zgripB'), 'bot']]) {
+    el.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || S.sel.length !== 1) return; e.stopPropagation(); e.preventDefault(); el.setPointerCapture(e.pointerId);
+      const w = doc.wall(S.sel[0]), mx = (w.a[0] + w.b[0]) / 2, my = (w.a[1] + w.b[1]) / 2, zz = doc.wallZ(w), h0 = zAt(e, mx, my); if (h0 === null) return;
+      zd = { id: w.id, which, mx, my, off: h0 - (which === 'top' ? zz.z1 : zz.z0), z1: zz.z1, moved: false }; pushUndo();
+    });
+    el.addEventListener('pointermove', (e) => {
+      if (!zd || zd.which !== which) return; const w = doc.wall(zd.id), h = zAt(e, zd.mx, zd.my); if (h === null) return; const v = zSnap(h - zd.off), zz = doc.wallZ(w);
+      if (which === 'top') { if (v - zz.z0 < 10) return; if (w.top === 'unc') w.h = v - zz.z0; else w.topOff = v - doc.level(w.top).elev; }
+      else { if (zd.z1 - v < 10) return; w.baseOff = v - doc.level(w.base).elev; if (w.top === 'unc') w.h = zd.z1 - v; } // kéo chân: giữ nguyên cao độ đỉnh
+      zd.moved = true; rebuild(); renderProps(); redraw();
+      const lb = $('#dimLbl'), z = doc.wallZ(w), c = proj3(zd.mx, zd.my, which === 'top' ? z.z1 : z.z0); lb.hidden = false; lb.style.left = c[0] + 'px'; lb.style.top = (c[1] - (which === 'top' ? 30 : -6)) + 'px'; lb.textContent = (which === 'top' ? 'Đỉnh ' : 'Chân ') + Math.round(which === 'top' ? z.z1 : z.z0) + ' mm · cao ' + Math.round(z.z1 - z.z0) + ' mm';
+    });
+    const zdone = (e) => { if (!zd) return; const g = zd; zd = null; try { el.releasePointerCapture(e.pointerId); } catch (x) { /* bỏ qua */ } $('#dimLbl').hidden = true; if (!g.moved) S.undo.pop(); else { S.redo = []; changed(); } };
+    el.addEventListener('pointerup', zdone); el.addEventListener('pointercancel', zdone);
   }
   function boxEnd(e) {
     const b = selBox; selBox = null; sbEl.hidden = true; try { canvas.releasePointerCapture(e.pointerId); } catch (x) { /* bỏ qua */ }

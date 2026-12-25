@@ -6653,6 +6653,8 @@ table.pt{width:100%;border-collapse:collapse}
 #bubbles{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .bub{position:absolute;transform:translate(-50%,-50%);min-width:22px;height:22px;box-sizing:border-box;padding:0 4px;border:1.5px solid #e0566e;border-radius:50%;background:#10151f;color:#ff8fa0;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;pointer-events:auto;cursor:pointer;white-space:nowrap}
 .bub.on{border-color:#6aa6ff;color:#9cc7ff}
+.zgrip{position:absolute;transform:translate(-50%,-50%);width:20px;height:16px;line-height:16px;text-align:center;font-size:12px;color:#fff;background:#3b7ddd;border:1px solid #fff;border-radius:3px;cursor:ns-resize;z-index:6;user-select:none}
+.zgrip[hidden]{display:none}
 
 &lt;/style&gt;
 &lt;/head&gt;
@@ -6684,6 +6686,7 @@ table.pt{width:100%;border-collapse:collapse}
       &lt;div id=&quot;dimLbl&quot; hidden&gt;&lt;/div&gt;
       &lt;div id=&quot;selBox&quot; hidden&gt;&lt;/div&gt;
       &lt;div id=&quot;bubbles&quot;&gt;&lt;/div&gt;
+      &lt;div class=&quot;zgrip&quot; id=&quot;zgripT&quot; hidden title=&quot;Kéo lên/xuống để đổi cao độ đỉnh&quot;&gt;▲&lt;/div&gt;&lt;div class=&quot;zgrip&quot; id=&quot;zgripB&quot; hidden title=&quot;Kéo lên/xuống để đổi cao độ chân&quot;&gt;▼&lt;/div&gt;
       &lt;div class=&quot;grip&quot; id=&quot;gripA&quot; hidden title=&quot;Kéo để dời điểm đầu&quot;&gt;&lt;/div&gt;&lt;div class=&quot;grip&quot; id=&quot;gripB&quot; hidden title=&quot;Kéo để dời điểm cuối&quot;&gt;&lt;/div&gt;
       &lt;div id=&quot;hint&quot;&gt;&lt;/div&gt;
     &lt;/section&gt;
@@ -6788,10 +6791,10 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
       return { count: n, lengthMm: len, areaM2: area, volM3: vol };
     }
     /* ---- hình bao mặt bằng của tường: 4 góc [aL, bL, bR, aR]; chỗ hai tường gặp nhau ở đầu mút thì cắt vát (mitre) cho kín góc ---- */
-    wallPolygon(w) {
+    wallPolygon(w, useA, useB) {
       const { eL, eR } = this.edges(w), L = this.length(w), u = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L], n = [-u[1], u[0]];
       const aL = [w.a[0] + n[0] * eL, w.a[1] + n[1] * eL], aR = [w.a[0] + n[0] * eR, w.a[1] + n[1] * eR], bL = [w.b[0] + n[0] * eL, w.b[1] + n[1] * eL], bR = [w.b[0] + n[0] * eR, w.b[1] + n[1] * eR];
-      const P = { aL, aR, bL, bR }, ja = this._join(w, &#39;a&#39;), jb = this._join(w, &#39;b&#39;);
+      const P = { aL, aR, bL, bR }, ja = useA === false ? null : this._join(w, &#39;a&#39;), jb = useB === false ? null : this._join(w, &#39;b&#39;);
       if (ja) { P.aL = ja.left; P.aR = ja.right; }
       if (jb) { P.bR = jb.left; P.bL = jb.right; }   // ở đầu b, &quot;trái&quot; theo hướng đi ra khỏi điểm nối chính là cạnh phải của tường
       return [P.aL, P.bL, P.bR, P.aR];
@@ -6810,7 +6813,21 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
       if (!left || !right) return null;
       const lim = 4 * Math.max(hA, hB) + 1;
       if (dist(left, P) &gt; lim * 1.5 || dist(right, P) &gt; lim * 1.5) return null; // góc quá nhọn: để cụt, tránh mũi nhọn dài
-      return { left, right };
+      return { left, right, other: o };
+    }
+    /* khoảng cao độ [z0,z1] mà tường w chồng lên tường nối ở đầu end; ngoài khoảng này đầu tường cắt vuông góc (không vát) */
+    joinRange(w, end) { const j = this._join(w, end); if (!j) return null; const a = this.wallZ(w), b = this.wallZ(j.other), lo = Math.max(a.z0, b.z0), hi = Math.min(a.z1, b.z1); return hi - lo &gt; 0.5 ? [lo, hi] : null; }
+    /* chia tường thành các khối theo chiều cao: chỗ giao với tường khác thì vát góc, phần nhô ra ngoài thì cắt vuông góc */
+    wallSlabs(w) {
+      const z = this.wallZ(w), ra = this.joinRange(w, &#39;a&#39;), rb = this.joinRange(w, &#39;b&#39;), br = [z.z0, z.z1];
+      for (const r of [ra, rb]) if (r) for (const v of r) if (v &gt; z.z0 + 0.5 &amp;&amp; v &lt; z.z1 - 0.5) br.push(v);
+      br.sort((x, y) =&gt; x - y); const out = [];
+      for (let i = 0; i + 1 &lt; br.length; i++) {
+        const lo = br[i], hi = br[i + 1]; if (hi - lo &lt; 0.5) continue; const m = (lo + hi) / 2, ua = !!ra &amp;&amp; m &gt;= ra[0] &amp;&amp; m &lt;= ra[1], ub = !!rb &amp;&amp; m &gt;= rb[0] &amp;&amp; m &lt;= rb[1], last = out[out.length - 1];
+        if (last &amp;&amp; last.ua === ua &amp;&amp; last.ub === ub) { last.z1 = hi; continue; }
+        out.push({ z0: lo, z1: hi, ua, ub });
+      }
+      for (const o of out) o.poly = this.wallPolygon(w, o.ua, o.ub); return out;
     }
     toJSON() { return { grids: this.grids, gridSeq: this.gridSeq, version: VERSION, name: this.name, nextId: this.nextId, groupSeq: this.groupSeq, groups: this.groups, walls: this.walls, levels: this.levels }; }
     static fromJSON(data) {
@@ -6967,9 +6984,12 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
   function rebuild() {
     disposeGroup(wallsGroup);
     for (const w of doc.walls) {
-      const g = doc.group(w.grp), on = S.sel.includes(w.id), zz = doc.wallZ(w), { geo, mesh } = prism(doc.wallPolygon(w), zz.z1 - zz.z0, g.color);
-      mesh.position.y = zz.z0 * MM; mesh.userData.id = w.id; if (on) mesh.material.emissive = new T.Color(0x1c4a9a); wallsGroup.add(mesh);
-      const ed = new T.LineSegments(new T.EdgesGeometry(geo, 25), new T.LineBasicMaterial({ color: on ? 0x6aa6ff : 0x1b1f27 })); ed.visible = S.showEdges; ed.position.y = zz.z0 * MM; wallsGroup.add(ed);
+      const g = doc.group(w.grp), on = S.sel.includes(w.id);
+      for (const sl of doc.wallSlabs(w)) { // mỗi khối: chỗ giao tường vát góc, phần nhô lên/xuống ngoài chỗ giao cắt vuông góc
+        const { geo, mesh } = prism(sl.poly, sl.z1 - sl.z0, g.color);
+        mesh.position.y = sl.z0 * MM; mesh.userData.id = w.id; if (on) mesh.material.emissive = new T.Color(0x1c4a9a); wallsGroup.add(mesh);
+        const ed = new T.LineSegments(new T.EdgesGeometry(geo, 25), new T.LineBasicMaterial({ color: on ? 0x6aa6ff : 0x1b1f27 })); ed.visible = S.showEdges; ed.position.y = sl.z0 * MM; wallsGroup.add(ed);
+      }
     }
     gridGroup.visible = S.showGrid; rebuildGrids(); redraw();
   }
@@ -7066,6 +7086,8 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
   function updateOverlay() {
     const mk = $(&#39;#snapMark&#39;), lb = $(&#39;#dimLbl&#39;);
     const one = S.tool === &#39;select&#39; &amp;&amp; S.sel.length === 1 ? doc.wall(S.sel[0]) : null;
+    const zT = $(&#39;#zgripT&#39;), zB = $(&#39;#zgripB&#39;), zw = one &amp;&amp; S.view !== &#39;plan&#39; ? one : null; zT.hidden = zB.hidden = !zw;
+    if (zw) { const z = doc.wallZ(zw), mx = (zw.a[0] + zw.b[0]) / 2, my = (zw.a[1] + zw.b[1]) / 2, t = proj3(mx, my, z.z1), b = proj3(mx, my, z.z0); zT.style.left = t[0] + &#39;px&#39;; zT.style.top = (t[1] - 12) + &#39;px&#39;; zB.style.left = b[0] + &#39;px&#39;; zB.style.top = (b[1] + 12) + &#39;px&#39;; }
     const gone = S.tool === &#39;select&#39; &amp;&amp; S.gsel ? doc.grid(S.gsel) : null, tgt = one || gone; updateBubbles();
     for (const [el, end] of [[gripA, &#39;a&#39;], [gripB, &#39;b&#39;]]) { el.hidden = !tgt; if (tgt) { const c = proj3(tgt[end][0], tgt[end][1], one ? doc.wallZ(one).z0 : 0); el.style.left = c[0] + &#39;px&#39;; el.style.top = c[1] + &#39;px&#39;; } }
     if ((S.tool === &#39;wall&#39; || S.tool === &#39;grid&#39;) &amp;&amp; S.curP &amp;&amp; S.snap) { const s = toScreen(S.curP); mk.hidden = false; mk.className = S.snap.kind === &#39;none&#39; ? &#39;grid&#39; : S.snap.kind; mk.style.left = s[0] + &#39;px&#39;; mk.style.top = s[1] + &#39;px&#39;; } else mk.hidden = true;
@@ -7137,6 +7159,30 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     });
     const done = (e) =&gt; { if (!gd) return; const g = gd; gd = null; S.exclude = null; S.gripRef = null; try { el.releasePointerCapture(e.pointerId); } catch (x) { /* bỏ qua */ } $(&#39;#dimLbl&#39;).hidden = true; if (!g.moved) S.undo.pop(); else { S.redo = []; changed(); } };
     el.addEventListener(&#39;pointerup&#39;, done); el.addEventListener(&#39;pointercancel&#39;, done);
+  }
+  /* ---------- kéo mũi tên lên/xuống để đổi cao độ đỉnh (▲) hoặc chân (▼) của tường ---------- */
+  let zd = null;
+  const zPlane = new T.Plane(), zv = new T.Vector3(), zp = new T.Vector3();
+  function zAt(e, mx, my) { // cao độ (mm) của tia chuột trên mặt phẳng đứng đi qua giữa tường, quay mặt về phía camera
+    placeCamera(); setNdc(e); raycaster.setFromCamera(ndc, cam); cam.getWorldDirection(zv); zv.y = 0; if (zv.lengthSq() &lt; 1e-9) return null; zv.normalize();
+    zPlane.setFromNormalAndCoplanarPoint(zv, zp.set(mx * MM, 0, -my * MM)); const hit = new T.Vector3(); return raycaster.ray.intersectPlane(zPlane, hit) ? hit.y / MM : null;
+  }
+  function zSnap(v) { let best = Math.round(v / 10) * 10; for (const l of doc.levels) if (Math.abs(l.elev - v) &lt; 80) best = l.elev; return best; }
+  for (const [el, which] of [[$(&#39;#zgripT&#39;), &#39;top&#39;], [$(&#39;#zgripB&#39;), &#39;bot&#39;]]) {
+    el.addEventListener(&#39;pointerdown&#39;, (e) =&gt; {
+      if (e.button !== 0 || S.sel.length !== 1) return; e.stopPropagation(); e.preventDefault(); el.setPointerCapture(e.pointerId);
+      const w = doc.wall(S.sel[0]), mx = (w.a[0] + w.b[0]) / 2, my = (w.a[1] + w.b[1]) / 2, zz = doc.wallZ(w), h0 = zAt(e, mx, my); if (h0 === null) return;
+      zd = { id: w.id, which, mx, my, off: h0 - (which === &#39;top&#39; ? zz.z1 : zz.z0), z1: zz.z1, moved: false }; pushUndo();
+    });
+    el.addEventListener(&#39;pointermove&#39;, (e) =&gt; {
+      if (!zd || zd.which !== which) return; const w = doc.wall(zd.id), h = zAt(e, zd.mx, zd.my); if (h === null) return; const v = zSnap(h - zd.off), zz = doc.wallZ(w);
+      if (which === &#39;top&#39;) { if (v - zz.z0 &lt; 10) return; if (w.top === &#39;unc&#39;) w.h = v - zz.z0; else w.topOff = v - doc.level(w.top).elev; }
+      else { if (zd.z1 - v &lt; 10) return; w.baseOff = v - doc.level(w.base).elev; if (w.top === &#39;unc&#39;) w.h = zd.z1 - v; } // kéo chân: giữ nguyên cao độ đỉnh
+      zd.moved = true; rebuild(); renderProps(); redraw();
+      const lb = $(&#39;#dimLbl&#39;), z = doc.wallZ(w), c = proj3(zd.mx, zd.my, which === &#39;top&#39; ? z.z1 : z.z0); lb.hidden = false; lb.style.left = c[0] + &#39;px&#39;; lb.style.top = (c[1] - (which === &#39;top&#39; ? 30 : -6)) + &#39;px&#39;; lb.textContent = (which === &#39;top&#39; ? &#39;Đỉnh &#39; : &#39;Chân &#39;) + Math.round(which === &#39;top&#39; ? z.z1 : z.z0) + &#39; mm · cao &#39; + Math.round(z.z1 - z.z0) + &#39; mm&#39;;
+    });
+    const zdone = (e) =&gt; { if (!zd) return; const g = zd; zd = null; try { el.releasePointerCapture(e.pointerId); } catch (x) { /* bỏ qua */ } $(&#39;#dimLbl&#39;).hidden = true; if (!g.moved) S.undo.pop(); else { S.redo = []; changed(); } };
+    el.addEventListener(&#39;pointerup&#39;, zdone); el.addEventListener(&#39;pointercancel&#39;, zdone);
   }
   function boxEnd(e) {
     const b = selBox; selBox = null; sbEl.hidden = true; try { canvas.releasePointerCapture(e.pointerId); } catch (x) { /* bỏ qua */ }

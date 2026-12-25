@@ -68,3 +68,11 @@ test('lưới trục: tên tự tăng, cung, lưu/đọc', () => {
   assert.equal(d.addGrid({ a: [0, 0], b: [0.1, 0] }), null);
   assert.equal(M.BimDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON()))).grids.length, 3);
 });
+
+test('tường nhô cao hơn tường nối: phần giao vát góc, phần nhô cắt vuông góc', () => {
+  const d = new M.BimDoc(), a = d.addWall([0, 0], [1000, 0], 1); d.addWall([1000, 0], [1000, 1000], 1);
+  assert.equal(d.wallSlabs(a).length, 1); d.setWallProps([a.id], { h: 5000 });
+  const sl = d.wallSlabs(a); assert.equal(sl.length, 2); assert.equal(sl[0].ub, true); assert.equal(sl[1].ub, false); assert.equal(sl[1].z0, 3000);
+  nearP(sl[1].poly[1], [1000, 110]); nearP(sl[1].poly[2], [1000, -110]); // phần nhô: đầu tường vuông góc
+  assert.ok(sl[0].poly[2][0] > 1000 + 1); // phần giao: mép vát chạy ra ngoài tim góc
+});

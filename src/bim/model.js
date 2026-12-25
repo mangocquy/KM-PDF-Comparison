@@ -86,10 +86,10 @@
       return { count: n, lengthMm: len, areaM2: area, volM3: vol };
     }
     /* ---- hình bao mặt bằng của tường: 4 góc [aL, bL, bR, aR]; chỗ hai tường gặp nhau ở đầu mút thì cắt vát (mitre) cho kín góc ---- */
-    wallPolygon(w) {
+    wallPolygon(w, useA, useB) {
       const { eL, eR } = this.edges(w), L = this.length(w), u = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L], n = [-u[1], u[0]];
       const aL = [w.a[0] + n[0] * eL, w.a[1] + n[1] * eL], aR = [w.a[0] + n[0] * eR, w.a[1] + n[1] * eR], bL = [w.b[0] + n[0] * eL, w.b[1] + n[1] * eL], bR = [w.b[0] + n[0] * eR, w.b[1] + n[1] * eR];
-      const P = { aL, aR, bL, bR }, ja = this._join(w, 'a'), jb = this._join(w, 'b');
+      const P = { aL, aR, bL, bR }, ja = useA === false ? null : this._join(w, 'a'), jb = useB === false ? null : this._join(w, 'b');
       if (ja) { P.aL = ja.left; P.aR = ja.right; }
       if (jb) { P.bR = jb.left; P.bL = jb.right; }   // ở đầu b, "trái" theo hướng đi ra khỏi điểm nối chính là cạnh phải của tường
       return [P.aL, P.bL, P.bR, P.aR];
@@ -108,7 +108,21 @@
       if (!left || !right) return null;
       const lim = 4 * Math.max(hA, hB) + 1;
       if (dist(left, P) > lim * 1.5 || dist(right, P) > lim * 1.5) return null; // góc quá nhọn: để cụt, tránh mũi nhọn dài
-      return { left, right };
+      return { left, right, other: o };
+    }
+    /* khoảng cao độ [z0,z1] mà tường w chồng lên tường nối ở đầu end; ngoài khoảng này đầu tường cắt vuông góc (không vát) */
+    joinRange(w, end) { const j = this._join(w, end); if (!j) return null; const a = this.wallZ(w), b = this.wallZ(j.other), lo = Math.max(a.z0, b.z0), hi = Math.min(a.z1, b.z1); return hi - lo > 0.5 ? [lo, hi] : null; }
+    /* chia tường thành các khối theo chiều cao: chỗ giao với tường khác thì vát góc, phần nhô ra ngoài thì cắt vuông góc */
+    wallSlabs(w) {
+      const z = this.wallZ(w), ra = this.joinRange(w, 'a'), rb = this.joinRange(w, 'b'), br = [z.z0, z.z1];
+      for (const r of [ra, rb]) if (r) for (const v of r) if (v > z.z0 + 0.5 && v < z.z1 - 0.5) br.push(v);
+      br.sort((x, y) => x - y); const out = [];
+      for (let i = 0; i + 1 < br.length; i++) {
+        const lo = br[i], hi = br[i + 1]; if (hi - lo < 0.5) continue; const m = (lo + hi) / 2, ua = !!ra && m >= ra[0] && m <= ra[1], ub = !!rb && m >= rb[0] && m <= rb[1], last = out[out.length - 1];
+        if (last && last.ua === ua && last.ub === ub) { last.z1 = hi; continue; }
+        out.push({ z0: lo, z1: hi, ua, ub });
+      }
+      for (const o of out) o.poly = this.wallPolygon(w, o.ua, o.ub); return out;
     }
     toJSON() { return { grids: this.grids, gridSeq: this.gridSeq, version: VERSION, name: this.name, nextId: this.nextId, groupSeq: this.groupSeq, groups: this.groups, walls: this.walls, levels: this.levels }; }
     static fromJSON(data) {
