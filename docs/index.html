@@ -6708,6 +6708,12 @@ table.pt{width:100%;border-collapse:collapse}
 .bn .sw,.bl .sw{display:inline-block;width:10px;height:10px;border-radius:2px;flex:none}
 #planSvg .lv.sel line{stroke:#6aa6ff;stroke-width:2}#planSvg .lv.sel text{fill:#6aa6ff}#planSvg .lv.ghost line{stroke:#ffb04d;stroke-dasharray:6 4}#planSvg .lv.ghost text{fill:#ffb04d}
 
+#planSvg path.ocov{fill:#1a2130;stroke:none}
+#planSvg .opn .arc{stroke-width:calc(var(--lwp,1.1) * .7)}
+#planSvg .ghostok .pl{stroke:#6ee7a0}#planSvg .ghostbad .pl{stroke:#ff6b6b}
+#planSvg .pw.sel .pl{stroke:#6aa6ff}#planSvg .pw.hv .pl{stroke:#ffc94a}
+.vvrow{display:block;padding:5px 4px;font-size:13px;cursor:pointer}.vvrow:hover{background:var(--panel2)}
+
 &lt;/style&gt;
 &lt;/head&gt;
 &lt;body&gt;
@@ -6769,7 +6775,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
   const LOC = { center: &#39;Đường tim tường&#39;, ext: &#39;Mặt hoàn thiện: phía ngoài&#39;, int: &#39;Mặt hoàn thiện: phía trong&#39; };
   const WALL_DEF = () =&gt; ({ base: 1, baseOff: 0, top: &#39;unc&#39;, topOff: 0, h: null, loc: &#39;center&#39;, room: true, struct: false, comments: &#39;&#39;, mark: &#39;&#39;, phase: &#39;new&#39;, phaseDem: &#39;none&#39; });
   class BimDoc {
-    constructor() { this.groups = []; this.walls = []; this.nextId = 1; this.groupSeq = 0; this.name = &#39;Dự án BIM&#39;; this.levels = [{ id: 1, name: &#39;Tầng 1&#39;, elev: 0 }]; this.grids = []; this.gridSeq = 0; this.dims = []; this.dimSeq = 0; this.viewRanges = {}; this.viewProps = {}; this.addGroup(); }
+    constructor() { this.groups = []; this.walls = []; this.nextId = 1; this.groupSeq = 0; this.name = &#39;Dự án BIM&#39;; this.levels = [{ id: 1, name: &#39;Tầng 1&#39;, elev: 0 }]; this.grids = []; this.gridSeq = 0; this.dims = []; this.dimSeq = 0; this.viewRanges = {}; this.viewProps = {}; this.openings = []; this.floors = []; this.columns = []; this.sections = []; this.sheets = []; this.eseq = { open: 0, floor: 0, col: 0, sec: 0, sheet: 0 }; this.addGroup(); }
     level(id) { return this.levels.find((l) =&gt; l.id === id) || this.levels[0]; }
     /* cao độ chân/đỉnh thực của tường (mm): chân = mức + lệch chân; đỉnh = chiều cao tự do hoặc mức đỉnh + lệch đỉnh */
     wallZ(w) {
@@ -6805,7 +6811,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
       const g = this.group(grp) || this.groups[0], w = Object.assign({ id: this.nextId++, a: [a[0], a[1]], b: [b[0], b[1]], grp: g.id }, WALL_DEF(), { base: this.levels[0].id }); this.walls.push(w); return w;
     }
     wall(id) { return this.walls.find((w) =&gt; w.id === id) || null; }
-    removeWalls(ids) { const s = new Set(ids); const n = this.walls.length; this.walls = this.walls.filter((w) =&gt; !s.has(w.id)); return n - this.walls.length; }
+    removeWalls(ids) { const s = new Set(ids); const n = this.walls.length; this.walls = this.walls.filter((w) =&gt; !s.has(w.id)); this.openings = this.openings.filter((o) =&gt; !s.has(o.wall)); return n - this.walls.length; }
     /* sửa thông số thể hiện của các tường (patch: base, baseOff, top, topOff, h, loc, room, struct, comments, mark, phase, phaseDem) */
     setWallProps(ids, patch) {
       const set = new Set(ids), P = {}; const num = (v) =&gt; (Number.isFinite(+v) ? +v : 0);
@@ -6846,13 +6852,14 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     nextLevelName() { let n = this.levels.length + 1; while (this.levels.some((l) =&gt; l.name === &#39;Tầng &#39; + n)) n++; return &#39;Tầng &#39; + n; }
     addLevel(elev, name) { elev = Math.round(+elev); if (!Number.isFinite(elev) || this.levels.some((l) =&gt; Math.abs(l.elev - elev) &lt; 1)) return null; const l = { id: Math.max(0, ...this.levels.map((x) =&gt; x.id)) + 1, name: name || this.nextLevelName(), elev }; this.levels.push(l); this.levels.sort((p, q) =&gt; p.elev - q.elev); return l; }
     setLevel(id, p) { const l = this.levels.find((x) =&gt; x.id === id); if (!l) return false; const nm = p.name === undefined ? l.name : String(p.name).trim(), el = p.elev === undefined ? l.elev : Math.round(+p.elev); if (!nm || !Number.isFinite(el) || this.levels.some((x) =&gt; x.id !== id &amp;&amp; (x.name === nm || Math.abs(x.elev - el) &lt; 1))) return false; l.name = nm; l.elev = el; this.levels.sort((a, b) =&gt; a.elev - b.elev); return true; }
-    levelUsed(id) { return this.walls.filter((w) =&gt; w.base === id || w.top === id).length; }
+    levelUsed(id) { return this.walls.filter((w) =&gt; w.base === id || w.top === id).length + this.floors.filter((f) =&gt; f.base === id).length + this.columns.filter((c) =&gt; c.base === id || c.top === id).length; }
     removeLevel(id) { if (this.levels.length &lt;= 1 || this.levelUsed(id) || !this.levels.some((l) =&gt; l.id === id)) return false; this.levels = this.levels.filter((l) =&gt; l.id !== id); delete this.viewRanges[id]; delete this.viewProps[&#39;plan&#39; + id]; return true; }
     renameLevel(id, name) { name = String(name || &#39;&#39;).trim(); if (!name || this.levels.some((l) =&gt; l.id !== id &amp;&amp; l.name === name)) return false; this.level(id).name = name; return true; }
     setViewRange(lvId, vr) { if (this.vrError(lvId, vr)) return false; this.viewRanges[lvId] = JSON.parse(JSON.stringify(vr)); return true; }
     /* tường w trong mặt bằng mức lvId: &#39;cut&#39; (bị mặt cắt cắt qua - nét đậm), &#39;proj&#39; (thấy trong phạm vi chính), &#39;beyond&#39; (thấy trong độ sâu nhìn), hoặc null (không hiện) */
-    planClass(w, lvId, z) {
-      z = z || this.vrZ(lvId); const t = this.wallZ(w); if (t.z1 &lt;= z.depth + 0.01 || t.z0 &gt;= z.top - 0.01) return null;
+    planClass(w, lvId, z) { return this.classZ(this.wallZ(w), lvId, z); }
+    classZ(t, lvId, z) {
+      z = z || this.vrZ(lvId); if (t.z1 &lt;= z.depth + 0.01 || t.z0 &gt;= z.top - 0.01) return null;
       if (t.z0 &lt;= z.cut + 0.01 &amp;&amp; t.z1 &gt; z.cut + 0.01) return &#39;cut&#39;; if (t.z1 &gt; z.bot + 0.01) return &#39;proj&#39;; return &#39;beyond&#39;;
     }
     /* đầu tường (a|b) có nối với tường khác không: dùng để bỏ nét chắn ở chỗ hai tường nối nhau trong bản vẽ 2D */
@@ -6933,7 +6940,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
       }
       for (const o of out) o.poly = this.wallPolygon(w, o.ua, o.ub); return out;
     }
-    toJSON() { return { viewProps: this.viewProps, viewRanges: this.viewRanges, dims: this.dims, dimSeq: this.dimSeq, grids: this.grids, gridSeq: this.gridSeq, version: VERSION, name: this.name, nextId: this.nextId, groupSeq: this.groupSeq, groups: this.groups, walls: this.walls, levels: this.levels }; }
+    toJSON() { return { openings: this.openings, floors: this.floors, columns: this.columns, sections: this.sections, sheets: this.sheets, eseq: this.eseq, viewProps: this.viewProps, viewRanges: this.viewRanges, dims: this.dims, dimSeq: this.dimSeq, grids: this.grids, gridSeq: this.gridSeq, version: VERSION, name: this.name, nextId: this.nextId, groupSeq: this.groupSeq, groups: this.groups, walls: this.walls, levels: this.levels }; }
     static fromJSON(data) {
       const d = new BimDoc(); if (!data) return d;
       d.groups = (data.groups &amp;&amp; data.groups.length ? data.groups : d.groups).map((g) =&gt; Object.assign({}, g)); if (data.levels &amp;&amp; data.levels.length) d.levels = data.levels.map((l) =&gt; Object.assign({}, l)); d.walls = (data.walls || []).map((w) =&gt; Object.assign(WALL_DEF(), w, { a: w.a.slice(), b: w.b.slice() }));
@@ -6941,6 +6948,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
       d.grids = (data.grids || []).map((g) =&gt; Object.assign({ bub: [false, true] }, g)); d.gridSeq = data.gridSeq || d.grids.reduce((m, g) =&gt; Math.max(m, g.id), 0);
       d.viewRanges = JSON.parse(JSON.stringify(data.viewRanges || {})); d.viewProps = JSON.parse(JSON.stringify(data.viewProps || {}));
       d.dims = (data.dims || []).map((x) =&gt; JSON.parse(JSON.stringify(x))); d.dimSeq = data.dimSeq || d.dims.reduce((m, x) =&gt; Math.max(m, x.id), 0);
+      for (const k of [&#39;openings&#39;, &#39;floors&#39;, &#39;columns&#39;, &#39;sections&#39;, &#39;sheets&#39;]) d[k] = JSON.parse(JSON.stringify(data[k] || [])); d.eseq = Object.assign({ open: 0, floor: 0, col: 0, sec: 0, sheet: 0 }, data.eseq);
       for (const w of d.walls) { if (!d.group(w.grp)) w.grp = d.groups[0].id; if (!d.levels.some((l) =&gt; l.id === w.base)) w.base = d.levels[0].id; }
       return d;
     }
@@ -6967,7 +6975,85 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
   function nearestOnSeg(p, a, b) { const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy; if (L2 &lt; 1e-9) return a.slice(); const u = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2)); return [a[0] + dx * u, a[1] + dy * u]; }
   /* giao của tia (o, hướng d đơn vị) với đoạn a-b: trả {p, t} với t&gt;0, hoặc null */
   function rayHitSeg(o, d, a, b) { const vx = b[0] - a[0], vy = b[1] - a[1], den = d[0] * vy - d[1] * vx; if (Math.abs(den) &lt; 1e-9) return null; const wx = a[0] - o[0], wy = a[1] - o[1], u = (wx * d[1] - wy * d[0]) / den, t = (wx * vy - wy * vx) / den; if (u &lt; -1e-9 || u &gt; 1 + 1e-9 || t &lt;= 1e-6) return null; return { p: [o[0] + d[0] * t, o[1] + d[1] * t], t }; }
-  const api = { BimDoc, LOC, arcPoints, VERSION, PALETTE, nearestOnSeg, rayHitSeg, dist };
+
+  /* ---------- cấu kiện: cửa đi / cửa sổ (nằm trong tường), sàn, cột ---------- */
+  const OPEN_DEF = { door: { w: 900, h: 2100, sill: 0, name: &#39;Cửa đi&#39; }, window: { w: 1200, h: 1200, sill: 900, name: &#39;Cửa sổ&#39; } };
+  const shoelace = (pts) =&gt; { let s = 0; for (let i = 0; i &lt; pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; s += p[0] * q[1] - q[0] * p[1]; } return s / 2; };
+  Object.assign(BimDoc.prototype, {
+    openingsOf(wid) { return this.openings.filter((o) =&gt; o.wall === wid).sort((a, b) =&gt; a.t - b.t); },
+    opening(id) { return this.openings.find((o) =&gt; o.id === id); },
+    /* vị trí t (mm tính từ đầu a của tường) của điểm p chiếu lên tường */
+    tOnWall(w, p) { const L = this.length(w); return ((p[0] - w.a[0]) * (w.b[0] - w.a[0]) + (p[1] - w.a[1]) * (w.b[1] - w.a[1])) / L; },
+    _openFits(o, t, ignoreId) { const w = this.wall(o.wall), L = this.length(w); if (o.w &gt; L - 1) return false; if (t - o.w / 2 &lt; -0.5 || t + o.w / 2 &gt; L + 0.5) return false; return !this.openings.some((x) =&gt; x.wall === o.wall &amp;&amp; x.id !== ignoreId &amp;&amp; Math.abs(x.t - t) &lt; (x.w + o.w) / 2 - 0.5); },
+    addOpening(kind, wallId, t, props) {
+      const w = this.wall(wallId); if (!w || !OPEN_DEF[kind]) return null; const d = OPEN_DEF[kind], L = this.length(w);
+      const o = Object.assign({ id: 0, kind, wall: wallId, t: 0, w: d.w, h: d.h, sill: d.sill, hand: 1, swing: 1, mark: &#39;&#39; }, props || {}); o.t = Math.max(o.w / 2, Math.min(L - o.w / 2, t));
+      if (!this._openFits(o, o.t, 0)) return null; o.id = ++this.eseq.open; this.openings.push(o); return o;
+    },
+    moveOpening(id, wallId, t) { const o = this.opening(id), w = this.wall(wallId); if (!o || !w) return false; const L = this.length(w), tt = Math.max(o.w / 2, Math.min(L - o.w / 2, t)), keep = o.wall; o.wall = wallId; if (!this._openFits(o, tt, id)) { o.wall = keep; return false; } o.t = tt; return true; },
+    setOpening(id, p) {
+      const o = this.opening(id); if (!o) return false; const n = Object.assign({}, o); for (const k of [&#39;w&#39;, &#39;h&#39;, &#39;sill&#39;, &#39;t&#39;]) if (p[k] !== undefined) { n[k] = +p[k]; if (!(n[k] &gt;= 0) || ((k === &#39;w&#39; || k === &#39;h&#39;) &amp;&amp; !(n[k] &gt; 0))) return false; }
+      for (const k of [&#39;hand&#39;, &#39;swing&#39;]) if (p[k] !== undefined) n[k] = +p[k] &lt; 0 ? -1 : 1; if (p.mark !== undefined) n.mark = String(p.mark);
+      if (!this._openFits(n, n.t, id)) return false; Object.assign(o, n); return true;
+    },
+    removeOpening(id) { const n = this.openings.length; this.openings = this.openings.filter((o) =&gt; o.id !== id); return n !== this.openings.length; },
+    /* các khối thật của tường sau khi khoét cửa: tường nguyên khối nếu không có cửa */
+    wallPieces(w) {
+      const slabs = this.wallSlabs(w), ops = this.openingsOf(w.id); if (!ops.length) return slabs.map((s) =&gt; ({ poly: s.poly, z0: s.z0, z1: s.z1 }));
+      const L = this.length(w), u = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L], pr = (p) =&gt; (p[0] - w.a[0]) * u[0] + (p[1] - w.a[1]) * u[1], zw = this.wallZ(w), out = [];
+      const at = (p0, p1, t) =&gt; { const t0 = pr(p0), t1 = pr(p1), f = (t - t0) / ((t1 - t0) || 1); return [p0[0] + (p1[0] - p0[0]) * f, p0[1] + (p1[1] - p0[1]) * f]; };
+      for (const sl of slabs) {
+        const P = sl.poly, ts = P.map(pr), tmin = Math.min(...ts), tmax = Math.max(...ts), br = [tmin, tmax];
+        for (const o of ops) br.push(Math.max(tmin, Math.min(tmax, o.t - o.w / 2)), Math.max(tmin, Math.min(tmax, o.t + o.w / 2)));
+        br.sort((a, b) =&gt; a - b);
+        for (let i = 0; i + 1 &lt; br.length; i++) {
+          const ta = br[i], tb = br[i + 1]; if (tb - ta &lt; 0.5) continue; const mid = (ta + tb) / 2, op = ops.find((o) =&gt; mid &gt; o.t - o.w / 2 &amp;&amp; mid &lt; o.t + o.w / 2);
+          const poly = [at(P[0], P[1], ta), at(P[0], P[1], tb), at(P[3], P[2], tb), at(P[3], P[2], ta)];
+          if (!op) { out.push({ poly, z0: sl.z0, z1: sl.z1 }); continue; }
+          const oz0 = zw.z0 + op.sill, oz1 = oz0 + op.h;
+          if (Math.min(sl.z1, oz0) - sl.z0 &gt; 0.5) out.push({ poly, z0: sl.z0, z1: Math.min(sl.z1, oz0) });
+          if (sl.z1 - Math.max(sl.z0, oz1) &gt; 0.5) out.push({ poly, z0: Math.max(sl.z0, oz1), z1: sl.z1 });
+        }
+      }
+      return out;
+    },
+    /* hình học cửa trong mặt bằng: tâm, hướng tường u, pháp tuyến n, bề rộng, bề dày tường */
+    openingGeom(o) {
+      const w = this.wall(o.wall); if (!w) return null; const L = this.length(w), u = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L], n = [-u[1], u[0]], { eL, eR } = this.edges(w), c = [w.a[0] + u[0] * o.t, w.a[1] + u[1] * o.t], z0 = this.wallZ(w).z0 + o.sill;
+      return { c, u, n, eL, eR, p0: [c[0] - u[0] * o.w / 2, c[1] - u[1] * o.w / 2], p1: [c[0] + u[0] * o.w / 2, c[1] + u[1] * o.w / 2], z0, z1: z0 + o.h };
+    },
+    /* ----- sàn ----- */
+    floor(id) { return this.floors.find((f) =&gt; f.id === id); },
+    floorZ(f) { const z1 = this.level(f.base).elev + (f.off || 0); return { z0: z1 - f.thick, z1 }; },
+    floorArea(f) { return Math.abs(shoelace(f.pts)); },
+    addFloor(pts, props) {
+      if (!pts || pts.length &lt; 3 || Math.abs(shoelace(pts)) &lt; 1) return null; const f = Object.assign({ id: ++this.eseq.floor, pts: pts.map((p) =&gt; [p[0], p[1]]), base: this.levels[0].id, off: 0, thick: 150, color: &#39;#8f9db3&#39;, mark: &#39;&#39; }, props || {}); f.id = this.eseq.floor; this.floors.push(f); return f;
+    },
+    setFloor(id, p) { const f = this.floor(id); if (!f) return false; if (p.thick !== undefined) { if (!(+p.thick &gt; 0)) return false; f.thick = +p.thick; } if (p.off !== undefined) f.off = +p.off || 0; if (p.base !== undefined) f.base = this.level(+p.base).id; if (p.color) f.color = p.color; if (p.mark !== undefined) f.mark = String(p.mark); return true; },
+    removeFloor(id) { const n = this.floors.length; this.floors = this.floors.filter((f) =&gt; f.id !== id); return n !== this.floors.length; },
+    /* chu vi khép kín theo các tường đã chọn (nối đầu-cuối): trả về mảng điểm hoặc null */
+    loopFromWalls(ids) {
+      const ws = ids.map((i) =&gt; this.wall(i)).filter(Boolean); if (ws.length &lt; 3) return null; const left = ws.slice(), first = left.shift(), pts = [first.a.slice(), first.b.slice()];
+      while (left.length) { const last = pts[pts.length - 1], k = left.findIndex((w) =&gt; same(w.a, last) || same(w.b, last)); if (k &lt; 0) return null; const w = left.splice(k, 1)[0]; pts.push((same(w.a, last) ? w.b : w.a).slice()); }
+      if (!same(pts[0], pts[pts.length - 1])) return null; pts.pop(); return pts.length &gt;= 3 ? pts : null;
+    },
+    /* ----- cột ----- */
+    column(id) { return this.columns.find((c) =&gt; c.id === id); },
+    columnZ(c) { const z0 = this.level(c.base).elev + (c.baseOff || 0); return { z0, z1: c.top === &#39;unc&#39; || !c.top ? z0 + c.h : this.level(c.top).elev + (c.topOff || 0) }; },
+    columnPolygon(c) {
+      const cx = c.p[0], cy = c.p[1], r = (c.rot || 0) * Math.PI / 180, ca = Math.cos(r), sa = Math.sin(r);
+      if (c.shape === &#39;round&#39;) { const out = [], R = c.w / 2; for (let i = 0; i &lt; 24; i++) { const a = i * Math.PI / 12; out.push([cx + R * Math.cos(a), cy + R * Math.sin(a)]); } return out; }
+      return [[-c.w / 2, -c.d / 2], [c.w / 2, -c.d / 2], [c.w / 2, c.d / 2], [-c.w / 2, c.d / 2]].map(([x, y]) =&gt; [cx + x * ca - y * sa, cy + x * sa + y * ca]);
+    },
+    addColumn(p, props) { const c = Object.assign({ id: 0, p: [p[0], p[1]], w: 400, d: 400, shape: &#39;rect&#39;, rot: 0, base: this.levels[0].id, baseOff: 0, top: &#39;unc&#39;, topOff: 0, h: 3000, color: &#39;#b9a98f&#39;, mark: &#39;&#39; }, props || {}); c.id = ++this.eseq.col; this.columns.push(c); return c; },
+    setColumn(id, p) {
+      const c = this.column(id); if (!c) return false; for (const k of [&#39;w&#39;, &#39;d&#39;, &#39;h&#39;]) if (p[k] !== undefined) { if (!(+p[k] &gt; 0)) return false; c[k] = +p[k]; }
+      for (const k of [&#39;baseOff&#39;, &#39;topOff&#39;, &#39;rot&#39;]) if (p[k] !== undefined) c[k] = +p[k] || 0; if (p.base !== undefined) c.base = this.level(+p.base).id; if (p.top !== undefined) c.top = p.top === &#39;unc&#39; ? &#39;unc&#39; : this.level(+p.top).id;
+      if (p.shape) c.shape = p.shape === &#39;round&#39; ? &#39;round&#39; : &#39;rect&#39;; if (p.px !== undefined) c.p[0] = +p.px; if (p.py !== undefined) c.p[1] = +p.py; if (p.color) c.color = p.color; if (p.mark !== undefined) c.mark = String(p.mark); return true;
+    },
+    removeColumn(id) { const n = this.columns.length; this.columns = this.columns.filter((c) =&gt; c.id !== id); return n !== this.columns.length; },
+  });
+  const api = { OPEN_DEF, shoelace, BimDoc, LOC, arcPoints, VERSION, PALETTE, nearestOnSeg, rayHitSeg, dist };
   if (typeof module !== &#39;undefined&#39; &amp;&amp; module.exports) module.exports = api; else (root.KMBim = root.KMBim || {}).model = api;
 })(typeof self !== &#39;undefined&#39; ? self : globalThis);
 &lt;/script&gt;
@@ -7003,11 +7089,11 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
 
   /* ---------- trạng thái ---------- */
   let doc = new MD.BimDoc();
-  const S = { planLevel: 1, clip: null, dkind: &#39;aligned&#39;, dr: null, dsel: null, dhover: null, curRaw: null, persp3d: false, hoverW: null, hoverG: null, gshape: &#39;line&#39;, gp: null, gsel: null, shape: &#39;line&#39;, sides: 6, sp: null, chain: true, tool: &#39;select&#39;, sel: [], draft: null, view: &#39;3d&#39;, snapGrid: true, snapWall: true, ortho: true, showGrid: true, showEdges: true, wire: false, gridMm: 500, cur: null, undo: [], redo: [], num: &#39;&#39;, curP: null, snap: null };
+  const S = { esel: null, hoverE: null, fshape: &#39;rect&#39;, fp: null, og: null, odef: { door: { w: 900, h: 2100, sill: 0 }, window: { w: 1200, h: 1200, sill: 900 } }, fdef: { thick: 150, off: 0 }, cdef: { w: 400, d: 400, shape: &#39;rect&#39;, h: 3000 }, planLevel: 1, clip: null, dkind: &#39;aligned&#39;, dr: null, dsel: null, dhover: null, curRaw: null, persp3d: false, hoverW: null, hoverG: null, gshape: &#39;line&#39;, gp: null, gsel: null, shape: &#39;line&#39;, sides: 6, sp: null, chain: true, tool: &#39;select&#39;, sel: [], draft: null, view: &#39;3d&#39;, snapGrid: true, snapWall: true, ortho: true, showGrid: true, showEdges: true, wire: false, gridMm: 500, cur: null, undo: [], redo: [], num: &#39;&#39;, curP: null, snap: null };
   S.cur = doc.groups[0].id;
   const snapshot = () =&gt; JSON.stringify(doc.toJSON());
   function pushUndo() { S.undo.push(snapshot()); if (S.undo.length &gt; 80) S.undo.shift(); S.redo = []; }
-  function restore(json) { doc = MD.BimDoc.fromJSON(JSON.parse(json)); S.sel = S.sel.filter((id) =&gt; doc.wall(id)); if (!doc.group(S.cur)) S.cur = doc.groups[0].id; if (S.gsel &amp;&amp; !doc.grid(S.gsel)) S.gsel = null; if (!doc.levels.some((l) =&gt; l.id === S.planLevel)) S.planLevel = doc.levels[0].id; if (S.lsel &amp;&amp; !doc.levels.some((l) =&gt; l.id === S.lsel)) S.lsel = null; }
+  function restore(json) { doc = MD.BimDoc.fromJSON(JSON.parse(json)); S.sel = S.sel.filter((id) =&gt; doc.wall(id)); if (!doc.group(S.cur)) S.cur = doc.groups[0].id; if (S.gsel &amp;&amp; !doc.grid(S.gsel)) S.gsel = null; if (!doc.levels.some((l) =&gt; l.id === S.planLevel)) S.planLevel = doc.levels[0].id; if (S.lsel &amp;&amp; !doc.levels.some((l) =&gt; l.id === S.lsel)) S.lsel = null; if (S.esel &amp;&amp; !elemOf(S.esel)) S.esel = null; }
   function undo() { endDraft(); if (!S.undo.length) return; S.redo.push(snapshot()); restore(S.undo.pop()); changed(); }
   function redo() { endDraft(); if (!S.redo.length) return; S.undo.push(snapshot()); restore(S.redo.pop()); changed(); }
   function commit(fn) { pushUndo(); fn(); changed(); }
@@ -7072,7 +7158,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
   let bubs = [];
   function rebuildGrids() {
     disposeGroup(gridsGroup); for (const b of bubs) b.el.remove(); bubs = []; const host = $(&#39;#bubbles&#39;);
-    for (const g of doc.grids) {
+    if (vis(&#39;grids&#39;)) for (const g of doc.grids) {
       const on = S.gsel === g.id, pts = doc.gridPoints(g).map((q) =&gt; new T.Vector3(q[0] * MM, 0.004, -q[1] * MM)), ln = new T.Line(new T.BufferGeometry().setFromPoints(pts), new T.LineDashedMaterial({ color: on ? 0x6aa6ff : 0xe0566e, dashSize: 0.5, gapSize: 0.12 }));
       ln.computeLineDistances(); ln.userData.gid = g.id; ln.userData.on = on; gridsGroup.add(ln);
       [[&#39;a&#39;, g.bub[0]], [&#39;b&#39;, g.bub[1]]].forEach(([end, vis]) =&gt; { if (!vis) return; const el = document.createElement(&#39;div&#39;); el.className = &#39;bub&#39; + (on ? &#39; on&#39; : &#39;&#39;); el.textContent = g.name; el.dataset.gid = g.id; host.appendChild(el); bubs.push({ el, g, end }); });
@@ -7094,27 +7180,34 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
   const HOVER_EDGE = 0xffc94a, HOVER_GRID = 0xffc94a;
   function applyHover() {
     for (const c of wallsGroup.children) {
-      const hv = S.hoverW !== null &amp;&amp; (c.userData.wid === S.hoverW || (c.isMesh &amp;&amp; c.userData.id === S.hoverW));
-      if (c.isMesh) { if (!c.userData.on) c.material.emissive.setHex(hv ? 0x3a2f10 : 0x000000); }
-      else if (c.userData.wid !== undefined) { const on = S.sel.includes(c.userData.wid); c.material.color.setHex(hv ? HOVER_EDGE : on ? 0x6aa6ff : edgeBase()); c.visible = S.showEdges || hv || S.view !== &#39;3d&#39;; }
+      if (c.isMesh) { const hv = c.userData.key ? S.hoverE === c.userData.key : S.hoverW !== null &amp;&amp; c.userData.id === S.hoverW; if (!c.userData.on &amp;&amp; c.material.emissive) c.material.emissive.setHex(hv ? 0x3a2f10 : 0x000000); continue; }
+      let hv, on; if (c.userData.ekey) { hv = S.hoverE === c.userData.ekey; on = S.esel === c.userData.ekey; } else if (c.userData.wid !== undefined) { hv = S.hoverW === c.userData.wid; on = S.sel.includes(c.userData.wid); } else continue;
+      c.material.color.setHex(hv ? HOVER_EDGE : on ? 0x6aa6ff : edgeBase()); c.visible = S.showEdges || hv || S.view !== &#39;3d&#39;;
     }
     for (const c of gridsGroup.children) { const hv = S.hoverG !== null &amp;&amp; c.userData.gid === S.hoverG; c.material.color.setHex(hv ? HOVER_GRID : c.userData.on ? 0x6aa6ff : 0xe0566e); }
     for (const b of bubs) b.el.classList.toggle(&#39;hv&#39;, S.hoverG === b.g.id);
     redraw();
   }
+  /* trong mặt bằng, cửa đi / cửa sổ chọn bằng hình 2D (vì khối cửa nằm dưới đoạn tường phía trên cửa) */
+  function hit2d(e) {
+    if (S.view !== &#39;plan&#39;) return null; const raw = groundAt(e); if (!raw) return null; placeCamera();
+    for (const o of doc.openings) { if (!vis(o.kind === &#39;door&#39; ? &#39;doors&#39; : &#39;windows&#39;)) continue; const g = doc.openingGeom(o); if (!g) continue; const dx = (raw[0] - g.c[0]) * g.u[0] + (raw[1] - g.c[1]) * g.u[1], dy = (raw[0] - g.c[0]) * g.n[0] + (raw[1] - g.c[1]) * g.n[1], hi = Math.max(g.eL, g.eR) + 60, lo = Math.min(g.eL, g.eR) - 60; if (Math.abs(dx) &lt;= o.w / 2 + 30 &amp;&amp; dy &gt;= (o.kind === &#39;door&#39; ? lo - o.w : lo) &amp;&amp; dy &lt;= (o.kind === &#39;door&#39; ? hi + o.w : hi)) { if (o.kind === &#39;door&#39; || (dy &gt;= lo &amp;&amp; dy &lt;= hi)) return &#39;o&#39; + o.id; } }
+    return null;
+  }
   function updateHover(e) {
-    let w = null, g = null;
+    let w = null, g = null, el = null;
     if (e &amp;&amp; !nav &amp;&amp; !selBox &amp;&amp; !zd &amp;&amp; !gd) {
       placeCamera(); setNdc(e); raycaster.setFromCamera(ndc, cam); const hit = raycaster.intersectObjects(wallsGroup.children.filter((c) =&gt; c.isMesh), false)[0];
-      if (hit) w = hit.object.userData.id; else if (S.tool === &#39;select&#39;) g = hitGrid(e);
+      if (hit) { if (hit.object.userData.key) el = hit.object.userData.key; else w = hit.object.userData.id; } else if (S.tool === &#39;select&#39;) g = hitGrid(e);
+      if (S.tool === &#39;select&#39;) { const k2 = hit2d(e); if (k2) { el = k2; w = null; g = null; } }
     }
-    if (w === S.hoverW &amp;&amp; g === S.hoverG) return; S.hoverW = w; S.hoverG = g; applyHover();
-    canvas.style.cursor = (w !== null || g !== null) ? &#39;pointer&#39; : (S.tool === &#39;wall&#39; || S.tool === &#39;grid&#39; ? &#39;crosshair&#39; : &#39;default&#39;);
+    if (w === S.hoverW &amp;&amp; g === S.hoverG &amp;&amp; el === S.hoverE) return; S.hoverW = w; S.hoverG = g; S.hoverE = el; applyHover();
+    canvas.style.cursor = (w !== null || g !== null || el !== null) ? &#39;pointer&#39; : (S.tool === &#39;wall&#39; || S.tool === &#39;grid&#39; ? &#39;crosshair&#39; : &#39;default&#39;);
   }
-  canvas.addEventListener(&#39;pointerleave&#39;, () =&gt; { if (S.hoverW !== null || S.hoverG !== null) { S.hoverW = null; S.hoverG = null; applyHover(); } });
+  canvas.addEventListener(&#39;pointerleave&#39;, () =&gt; { if (S.hoverW !== null || S.hoverG !== null || S.hoverE) { S.hoverW = null; S.hoverG = null; S.hoverE = null; applyHover(); } });
   $(&#39;#bubbles&#39;).addEventListener(&#39;pointerover&#39;, (e) =&gt; { const b = e.target.closest(&#39;.bub&#39;); if (b &amp;&amp; S.tool === &#39;select&#39;) { S.hoverW = null; S.hoverG = +b.dataset.gid; applyHover(); } });
   $(&#39;#bubbles&#39;).addEventListener(&#39;pointerout&#39;, (e) =&gt; { if (e.target.closest(&#39;.bub&#39;) &amp;&amp; S.hoverG !== null) { S.hoverG = null; applyHover(); } });
-  function selectDim(id) { S.lsel = null; S.sel = []; S.gsel = null; S.dsel = id; rebuild(); renderAll(); }
+  function selectDim(id) { S.esel = null; S.lsel = null; S.sel = []; S.gsel = null; S.dsel = id; rebuild(); renderAll(); }
   /* ---------- kích thước (annotate): chọn cạnh tham chiếu — rê chuột vào cạnh nào cạnh đó sáng lên ---------- */
   const sameRef = (a, b) =&gt; a &amp;&amp; b &amp;&amp; a.t === b.t &amp;&amp; a.id === b.id &amp;&amp; (a.e || 0) === (b.e || 0);
   function dimCands() {
@@ -7143,21 +7236,64 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
   }
   /* ---------- bản vẽ 2D: mặt bằng vẽ bằng nét trắng theo View Range (nét đậm ở chỗ bị cắt), mặt đứng có ẩn nét khuất + đường mức ---------- */
   let planHtmlLast = &#39;&#39;;
+  const fx = (q) =&gt; q[0].toFixed(1) + &#39; &#39; + q[1].toFixed(1);
+  const elemOf = (k) =&gt; (!k ? null : k[0] === &#39;f&#39; ? doc.floor(+k.slice(1)) : k[0] === &#39;c&#39; ? doc.column(+k.slice(1)) : k[0] === &#39;o&#39; ? doc.opening(+k.slice(1)) : null);
+  const eCls = (k) =&gt; (S.esel === k ? &#39; sel&#39; : &#39;&#39;) + (S.hoverE === k ? &#39; hv&#39; : &#39;&#39;);
+  function planUnder(z) {
+    let h = &#39;&#39;; if (!vis(&#39;floors&#39;)) return h;
+    for (const f of doc.floors) { let c = doc.classZ(doc.floorZ(f), S.planLevel, z); if (c === &#39;beyond&#39;) c = &#39;proj&#39;; if (c) h += &#39;&lt;g class=&quot;pw &#39; + c + eCls(&#39;f&#39; + f.id) + &#39;&quot;&gt;&lt;path class=&quot;pl&quot; d=&quot;M&#39; + f.pts.map(sp2).map(fx).join(&#39;L&#39;) + &#39;Z&quot;/&gt;&lt;/g&gt;&#39;; }
+    return h;
+  }
+  /* ký hiệu cửa trong mặt bằng: khoét nền chỗ cửa, hai mép cửa, cửa sổ có 4 nét, cửa đi có cánh và cung mở */
+  function openSym(o, g, cls, extra) {
+    const pt = (b, du, dn) =&gt; sp2([b[0] + g.u[0] * du + g.n[0] * dn, b[1] + g.u[1] * du + g.n[1] * dn]), hi = Math.max(g.eL, g.eR), lo = Math.min(g.eL, g.eR), pf = (q) =&gt; fx(q), ln = (p, q) =&gt; &#39;M&#39; + pf(p) + &#39;L&#39; + pf(q);
+    const cov = &#39;&lt;path class=&quot;ocov&quot; d=&quot;M&#39; + [pt(g.p0, 0, hi + 3), pt(g.p1, 0, hi + 3), pt(g.p1, 0, lo - 3), pt(g.p0, 0, lo - 3)].map(pf).join(&#39;L&#39;) + &#39;Z&quot;/&gt;&#39;;
+    let d = ln(pt(g.p0, 0, lo), pt(g.p0, 0, hi)) + ln(pt(g.p1, 0, lo), pt(g.p1, 0, hi)), arc = &#39;&#39;;
+    if (o.kind === &#39;window&#39;) { const t = hi - lo; for (const dn of [lo, hi, (lo + hi) / 2 - t / 6, (lo + hi) / 2 + t / 6]) d += ln(pt(g.p0, 0, dn), pt(g.p1, 0, dn)); }
+    else {
+      const hg = o.hand &gt;= 0 ? g.p0 : g.p1, ot = o.hand &gt;= 0 ? g.p1 : g.p0, sd = o.swing &gt;= 0 ? 1 : -1, H = pt(hg, 0, 0), Ee = pt(hg, 0, sd * o.w), O = pt(ot, 0, 0), r = Math.hypot(Ee[0] - H[0], Ee[1] - H[1]), cr = (Ee[0] - H[0]) * (O[1] - H[1]) - (Ee[1] - H[1]) * (O[0] - H[0]);
+      d += ln(H, Ee); arc = &#39;&lt;path class=&quot;pl arc&quot; d=&quot;M&#39; + pf(Ee) + &#39;A&#39; + r.toFixed(1) + &#39; &#39; + r.toFixed(1) + &#39; 0 0 &#39; + (cr &gt; 0 ? 1 : 0) + &#39; &#39; + pf(O) + &#39;&quot;/&gt;&#39;;
+    }
+    return { cov, sym: &#39;&lt;g class=&quot;pw &#39; + cls + &#39; opn&#39; + (extra || &#39;&#39;) + &#39;&quot;&gt;&lt;path class=&quot;pl&quot; d=&quot;&#39; + d + &#39;&quot;/&gt;&#39; + arc + &#39;&lt;/g&gt;&#39; };
+  }
+  function planOver(z) {
+    let h = &#39;&#39;, cov = &#39;&#39;, sym = &#39;&#39;;
+    if (vis(&#39;columns&#39;)) for (const c of doc.columns) {
+      const cls = doc.classZ(doc.columnZ(c), S.planLevel, z); if (!cls) continue; const P = doc.columnPolygon(c).map(sp2).map(fx).join(&#39;L&#39;), fill = styleOf() === &#39;shaded&#39; ? &#39; style=&quot;fill:&#39; + c.color + &#39;;fill-opacity:.85&quot;&#39; : &#39;&#39;;
+      h += &#39;&lt;g class=&quot;pw &#39; + cls + eCls(&#39;c&#39; + c.id) + &#39;&quot;&gt;&#39; + (cls === &#39;cut&#39; ? &#39;&lt;path class=&quot;pf&quot;&#39; + fill + &#39; d=&quot;M&#39; + P + &#39;Z&quot;/&gt;&#39; : &#39;&#39;) + &#39;&lt;path class=&quot;pl&quot; d=&quot;M&#39; + P + &#39;Z&quot;/&gt;&lt;/g&gt;&#39;;
+    }
+    for (const o of doc.openings) {
+      if (!vis(o.kind === &#39;door&#39; ? &#39;doors&#39; : &#39;windows&#39;)) continue; const w = doc.wall(o.wall), g = doc.openingGeom(o), wc = w &amp;&amp; doc.planClass(w, S.planLevel, z); if (!g || !wc) continue;
+      const r = openSym(o, g, wc === &#39;beyond&#39; ? &#39;beyond&#39; : &#39;proj&#39;, eCls(&#39;o&#39; + o.id)); cov += r.cov; sym += r.sym;
+    }
+    if ((S.tool === &#39;door&#39; || S.tool === &#39;window&#39;) &amp;&amp; S.og) {
+      const k = S.tool, o = Object.assign({ id: 0, kind: k, wall: S.og.w.id, t: S.og.t, hand: S.ohand || 1, swing: S.og.swing }, S.odef[k]), L = doc.length(S.og.w); o.t = Math.max(o.w / 2, Math.min(L - o.w / 2, o.t));
+      const g = doc.openingGeom(o), ok = doc._openFits(o, o.t, 0); if (g) { const r = openSym(o, g, &#39;proj&#39;, ok ? &#39; ghostok&#39; : &#39; ghostbad&#39;); cov += r.cov; sym += r.sym; }
+    }
+    if (S.tool === &#39;column&#39; &amp;&amp; S.curP) { const P = doc.columnPolygon(Object.assign({ p: S.curP, rot: 0 }, S.cdef)).map(sp2).map(fx).join(&#39;L&#39;); h += &#39;&lt;g class=&quot;pw proj ghostok&quot;&gt;&lt;path class=&quot;pl&quot; d=&quot;M&#39; + P + &#39;Z&quot;/&gt;&lt;/g&gt;&#39;; }
+    if (S.tool === &#39;floor&#39; &amp;&amp; S.fp &amp;&amp; S.fp.length &amp;&amp; S.curP) {
+      const pts = S.fshape === &#39;rect&#39; ? (() =&gt; { const a0 = S.fp[0], b0 = S.curP; return [[a0[0], a0[1]], [b0[0], a0[1]], [b0[0], b0[1]], [a0[0], b0[1]]]; })() : S.fp.concat([S.curP]);
+      h += &#39;&lt;g class=&quot;pw proj ghostok&quot;&gt;&lt;path class=&quot;pl&quot; d=&quot;M&#39; + pts.map(sp2).map(fx).join(&#39;L&#39;) + (S.fshape === &#39;rect&#39; || pts.length &gt; 2 ? &#39;Z&#39; : &#39;&#39;) + &#39;&quot;/&gt;&lt;/g&gt;&#39;;
+    }
+    return h + cov + sym;
+  }
   function updatePlanSvg() {
     annot(); const el = $(&#39;#planSvg&#39;); let h = &#39;&#39;;
     if (S.view === &#39;plan&#39;) {
       placeCamera(); const z = doc.vrZ(S.planLevel), rank = { beyond: 0, proj: 1, cut: 2 }, items = [];
-      for (const w of doc.walls) { const c = doc.planClass(w, S.planLevel, z); if (c) items.push([c, w]); }
+      if (vis(&#39;walls&#39;)) for (const w of doc.walls) { const c = doc.planClass(w, S.planLevel, z); if (c) items.push([c, w]); }
+      h += planUnder(z);
       items.sort((a, b) =&gt; rank[a[0]] - rank[b[0]]);
       for (const [c, w] of items) {
         const P = doc.wallPolygon(w).map(sp2), f = (q) =&gt; q[0].toFixed(1) + &#39; &#39; + q[1].toFixed(1), cls = &#39;pw &#39; + c + (S.sel.includes(w.id) ? &#39; sel&#39; : &#39;&#39;) + (S.hoverW === w.id ? &#39; hv&#39; : &#39;&#39;);
         let d = &#39;M&#39; + f(P[0]) + &#39;L&#39; + f(P[1]) + &#39;M&#39; + f(P[3]) + &#39;L&#39; + f(P[2]); // hai mặt tường
         if (!doc.isJoined(w, &#39;b&#39;)) d += &#39;M&#39; + f(P[1]) + &#39;L&#39; + f(P[2]); if (!doc.isJoined(w, &#39;a&#39;)) d += &#39;M&#39; + f(P[0]) + &#39;L&#39; + f(P[3]); // đầu tường chỉ vẽ khi không nối với tường khác
-        h += &#39;&lt;g class=&quot;&#39; + cls + &#39;&quot;&gt;&#39; + (c === &#39;cut&#39; ? &#39;&lt;path class=&quot;pf&quot; d=&quot;M&#39; + P.map(f).join(&#39;L&#39;) + &#39;Z&quot;/&gt;&#39; : &#39;&#39;) + &#39;&lt;path class=&quot;pl&quot; d=&quot;&#39; + d + &#39;&quot;/&gt;&lt;/g&gt;&#39;;
+        h += &#39;&lt;g class=&quot;&#39; + cls + &#39;&quot;&gt;&#39; + (c === &#39;cut&#39; ? &#39;&lt;path class=&quot;pf&quot;&#39; + (styleOf() === &#39;shaded&#39; ? &#39; style=&quot;fill:&#39; + doc.group(w.grp).color + &#39;;fill-opacity:.8&quot;&#39; : &#39;&#39;) + &#39; d=&quot;M&#39; + P.map(f).join(&#39;L&#39;) + &#39;Z&quot;/&gt;&#39; : &#39;&#39;) + &#39;&lt;path class=&quot;pl&quot; d=&quot;&#39; + d + &#39;&quot;/&gt;&lt;/g&gt;&#39;;
       }
+      h += planOver(z);
     } else if (S.view !== &#39;3d&#39;) {
       placeCamera(); const [w] = size();
-      for (const l of doc.levels) { const y = proj3(0, 0, l.elev)[1]; h += &#39;&lt;g class=&quot;lv&#39; + (S.lsel === l.id ? &#39; sel&#39; : &#39;&#39;) + &#39;&quot;&gt;&lt;line x1=&quot;0&quot; y1=&quot;&#39; + y.toFixed(1) + &#39;&quot; x2=&quot;&#39; + w + &#39;&quot; y2=&quot;&#39; + y.toFixed(1) + &#39;&quot;/&gt;&lt;text x=&quot;&#39; + (w - 8) + &#39;&quot; y=&quot;&#39; + (y - 4).toFixed(1) + &#39;&quot; text-anchor=&quot;end&quot;&gt;&#39; + esc(l.name) + &#39;  &#39; + (l.elev &gt;= 0 ? &#39;+&#39; : &#39;-&#39;) + (Math.abs(l.elev) / 1000).toFixed(3) + &#39;&lt;/text&gt;&lt;/g&gt;&#39;; }
+      if (vis(&#39;levels&#39;)) for (const l of doc.levels) { const y = proj3(0, 0, l.elev)[1]; h += &#39;&lt;g class=&quot;lv&#39; + (S.lsel === l.id ? &#39; sel&#39; : &#39;&#39;) + &#39;&quot;&gt;&lt;line x1=&quot;0&quot; y1=&quot;&#39; + y.toFixed(1) + &#39;&quot; x2=&quot;&#39; + w + &#39;&quot; y2=&quot;&#39; + y.toFixed(1) + &#39;&quot;/&gt;&lt;text x=&quot;&#39; + (w - 8) + &#39;&quot; y=&quot;&#39; + (y - 4).toFixed(1) + &#39;&quot; text-anchor=&quot;end&quot;&gt;&#39; + esc(l.name) + &#39;  &#39; + (l.elev &gt;= 0 ? &#39;+&#39; : &#39;-&#39;) + (Math.abs(l.elev) / 1000).toFixed(3) + &#39;&lt;/text&gt;&lt;/g&gt;&#39;; }
     }
     if (S.tool === &#39;level&#39; &amp;&amp; S.lghost != null &amp;&amp; S.view !== &#39;plan&#39; &amp;&amp; S.view !== &#39;3d&#39;) { const [w] = size(), y = proj3(0, 0, S.lghost)[1]; h += &#39;&lt;g class=&quot;lv ghost&quot;&gt;&lt;line x1=&quot;0&quot; y1=&quot;&#39; + y.toFixed(1) + &#39;&quot; x2=&quot;&#39; + w + &#39;&quot; y2=&quot;&#39; + y.toFixed(1) + &#39;&quot;/&gt;&lt;text x=&quot;&#39; + (w - 8) + &#39;&quot; y=&quot;&#39; + (y - 4).toFixed(1) + &#39;&quot; text-anchor=&quot;end&quot;&gt;&#39; + (S.lghost &gt;= 0 ? &#39;+&#39; : &#39;-&#39;) + (Math.abs(S.lghost) / 1000).toFixed(3) + &#39;&lt;/text&gt;&lt;/g&gt;&#39;; }
     if (h !== planHtmlLast) { planHtmlLast = h; el.innerHTML = h; }
@@ -7166,7 +7302,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
   function updateDims() {
     annot(); const el = $(&#39;#dimSvg&#39;); let h = &#39;&#39;;
     if (S.view === &#39;plan&#39;) {
-      placeCamera(); for (const d of doc.dims) h += dimSvg(d, S.dsel === d.id ? &#39;sel&#39; : &#39;&#39;);
+      placeCamera(); if (vis(&#39;dims&#39;)) for (const d of doc.dims) h += dimSvg(d, S.dsel === d.id ? &#39;sel&#39; : &#39;&#39;);
       if (S.tool === &#39;dim&#39;) {
         const cands = dimCands(), seg = (ref, c) =&gt; { const k = cands.find((x) =&gt; sameRef(x.ref, ref)); if (!k) return &#39;&#39;; const a = sp2(k.a), b = sp2(k.b); return &#39;&lt;line class=&quot;&#39; + c + &#39;&quot; x1=&quot;&#39; + a[0].toFixed(1) + &#39;&quot; y1=&quot;&#39; + a[1].toFixed(1) + &#39;&quot; x2=&quot;&#39; + b[0].toFixed(1) + &#39;&quot; y2=&quot;&#39; + b[1].toFixed(1) + &#39;&quot;/&gt;&#39;; };
         const refs = S.dr ? S.dr.refs : []; for (const r of refs) h += seg(r, &#39;pk&#39;); if (S.dhover &amp;&amp; refs.length &lt; 2 &amp;&amp; !refs.some((r) =&gt; sameRef(r, S.dhover))) h += seg(S.dhover, &#39;hv&#39;);
@@ -7176,17 +7312,37 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     if (h !== dimHtmlLast) { dimHtmlLast = h; el.innerHTML = h; }
   }
   $(&#39;#dimSvg&#39;).addEventListener(&#39;pointerdown&#39;, (e) =&gt; { const g = e.target.closest(&#39;[data-did]&#39;); if (!g || e.button !== 0 || S.tool !== &#39;select&#39;) return; e.stopPropagation(); e.preventDefault(); selectDim(+g.dataset.did); });
-  function selectGrid(id) { S.lsel = null; S.sel = []; S.dsel = null; S.gsel = id; rebuild(); renderAll(); }
-  const edgeBase = () =&gt; (S.view === &#39;3d&#39; ? 0x1b1f27 : 0xeef2f8);
+  function selectGrid(id) { S.esel = null; S.lsel = null; S.sel = []; S.dsel = null; S.gsel = id; rebuild(); renderAll(); }
+  const styleOf = () =&gt; (S.wire ? &#39;wire&#39; : (doc.viewProp(vkey()).style || (S.view === &#39;3d&#39; ? &#39;shaded&#39; : &#39;hidden&#39;)));
+  const edgeBase = () =&gt; { const s = styleOf(); return s === &#39;shaded&#39; || s === &#39;consistent&#39; ? 0x1b1f27 : 0xeef2f8; };
+  const CATS = [[&#39;walls&#39;, &#39;Tường&#39;], [&#39;floors&#39;, &#39;Sàn&#39;], [&#39;columns&#39;, &#39;Cột&#39;], [&#39;doors&#39;, &#39;Cửa đi&#39;], [&#39;windows&#39;, &#39;Cửa sổ&#39;], [&#39;grids&#39;, &#39;Lưới trục&#39;], [&#39;dims&#39;, &#39;Kích thước&#39;], [&#39;levels&#39;, &#39;Cao độ (Tầng)&#39;], [&#39;sections&#39;, &#39;Mặt cắt&#39;]];
+  const vis = (cat) =&gt; { const v = doc.viewProp(vkey()).vis; return !v || v[cat] !== false; };
+  function prismGeo(poly, hMm) { const geo = new T.ExtrudeGeometry(new T.Shape(poly.map((p) =&gt; new T.Vector2(p[0] * MM, p[1] * MM))), { depth: hMm * MM, bevelEnabled: false }); geo.rotateX(-Math.PI / 2); return geo; }
+  function solidMat(color) {
+    const st = styleOf(), flat = S.view !== &#39;3d&#39;;
+    if (st === &#39;wire&#39;) return flat ? new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false }) : new T.MeshStandardMaterial({ color, wireframe: true });
+    const m = st === &#39;hidden&#39; ? new T.MeshBasicMaterial({ color: 0x1a2130 }) : new T.MeshStandardMaterial({ color: st === &#39;consistent&#39; ? 0xaeb6c4 : color, roughness: 0.92, metalness: 0 });
+    m.polygonOffset = true; m.polygonOffsetFactor = 1; m.polygonOffsetUnits = 1; return m;
+  }
+  /* mỗi khối: một mesh (để chọn / che nét khuất) + các cạnh; mud / eud: userData của mesh và của cạnh */
+  function addSolid(poly, z0, z1, color, mud, eud, on) {
+    const geo = prismGeo(poly, z1 - z0), mesh = new T.Mesh(geo, solidMat(color)); mesh.position.y = z0 * MM; Object.assign(mesh.userData, mud, { on });
+    if (on &amp;&amp; mesh.material.emissive) mesh.material.emissive = new T.Color(0x1c4a9a); wallsGroup.add(mesh);
+    const em = new T.LineBasicMaterial({ color: on ? 0x6aa6ff : edgeBase() }); if (styleOf() === &#39;wire&#39; &amp;&amp; S.view !== &#39;3d&#39;) em.depthTest = false;
+    const ed = new T.LineSegments(new T.EdgesGeometry(geo, 25), em); ed.visible = S.showEdges || S.view !== &#39;3d&#39;; Object.assign(ed.userData, eud); ed.position.y = z0 * MM; wallsGroup.add(ed); return mesh;
+  }
   function rebuild() {
     disposeGroup(wallsGroup);
-    for (const w of doc.walls) {
+    if (vis(&#39;walls&#39;)) for (const w of doc.walls) {
       const g = doc.group(w.grp), on = S.sel.includes(w.id);
-      for (const sl of doc.wallSlabs(w)) { // mỗi khối: chỗ giao tường vát góc, phần nhô lên/xuống ngoài chỗ giao cắt vuông góc
-        const { geo, mesh } = prism(sl.poly, sl.z1 - sl.z0, g.color); if (S.view !== &#39;3d&#39;) { mesh.material.colorWrite = false; mesh.material.polygonOffset = true; mesh.material.polygonOffsetFactor = 1; mesh.material.polygonOffsetUnits = 1; } // bản vẽ 2D: khối chỉ che nét khuất
-        mesh.position.y = sl.z0 * MM; mesh.userData.id = w.id; mesh.userData.on = on; if (on) mesh.material.emissive = new T.Color(0x1c4a9a); wallsGroup.add(mesh);
-        const ed = new T.LineSegments(new T.EdgesGeometry(geo, 25), new T.LineBasicMaterial({ color: on ? 0x6aa6ff : edgeBase() })); ed.visible = S.showEdges || S.view !== &#39;3d&#39;; ed.userData.wid = w.id; ed.position.y = sl.z0 * MM; wallsGroup.add(ed);
-      }
+      for (const sl of doc.wallPieces(w)) addSolid(sl.poly, sl.z0, sl.z1, g.color, { id: w.id }, { wid: w.id }, on); // chỗ giao tường vát góc, phần nhô ngoài chỗ giao cắt vuông góc, có khoét cửa
+    }
+    if (vis(&#39;floors&#39;)) for (const f of doc.floors) { const z = doc.floorZ(f), k = &#39;f&#39; + f.id; addSolid(f.pts, z.z0, z.z1, f.color, { key: k }, { ekey: k }, S.esel === k); }
+    if (vis(&#39;columns&#39;)) for (const c of doc.columns) { const z = doc.columnZ(c), k = &#39;c&#39; + c.id; addSolid(doc.columnPolygon(c), z.z0, z.z1, c.color, { key: k }, { ekey: k }, S.esel === k); }
+    for (const o of doc.openings) {
+      if (!vis(o.kind === &#39;door&#39; ? &#39;doors&#39; : &#39;windows&#39;)) continue; const g = doc.openingGeom(o); if (!g) continue; const k = &#39;o&#39; + o.id, hw = o.kind === &#39;door&#39; ? 22 : 12;
+      const poly = [[g.p0[0] + g.n[0] * hw, g.p0[1] + g.n[1] * hw], [g.p1[0] + g.n[0] * hw, g.p1[1] + g.n[1] * hw], [g.p1[0] - g.n[0] * hw, g.p1[1] - g.n[1] * hw], [g.p0[0] - g.n[0] * hw, g.p0[1] - g.n[1] * hw]];
+      const m = addSolid(poly, g.z0, g.z1, o.kind === &#39;door&#39; ? &#39;#8a6a4a&#39; : &#39;#8fb8d8&#39;, { key: k }, { ekey: k }, S.esel === k); if (o.kind === &#39;window&#39; &amp;&amp; m.material.color &amp;&amp; styleOf() === &#39;shaded&#39;) { m.material.transparent = true; m.material.opacity = 0.5; m.material.depthWrite = false; }
     }
     gridGroup.visible = S.showGrid; wallsGroup.visible = S.view !== &#39;plan&#39;; rebuildGrids(); applyHover(); redraw();
   }
@@ -7225,6 +7381,14 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     const apply = () =&gt; { const o = read(), err = doc.vrError(lv, o); $(&#39;#vrErr&#39;, m).textContent = err; if (err) return false; pushUndo(); doc.setViewRange(lv, o); changed(); return true; };
     m.addEventListener(&#39;input&#39;, () =&gt; { $(&#39;#vrErr&#39;, m).textContent = doc.vrError(lv, read()); });
     m.addEventListener(&#39;click&#39;, (e) =&gt; { const b = e.target.closest(&#39;[data-vr]&#39;); if (!b) { if (e.target === m) m.remove(); return; } const a = b.dataset.vr; if (a === &#39;cancel&#39;) m.remove(); else if (a === &#39;apply&#39;) apply(); else if (a === &#39;ok&#39; &amp;&amp; apply()) m.remove(); });
+  }
+  function openVV() {
+    const old = document.getElementById(&#39;vvModal&#39;); if (old) old.remove(); const m = document.createElement(&#39;div&#39;); m.id = &#39;vvModal&#39;; m.className = &#39;modal&#39;;
+    const body = () =&gt; CATS.map(([k, l]) =&gt; &#39;&lt;label class=&quot;vvrow&quot;&gt;&lt;input type=&quot;checkbox&quot; data-cat=&quot;&#39; + k + &#39;&quot;&#39; + (vis(k) ? &#39; checked&#39; : &#39;&#39;) + &#39;&gt; &#39; + esc(l) + &#39;&lt;/label&gt;&#39;).join(&#39;&#39;);
+    m.innerHTML = &#39;&lt;div class=&quot;dlg&quot;&gt;&lt;div class=&quot;dh&quot;&gt;Ẩn / hiện hạng mục — &#39; + esc(S.view === &#39;plan&#39; ? &#39;Mặt bằng&#39; : VIEWS[S.view]) + &#39;&lt;button class=&quot;x&quot; data-vv=&quot;close&quot;&gt;✕&lt;/button&gt;&lt;/div&gt;&lt;div class=&quot;db&quot; style=&quot;display:block&quot;&gt;&lt;div id=&quot;vvList&quot;&gt;&#39; + body() + &#39;&lt;/div&gt;&lt;p class=&quot;vrerr&quot; style=&quot;color:#9aa7bd&quot;&gt;Chỉ áp dụng cho view đang mở.&lt;/p&gt;&lt;/div&gt;&lt;div class=&quot;df&quot;&gt;&lt;button class=&quot;btn&quot; data-vv=&quot;close&quot;&gt;Đóng&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;&#39;;
+    document.body.appendChild(m);
+    m.addEventListener(&#39;change&#39;, (e) =&gt; { const c = e.target.closest(&#39;[data-cat]&#39;); if (!c) return; commit(() =&gt; { const v = Object.assign({}, doc.viewProp(vkey()).vis); v[c.dataset.cat] = c.checked; doc.setViewProp(vkey(), { vis: v }); }); });
+    m.addEventListener(&#39;click&#39;, (e) =&gt; { if (e.target === m || e.target.closest(&#39;[data-vv=close]&#39;)) m.remove(); });
   }
   function vrSketch() { return &#39;&lt;svg viewBox=&quot;0 0 200 150&quot;&gt;&lt;rect x=&quot;10&quot; y=&quot;10&quot; width=&quot;150&quot; height=&quot;130&quot; fill=&quot;none&quot; stroke=&quot;#3a4560&quot;/&gt;&lt;g stroke-dasharray=&quot;4 3&quot; stroke=&quot;#e0566e&quot;&gt;&lt;line x1=&quot;10&quot; y1=&quot;22&quot; x2=&quot;190&quot; y2=&quot;22&quot;/&gt;&lt;line x1=&quot;10&quot; y1=&quot;60&quot; x2=&quot;190&quot; y2=&quot;60&quot;/&gt;&lt;line x1=&quot;10&quot; y1=&quot;108&quot; x2=&quot;190&quot; y2=&quot;108&quot;/&gt;&lt;line x1=&quot;10&quot; y1=&quot;130&quot; x2=&quot;190&quot; y2=&quot;130&quot;/&gt;&lt;/g&gt;&lt;g fill=&quot;#c4cbe0&quot; font-size=&quot;9&quot;&gt;&lt;text x=&quot;164&quot; y=&quot;20&quot;&gt;1 Trên&lt;/text&gt;&lt;text x=&quot;164&quot; y=&quot;58&quot;&gt;2 Cắt&lt;/text&gt;&lt;text x=&quot;164&quot; y=&quot;106&quot;&gt;3 Dưới&lt;/text&gt;&lt;text x=&quot;164&quot; y=&quot;128&quot;&gt;4 Sâu&lt;/text&gt;&lt;/g&gt;&lt;rect x=&quot;40&quot; y=&quot;22&quot; width=&quot;14&quot; height=&quot;108&quot; fill=&quot;#b8c4dd&quot; opacity=&quot;.35&quot;/&gt;&lt;rect x=&quot;40&quot; y=&quot;60&quot; width=&quot;14&quot; height=&quot;70&quot; fill=&quot;#fff&quot; opacity=&quot;.35&quot;/&gt;&lt;/svg&gt;&#39;; }
   /* ---------- Di chuyển / Sao chép / Dán ---------- */
@@ -7365,6 +7529,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     if (mv) { cancelMove(); }
     if (S.dr) { S.dr = null; S.dhover = null; renderAll(); redraw(); }
     if (S.gp) { S.gp = null; S.gripRef = null; ghost(null); hideMarks(); renderAll(); }
+    if (S.fp) { S.fp = null; S.gripRef = null; hideMarks(); renderAll(); redraw(); }
     if (!S.draft) return; const d = S.draft; S.draft = null; S.num = &#39;&#39;; if (!d.added) S.undo.pop(); // chưa vẽ đoạn nào thì bỏ bước hoàn tác thừa
     ghost(null); hideMarks(); renderAll();
   }
@@ -7405,7 +7570,18 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
       if (ex) return toast(&#39;Đã có cao độ &#39; + z + &#39; mm (&#39; + ex.name + &#39;).&#39;, &#39;err&#39;);
       let nl; commit(() =&gt; { nl = doc.addLevel(z); }); S.lsel = null; renderAll(); toast(&#39;Đã tạo &#39; + nl.name + &#39; tại +&#39; + (z / 1000).toFixed(3) + &#39; m&#39;, &#39;ok&#39;); return;
     }
-    if (S.tool === &#39;select&#39; &amp;&amp; S.view !== &#39;plan&#39; &amp;&amp; S.view !== &#39;3d&#39;) { const lv = pickLevel(e); if (lv) { S.sel = []; S.gsel = null; S.dsel = null; S.lsel = lv.id; rebuild(); renderAll(); return; } }
+    if (S.tool === &#39;door&#39; || S.tool === &#39;window&#39;) {
+      S.og = wallUnder(e) || S.og; if (!S.og) return toast(&#39;Rê chuột vào một tường rồi bấm để đặt &#39; + (S.tool === &#39;door&#39; ? &#39;cửa đi&#39; : &#39;cửa sổ&#39;) + &#39;.&#39;, &#39;err&#39;);
+      const k = S.tool, og = S.og; pushUndo(); const o = doc.addOpening(k, og.w.id, og.t, Object.assign({ hand: S.ohand || 1, swing: og.swing }, S.odef[k])); if (!o) { S.undo.pop(); return toast(&#39;Không đủ chỗ trên tường hoặc chồng lên cửa khác.&#39;, &#39;err&#39;); } changed(); return;
+    }
+    if (S.tool === &#39;column&#39;) { const raw = groundAt(e); if (!raw) return; const sn = snapPlan(e, raw), base = S.view === &#39;plan&#39; ? S.planLevel : doc.levels[0].id; commit(() =&gt; { doc.addColumn(sn.p, Object.assign({}, S.cdef, { base })); }); return; }
+    if (S.tool === &#39;floor&#39;) {
+      if (S.view !== &#39;plan&#39;) return toast(&#39;Vẽ sàn trong Mặt bằng.&#39;, &#39;err&#39;); const raw = groundAt(e); if (!raw) return; const sn = snapPlan(e, raw); S.curP = sn.p;
+      if (S.fshape === &#39;rect&#39;) { if (!S.fp) { S.fp = [sn.p]; S.gripRef = null; syncTools(); redraw(); return; } const a0 = S.fp[0], b0 = sn.p; S.fp = null; S.gripRef = null; finishFloor([[a0[0], a0[1]], [b0[0], a0[1]], [b0[0], b0[1]], [a0[0], b0[1]]]); return; }
+      const first = S.fp &amp;&amp; S.fp[0]; if (S.fp &amp;&amp; S.fp.length &gt;= 3) { const s0 = toScreen(first), s1 = toScreen(sn.p); if (Math.hypot(s0[0] - s1[0], s0[1] - s1[1]) &lt; 12) { const pts = S.fp; S.fp = null; S.gripRef = null; finishFloor(pts); return; } }
+      S.fp = (S.fp || []).concat([sn.p]); S.gripRef = sn.p; syncTools(); redraw(); return;
+    }
+    if (S.tool === &#39;select&#39; &amp;&amp; S.view !== &#39;plan&#39; &amp;&amp; S.view !== &#39;3d&#39;) { const lv = pickLevel(e); if (lv) { S.esel = null; S.sel = []; S.gsel = null; S.dsel = null; S.lsel = lv.id; rebuild(); renderAll(); return; } }
     if (S.tool === &#39;move&#39; || S.tool === &#39;copy&#39;) {
       if (S.view === &#39;front&#39; || S.view === &#39;back&#39; || S.view === &#39;left&#39; || S.view === &#39;right&#39;) return toast(&#39;Di chuyển / sao chép trong Mặt bằng hoặc 3D.&#39;, &#39;err&#39;);
       if (!hasSelection()) { pickWall(e); if (hasSelection()) syncTools(); return; }
@@ -7486,6 +7662,15 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     placeCamera(); setNdc(e); raycaster.setFromCamera(ndc, cam); cam.getWorldDirection(zv); zv.y = 0; if (zv.lengthSq() &lt; 1e-9) return null; zv.normalize();
     zPlane.setFromNormalAndCoplanarPoint(zv, zp.set(mx * MM, 0, -my * MM)); const hit = new T.Vector3(); return raycaster.ray.intersectPlane(zPlane, hit) ? hit.y / MM : null;
   }
+  function wallUnder(e) {
+    let p = null;
+    if (S.view === &#39;plan&#39;) p = groundAt(e); else { placeCamera(); setNdc(e); raycaster.setFromCamera(ndc, cam); const hit = raycaster.intersectObjects(wallsGroup.children.filter((c) =&gt; c.isMesh &amp;&amp; c.userData.id !== undefined), false)[0]; if (hit) p = [hit.point.x / MM, -hit.point.z / MM]; }
+    if (!p) return null; let best = null, bd = 1e9;
+    for (const w of doc.walls) { const q = MD.nearestOnSeg(p, w.a, w.b), d = MD.dist(p, q), { eL, eR } = doc.edges(w), tol = Math.max(Math.abs(eL), Math.abs(eR)) + 120; if (d &lt; tol &amp;&amp; d &lt; bd) { bd = d; best = w; } }
+    if (!best) return null; const L = doc.length(best), n = [-(best.b[1] - best.a[1]) / L, (best.b[0] - best.a[0]) / L];
+    return { w: best, t: doc.tOnWall(best, p), swing: ((p[0] - best.a[0]) * n[0] + (p[1] - best.a[1]) * n[1]) &gt;= 0 ? 1 : -1 };
+  }
+  function finishFloor(pts) { let f; commit(() =&gt; { f = doc.addFloor(pts, { base: S.planLevel, thick: S.fdef.thick, off: S.fdef.off }); }); if (!f) toast(&#39;Đường biên sàn không hợp lệ (cần ≥ 3 điểm, có diện tích).&#39;, &#39;err&#39;); }
   function levelZ(e) { const z = zAt(e, 0, 0); return z === null ? null : Math.round(z / 50) * 50; }
   function pickLevel(e) { const r = canvas.getBoundingClientRect(), y = e.clientY - r.top; placeCamera(); return doc.levels.find((l) =&gt; Math.abs(proj3(0, 0, l.elev)[1] - y) &lt; 6) || null; }
   function zSnap(v) { let best = Math.round(v / 10) * 10; for (const l of doc.levels) if (Math.abs(l.elev - v) &lt; 80) best = l.elev; return best; }
@@ -7535,8 +7720,10 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
       redraw(); return;
     }
     if (S.tool === &#39;dim&#39;) { updateDimHover(e); if (S.dr &amp;&amp; S.dr.refs.length === 2) { S.curRaw = groundAt(e); redraw(); } }
-    if (S.tool === &#39;select&#39; || (S.tool === &#39;grid&#39; &amp;&amp; S.gshape === &#39;pick&#39;)) updateHover(e); else if (S.hoverW !== null || S.hoverG !== null) { S.hoverW = null; S.hoverG = null; applyHover(); }
+    if (S.tool === &#39;select&#39; || (S.tool === &#39;grid&#39; &amp;&amp; S.gshape === &#39;pick&#39;)) updateHover(e); else if (S.hoverW !== null || S.hoverG !== null || S.hoverE) { S.hoverW = null; S.hoverG = null; S.hoverE = null; applyHover(); }
     if (S.tool === &#39;level&#39; &amp;&amp; S.view !== &#39;plan&#39; &amp;&amp; S.view !== &#39;3d&#39;) { S.lghost = levelZ(e); redraw(); }
+    if (S.tool === &#39;door&#39; || S.tool === &#39;window&#39;) { S.og = wallUnder(e); const r = S.og; $(&#39;#stSnap&#39;).innerHTML = r ? &#39;&lt;b&gt;Tường &#39; + r.w.id + &#39;&lt;/b&gt;&#39; : &#39;&#39;; redraw(); }
+    if ((S.tool === &#39;column&#39; || S.tool === &#39;floor&#39;) &amp;&amp; S.view !== &#39;level&#39;) { const rw = groundAt(e); if (rw) { if (S.tool === &#39;floor&#39;) S.gripRef = S.fp &amp;&amp; S.fshape === &#39;poly&#39; ? S.fp[S.fp.length - 1] : null; const sn = snapPlan(e, rw); S.curP = sn.p; S.snap = sn; redraw(); } }
     const raw = groundAt(e); if (raw) $(&#39;#stPos&#39;).textContent = &#39;X: &#39; + f2(raw[0] / 1000) + &#39;  Y: &#39; + f2(raw[1] / 1000);
     if (S.tool === &#39;grid&#39; &amp;&amp; raw) { S.gripRef = S.gshape === &#39;line&#39; &amp;&amp; S.gp &amp;&amp; S.gp.length === 1 ? S.gp[0] : null; const sn = snapPlan(e, raw); S.curP = sn.p; S.snap = sn; if (S.gp) previewGrid(); redraw(); }
     if (S.tool === &#39;wall&#39; &amp;&amp; raw) { const sn = snapPlan(e, raw); S.curP = sn.p; S.snap = sn; $(&#39;#stSnap&#39;).innerHTML = sn.kind === &#39;end&#39; ? &#39;&lt;b&gt;Đầu mút&lt;/b&gt;&#39; : sn.kind === &#39;line&#39; ? &#39;&lt;b&gt;Thân tường&lt;/b&gt;&#39; : sn.kind === &#39;grid&#39; ? &#39;Lưới&#39; : &#39;&#39;; if (S.draft) ghost(S.draft.last, S.curP); else if (S.sp) previewShape(); redraw(); }
@@ -7551,10 +7738,12 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
   }, { passive: false });
   function pickWall(e) {
     placeCamera(); setNdc(e); raycaster.setFromCamera(ndc, cam); const hit = raycaster.intersectObjects(wallsGroup.children.filter((c) =&gt; c.isMesh), false)[0], add = e.ctrlKey || e.metaKey || e.shiftKey;
+    const ek = hit2d(e) || (hit &amp;&amp; hit.object.userData.key); if (ek) { setE(ek); return; }
     if (!hit) { const gid = hitGrid(e); if (gid) { selectGrid(gid); return; } if (!add) setSel([]); return; }
     const id = hit.object.userData.id; setSel(add ? (S.sel.includes(id) ? S.sel.filter((x) =&gt; x !== id) : S.sel.concat(id)) : [id]);
   }
-  function setSel(ids) { S.lsel = null; S.sel = ids; S.gsel = null; S.dsel = null; rebuild(); renderAll(); }
+  function setE(k) { S.esel = k; S.lsel = null; S.sel = []; S.gsel = null; S.dsel = null; rebuild(); renderAll(); }
+  function setSel(ids) { S.esel = null; S.lsel = null; S.sel = ids; S.gsel = null; S.dsel = null; rebuild(); renderAll(); }
   document.addEventListener(&#39;keydown&#39;, (e) =&gt; {
     const tg = e.target &amp;&amp; e.target.tagName; if (tg === &#39;INPUT&#39; || tg === &#39;SELECT&#39; || tg === &#39;TEXTAREA&#39;) return;
     const k = e.key, ctrl = e.ctrlKey || e.metaKey;
@@ -7563,7 +7752,9 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     if (ctrl &amp;&amp; (k === &#39;c&#39; || k === &#39;C&#39;)) { e.preventDefault(); copyToClip(); return; }
     if (ctrl &amp;&amp; (k === &#39;v&#39; || k === &#39;V&#39;)) { e.preventDefault(); startPaste(); return; }
     if (ctrl) return;
-    if ((S.sp || S.gp || S.dr || mv) &amp;&amp; k === &#39;Escape&#39;) { e.preventDefault(); endDraft(); return; }
+    if (S.tool === &#39;floor&#39; &amp;&amp; S.fp &amp;&amp; S.fshape === &#39;poly&#39; &amp;&amp; k === &#39;Enter&#39;) { e.preventDefault(); if (S.fp.length &gt;= 3) { const pts = S.fp; S.fp = null; S.gripRef = null; finishFloor(pts); } return; }
+    if ((S.tool === &#39;door&#39; || S.tool === &#39;window&#39;) &amp;&amp; k === &#39; &#39;) { e.preventDefault(); S.ohand = -(S.ohand || 1); redraw(); return; }
+    if ((S.sp || S.gp || S.dr || mv || S.fp) &amp;&amp; k === &#39;Escape&#39;) { e.preventDefault(); endDraft(); return; }
     if (S.draft) {
       if (/^[0-9.,]$/.test(k)) { S.num += k; redraw(); e.preventDefault(); return; }
       if (k === &#39;Backspace&#39;) { S.num = S.num.slice(0, -1); redraw(); e.preventDefault(); return; }
@@ -7574,7 +7765,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     if (k === &#39;Delete&#39;) { delSel(); return; }
     if (k.length !== 1 || e.altKey) return; const lk = k.toLowerCase(), now = Date.now();
     /* phím tắt kiểu Revit: hai chữ bấm liền nhau (GR = lưới trục, WA = tường, ZF = vừa khung, SL = chọn); chữ đơn: V, W, F */
-    const SEQ = { mv: () =&gt; CMD.moveTool(), co: () =&gt; CMD.copyTool(), di: () =&gt; { S.dkind = &#39;aligned&#39;; setTool(&#39;dim&#39;); }, gr: () =&gt; setTool(&#39;grid&#39;), ll: () =&gt; CMD.leveltool(), wa: () =&gt; setTool(&#39;wall&#39;), zf: fit, sl: () =&gt; setTool(&#39;select&#39;) };
+    const SEQ = { mv: () =&gt; CMD.moveTool(), co: () =&gt; CMD.copyTool(), di: () =&gt; { S.dkind = &#39;aligned&#39;; setTool(&#39;dim&#39;); }, gr: () =&gt; setTool(&#39;grid&#39;), vv: () =&gt; openVV(), dr: () =&gt; setTool(&#39;door&#39;), wn: () =&gt; setTool(&#39;window&#39;), cl: () =&gt; setTool(&#39;column&#39;), fl: () =&gt; setTool(&#39;floor&#39;), ll: () =&gt; CMD.leveltool(), wa: () =&gt; setTool(&#39;wall&#39;), zf: fit, sl: () =&gt; setTool(&#39;select&#39;) };
     if (seqKey &amp;&amp; now - seqAt &lt; 1200 &amp;&amp; SEQ[seqKey + lk]) { const fn = SEQ[seqKey + lk]; seqKey = &#39;&#39;; e.preventDefault(); fn(); return; }
     seqKey = lk; seqAt = now;
     if (lk === &#39;v&#39;) setTool(&#39;select&#39;); else if (lk === &#39;w&#39;) setTool(&#39;wall&#39;); else if (lk === &#39;f&#39;) fit();
@@ -7582,14 +7773,14 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
   let seqKey = &#39;&#39;, seqAt = 0;
 
   /* ---------- lệnh ---------- */
-  function setTool(t) { if (S.tool !== t) endDraft(); S.tool = t; if (t !== &#39;level&#39;) S.lghost = null; if (t !== &#39;wall&#39; &amp;&amp; t !== &#39;grid&#39;) { ghost(null); hideMarks(); S.snap = null; } if (S.tool !== &#39;paste&#39; &amp;&amp; t === &#39;paste&#39;) { S.curP = null; } if (t !== &#39;select&#39; &amp;&amp; t !== &#39;move&#39; &amp;&amp; t !== &#39;copy&#39;) { S.gsel = null; S.dsel = null; } canvas.style.cursor = [&#39;wall&#39;, &#39;grid&#39;, &#39;dim&#39;, &#39;move&#39;, &#39;copy&#39;, &#39;paste&#39;].includes(t) ? &#39;crosshair&#39; : &#39;default&#39;; if (t === &#39;grid&#39; || t === &#39;dim&#39;) { S.sel = []; rebuild(); } if (t === &#39;dim&#39; &amp;&amp; S.view !== &#39;plan&#39;) setView(&#39;plan&#39;); syncTools(); renderAll(); }
-  function delSel() { if (S.lsel) { const id = S.lsel, l = doc.level(id); if (doc.levels.length &lt;= 1) return toast(&#39;Cần giữ ít nhất một tầng.&#39;, &#39;err&#39;); if (doc.levelUsed(id)) return toast(l.name + &#39; đang được tường sử dụng, hãy chuyển tường sang tầng khác trước khi xóa.&#39;, &#39;err&#39;); S.lsel = null; commit(() =&gt; doc.removeLevel(id)); return; } if (S.dsel) { const id = S.dsel; S.dsel = null; commit(() =&gt; doc.removeDim(id)); return; } if (S.gsel) { const id = S.gsel; S.gsel = null; commit(() =&gt; doc.removeGrid(id)); return; } if (!S.sel.length) return; const ids = S.sel.slice(); S.sel = []; commit(() =&gt; doc.removeWalls(ids)); }
+  function setTool(t) { if (S.tool !== t) endDraft(); S.tool = t; if (t !== &#39;select&#39;) S.esel = null; if (t !== &#39;floor&#39;) S.fp = null; S.og = null; S.cprev = null; if (t !== &#39;level&#39;) S.lghost = null; if (t !== &#39;wall&#39; &amp;&amp; t !== &#39;grid&#39;) { ghost(null); hideMarks(); S.snap = null; } if (S.tool !== &#39;paste&#39; &amp;&amp; t === &#39;paste&#39;) { S.curP = null; } if (t !== &#39;select&#39; &amp;&amp; t !== &#39;move&#39; &amp;&amp; t !== &#39;copy&#39;) { S.gsel = null; S.dsel = null; } canvas.style.cursor = [&#39;wall&#39;, &#39;grid&#39;, &#39;dim&#39;, &#39;move&#39;, &#39;copy&#39;, &#39;paste&#39;, &#39;door&#39;, &#39;window&#39;, &#39;column&#39;, &#39;floor&#39;].includes(t) ? &#39;crosshair&#39; : &#39;default&#39;; if (t === &#39;grid&#39; || t === &#39;dim&#39; || t === &#39;door&#39; || t === &#39;window&#39; || t === &#39;column&#39;) { S.sel = []; rebuild(); } if ((t === &#39;floor&#39; || t === &#39;dim&#39;) &amp;&amp; S.view !== &#39;plan&#39;) setView(&#39;plan&#39;); syncTools(); renderAll(); }
+  function delSel() { if (S.esel) { const k = S.esel, id = +k.slice(1); S.esel = null; commit(() =&gt; { if (k[0] === &#39;f&#39;) doc.removeFloor(id); else if (k[0] === &#39;c&#39;) doc.removeColumn(id); else doc.removeOpening(id); }); return; } if (S.lsel) { const id = S.lsel, l = doc.level(id); if (doc.levels.length &lt;= 1) return toast(&#39;Cần giữ ít nhất một tầng.&#39;, &#39;err&#39;); if (doc.levelUsed(id)) return toast(l.name + &#39; đang được tường sử dụng, hãy chuyển tường sang tầng khác trước khi xóa.&#39;, &#39;err&#39;); S.lsel = null; commit(() =&gt; doc.removeLevel(id)); return; } if (S.dsel) { const id = S.dsel; S.dsel = null; commit(() =&gt; doc.removeDim(id)); return; } if (S.gsel) { const id = S.gsel; S.gsel = null; commit(() =&gt; doc.removeGrid(id)); return; } if (!S.sel.length) return; const ids = S.sel.slice(); S.sel = []; commit(() =&gt; doc.removeWalls(ids)); }
   function download(name, blob) { const a = document.createElement(&#39;a&#39;); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() =&gt; { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
   function newGroupFrom(cur) { const n = doc.groups.length, c = doc.group(cur) || doc.groups[0]; return doc.addGroup({ thickMm: c.thickMm, heightMm: c.heightMm, name: &#39;Tường &#39; + c.thickMm + &#39; (&#39; + (n + 1) + &#39;)&#39; }); }
   const CMD = {
-    select: () =&gt; setTool(&#39;select&#39;), leveltool: () =&gt; { if (S.view === &#39;plan&#39; || S.view === &#39;3d&#39;) setView(&#39;front&#39;); setTool(&#39;level&#39;); }, moveTool: () =&gt; { if (!hasSelection()) toast(&#39;Chọn vật thể trước, rồi bấm Di chuyển (MV).&#39;, &#39;err&#39;); setTool(&#39;move&#39;); }, copyTool: () =&gt; { if (!hasSelection()) toast(&#39;Chọn vật thể trước, rồi bấm Sao chép (CO).&#39;, &#39;err&#39;); setTool(&#39;copy&#39;); }, paste: startPaste, clipcopy: copyToClip, wall: () =&gt; setTool(&#39;wall&#39;), gridtool: () =&gt; setTool(&#39;grid&#39;), delete: delSel, undo, redo, fit,
+    select: () =&gt; setTool(&#39;select&#39;), flipHand: () =&gt; { S.ohand = -(S.ohand || 1); redraw(); }, doortool: () =&gt; setTool(&#39;door&#39;), windowtool: () =&gt; setTool(&#39;window&#39;), columntool: () =&gt; setTool(&#39;column&#39;), floortool: () =&gt; setTool(&#39;floor&#39;), floorFromWalls: () =&gt; { const lp = doc.loopFromWalls(S.sel); if (!lp) return toast(&#39;Chọn các tường tạo thành một vòng kín (nối đầu-cuối) rồi bấm Từ tường.&#39;, &#39;err&#39;); S.fp = null; finishFloor(lp); }, leveltool: () =&gt; { if (S.view === &#39;plan&#39; || S.view === &#39;3d&#39;) setView(&#39;front&#39;); setTool(&#39;level&#39;); }, moveTool: () =&gt; { if (!hasSelection()) toast(&#39;Chọn vật thể trước, rồi bấm Di chuyển (MV).&#39;, &#39;err&#39;); setTool(&#39;move&#39;); }, copyTool: () =&gt; { if (!hasSelection()) toast(&#39;Chọn vật thể trước, rồi bấm Sao chép (CO).&#39;, &#39;err&#39;); setTool(&#39;copy&#39;); }, paste: startPaste, clipcopy: copyToClip, wall: () =&gt; setTool(&#39;wall&#39;), gridtool: () =&gt; setTool(&#39;grid&#39;), delete: delSel, undo, redo, fit,
     v3d: () =&gt; setView(&#39;3d&#39;), vplan: () =&gt; setView(&#39;plan&#39;), vfront: () =&gt; setView(&#39;front&#39;), vright: () =&gt; setView(&#39;right&#39;), vback: () =&gt; setView(&#39;back&#39;), vleft: () =&gt; setView(&#39;left&#39;),
-    grid: () =&gt; toggle(&#39;showGrid&#39;), edges: () =&gt; toggle(&#39;showEdges&#39;), wire: () =&gt; toggle(&#39;wire&#39;), persp: () =&gt; toggle(&#39;persp3d&#39;), viewrange: openViewRange, snapGrid: () =&gt; toggle(&#39;snapGrid&#39;), snapWall: () =&gt; toggle(&#39;snapWall&#39;), ortho: () =&gt; toggle(&#39;ortho&#39;),
+    grid: () =&gt; toggle(&#39;showGrid&#39;), edges: () =&gt; toggle(&#39;showEdges&#39;), wire: () =&gt; toggle(&#39;wire&#39;), persp: () =&gt; toggle(&#39;persp3d&#39;), viewrange: openViewRange, vv: openVV, snapGrid: () =&gt; toggle(&#39;snapGrid&#39;), snapWall: () =&gt; toggle(&#39;snapWall&#39;), ortho: () =&gt; toggle(&#39;ortho&#39;),
     open: () =&gt; $(&#39;#fileIn&#39;).click(),
     save: () =&gt; download((doc.name || &#39;bim&#39;) + &#39;.bim.json&#39;, new Blob([JSON.stringify(doc.toJSON(), null, 1)], { type: &#39;application/json&#39; })),
     png: () =&gt; { if (!renderer) return; dirty = true; placeCamera(); renderer.render(scene, cam); canvas.toBlob((b) =&gt; b &amp;&amp; download((doc.name || &#39;bim&#39;) + &#39;.png&#39;, b), &#39;image/png&#39;); },
@@ -7602,7 +7793,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     const r = new FileReader(); r.onload = () =&gt; { try { const d = MD.BimDoc.fromJSON(JSON.parse(r.result)); endDraft(); doc = d; S.sel = []; S.cur = doc.groups[0].id; S.undo = []; S.redo = []; changed(); fit(); toast(&#39;Đã mở &#39; + f.name, &#39;ok&#39;); } catch (x) { toast(&#39;File không đọc được: &#39; + x.message, &#39;err&#39;); } };
     r.readAsText(f);
   });
-  document.addEventListener(&#39;click&#39;, (e) =&gt; { const dk = e.target.closest(&#39;[data-dkind]&#39;); if (dk &amp;&amp; !dk.disabled) { endDraft(); S.dkind = dk.dataset.dkind; if (S.tool !== &#39;dim&#39;) setTool(&#39;dim&#39;); else renderAll(); return; } const gs = e.target.closest(&#39;[data-gshape]&#39;); if (gs &amp;&amp; !gs.disabled) { endDraft(); S.gshape = gs.dataset.gshape; if (S.tool !== &#39;grid&#39;) setTool(&#39;grid&#39;); else renderAll(); return; } const sh = e.target.closest(&#39;[data-shape]&#39;); if (sh &amp;&amp; !sh.disabled) { setShape(sh.dataset.shape); return; } const b = e.target.closest(&#39;[data-cmd]&#39;); if (b &amp;&amp; !b.disabled &amp;&amp; CMD[b.dataset.cmd]) { CMD[b.dataset.cmd](); return; } const v = e.target.closest(&#39;.vctl [data-view]&#39;); if (v) setView(v.dataset.view); });
+  document.addEventListener(&#39;click&#39;, (e) =&gt; { const dk = e.target.closest(&#39;[data-dkind]&#39;); if (dk &amp;&amp; !dk.disabled) { endDraft(); S.dkind = dk.dataset.dkind; if (S.tool !== &#39;dim&#39;) setTool(&#39;dim&#39;); else renderAll(); return; } const fs2 = e.target.closest(&#39;[data-fshape]&#39;); if (fs2 &amp;&amp; !fs2.disabled) { endDraft(); S.fshape = fs2.dataset.fshape; if (S.tool !== &#39;floor&#39;) setTool(&#39;floor&#39;); else renderAll(); return; } const gs = e.target.closest(&#39;[data-gshape]&#39;); if (gs &amp;&amp; !gs.disabled) { endDraft(); S.gshape = gs.dataset.gshape; if (S.tool !== &#39;grid&#39;) setTool(&#39;grid&#39;); else renderAll(); return; } const sh = e.target.closest(&#39;[data-shape]&#39;); if (sh &amp;&amp; !sh.disabled) { setShape(sh.dataset.shape); return; } const b = e.target.closest(&#39;[data-cmd]&#39;); if (b &amp;&amp; !b.disabled &amp;&amp; CMD[b.dataset.cmd]) { CMD[b.dataset.cmd](); return; } const v = e.target.closest(&#39;.vctl [data-view]&#39;); if (v) setView(v.dataset.view); });
 
   const props = $(&#39;#props&#39;);
   /* ---------- ribbon kiểu Revit ---------- */
@@ -7611,7 +7802,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     { id: &#39;arch&#39;, label: &#39;Kiến trúc&#39;, panels: [
       { label: &#39;Chọn&#39;, btns: [{ label: &#39;Chỉnh sửa&#39;, ico: &#39;select&#39;, cmd: &#39;select&#39;, tool: &#39;select&#39;, big: true, title: &#39;Chỉnh sửa / chọn đối tượng (V)&#39; }], foot: &#39;Chọn ▾&#39; },
       { label: &#39;Bộ nhớ&#39;, btns: [{ label: &#39;Dán&#39;, ico: &#39;paste&#39;, cmd: &#39;paste&#39;, title: &#39;Dán (Ctrl+V)&#39; }] },
-      { label: &#39;Xây dựng&#39;, btns: [{ label: &#39;Tường&#39;, ico: &#39;wall&#39;, cmd: &#39;wall&#39;, tool: &#39;wall&#39;, title: &#39;Vẽ tường (WA hoặc W)&#39; }, so(&#39;Cửa đi&#39;, &#39;door&#39;), so(&#39;Cửa sổ&#39;, &#39;window&#39;), so(&#39;Cấu kiện&#39;, &#39;component&#39;), so(&#39;Cột&#39;, &#39;column&#39;), so(&#39;Mái&#39;, &#39;roof&#39;), so(&#39;Trần&#39;, &#39;ceiling&#39;), so(&#39;Sàn&#39;, &#39;floor&#39;), so(&#39;Hệ vách kính&#39;, &#39;curtain&#39;), so(&#39;Lưới vách&#39;, &#39;curtgrid&#39;), so(&#39;Nẹp đứng&#39;, &#39;mullion&#39;)] },
+      { label: &#39;Xây dựng&#39;, btns: [{ label: &#39;Tường&#39;, ico: &#39;wall&#39;, cmd: &#39;wall&#39;, tool: &#39;wall&#39;, title: &#39;Vẽ tường (WA hoặc W)&#39; }, { label: &#39;Cửa đi&#39;, ico: &#39;door&#39;, cmd: &#39;doortool&#39;, tool: &#39;door&#39;, title: &#39;Đặt cửa đi lên tường (DR). Space: đổi bên bản lề&#39; }, { label: &#39;Cửa sổ&#39;, ico: &#39;window&#39;, cmd: &#39;windowtool&#39;, tool: &#39;window&#39;, title: &#39;Đặt cửa sổ lên tường (WN)&#39; }, so(&#39;Cấu kiện&#39;, &#39;component&#39;), { label: &#39;Cột&#39;, ico: &#39;column&#39;, cmd: &#39;columntool&#39;, tool: &#39;column&#39;, title: &#39;Đặt cột (CL)&#39; }, so(&#39;Mái&#39;, &#39;roof&#39;), so(&#39;Trần&#39;, &#39;ceiling&#39;), { label: &#39;Sàn&#39;, ico: &#39;floor&#39;, cmd: &#39;floortool&#39;, tool: &#39;floor&#39;, title: &#39;Vẽ sàn (FL)&#39; }, so(&#39;Hệ vách kính&#39;, &#39;curtain&#39;), so(&#39;Lưới vách&#39;, &#39;curtgrid&#39;), so(&#39;Nẹp đứng&#39;, &#39;mullion&#39;)] },
       { label: &#39;Giao thông&#39;, btns: [so(&#39;Lan can&#39;, &#39;railing&#39;), so(&#39;Dốc&#39;, &#39;ramp&#39;), so(&#39;Cầu thang&#39;, &#39;stair&#39;)] },
       { label: &#39;Mô hình&#39;, btns: [so(&#39;Chữ 3D&#39;, &#39;text3d&#39;), so(&#39;Đường mô hình&#39;, &#39;mline&#39;), so(&#39;Nhóm mô hình&#39;, &#39;group&#39;)] },
       { label: &#39;Phòng &amp; Diện tích&#39;, btns: [so(&#39;Phòng&#39;, &#39;room&#39;), so(&#39;Phân chia phòng&#39;, &#39;roomsep&#39;), so(&#39;Nhãn phòng&#39;, &#39;tag&#39;), so(&#39;Diện tích&#39;, &#39;area&#39;), so(&#39;Biên diện tích&#39;, &#39;areabnd&#39;), so(&#39;Nhãn diện tích&#39;, &#39;tag&#39;)] },
@@ -7628,7 +7819,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
       { label: &#39;Kích thước&#39;, btns: [{ label: &#39;Thẳng hàng&#39;, ico: &#39;dim&#39;, dkind: &#39;aligned&#39;, title: &#39;Kích thước thẳng hàng: bấm 2 cạnh (mặt tường, lưới trục) rồi bấm vị trí đặt (DI)&#39; }, { label: &#39;Tuyến tính&#39;, ico: &#39;dim&#39;, dkind: &#39;linear&#39;, title: &#39;Kích thước ngang / dọc giữa 2 cạnh, bấm vị trí đặt&#39; }, so(&#39;Góc&#39;, &#39;dim&#39;), so(&#39;Bán kính&#39;, &#39;dim&#39;), so(&#39;Đường kính&#39;, &#39;dim&#39;), so(&#39;Chiều dài cung&#39;, &#39;dim&#39;), so(&#39;Cao độ điểm&#39;, &#39;level&#39;), so(&#39;Tọa độ điểm&#39;, &#39;level&#39;), so(&#39;Độ dốc điểm&#39;, &#39;level&#39;)] }, { label: &#39;Chi tiết&#39;, btns: [so(&#39;Chữ&#39;, &#39;textn&#39;), so(&#39;Nhãn&#39;, &#39;tag&#39;)] }] },
     { id: &#39;view&#39;, label: &#39;Xem&#39;, panels: [
       { label: &#39;Hướng nhìn&#39;, btns: [{ label: &#39;3D&#39;, ico: &#39;cube&#39;, cmd: &#39;v3d&#39;, view: &#39;3d&#39; }, { label: &#39;Mặt bằng&#39;, ico: &#39;plan&#39;, cmd: &#39;vplan&#39;, view: &#39;plan&#39; }, { label: &#39;Trước&#39;, ico: &#39;elev&#39;, cmd: &#39;vfront&#39;, view: &#39;front&#39; }, { label: &#39;Phải&#39;, ico: &#39;elev&#39;, cmd: &#39;vright&#39;, view: &#39;right&#39; }, { label: &#39;Sau&#39;, ico: &#39;elev&#39;, cmd: &#39;vback&#39;, view: &#39;back&#39; }, { label: &#39;Trái&#39;, ico: &#39;elev&#39;, cmd: &#39;vleft&#39;, view: &#39;left&#39; }] },
-      { label: &#39;Hiển thị&#39;, btns: [{ label: &#39;Vừa khung&#39;, ico: &#39;fit&#39;, cmd: &#39;fit&#39;, title: &#39;Thu phóng vừa toàn bộ (F)&#39; }, { label: &#39;Lưới&#39;, ico: &#39;grid&#39;, cmd: &#39;grid&#39;, tg: &#39;showGrid&#39; }, { label: &#39;Viền cạnh&#39;, ico: &#39;edges&#39;, cmd: &#39;edges&#39;, tg: &#39;showEdges&#39; }, { label: &#39;Khung dây&#39;, ico: &#39;wire&#39;, cmd: &#39;wire&#39;, tg: &#39;wire&#39; }, { label: &#39;Phạm vi nhìn&#39;, ico: &#39;plan&#39;, cmd: &#39;viewrange&#39;, title: &#39;Phạm vi nhìn (View Range) của mặt bằng&#39; }, { label: &#39;Phối cảnh&#39;, ico: &#39;cube&#39;, cmd: &#39;persp&#39;, tg: &#39;persp3d&#39;, title: &#39;Bật: 3D phối cảnh. Tắt: 3D trực giao (mặc định)&#39; }] },
+      { label: &#39;Hiển thị&#39;, btns: [{ label: &#39;Vừa khung&#39;, ico: &#39;fit&#39;, cmd: &#39;fit&#39;, title: &#39;Thu phóng vừa toàn bộ (F)&#39; }, { label: &#39;Lưới&#39;, ico: &#39;grid&#39;, cmd: &#39;grid&#39;, tg: &#39;showGrid&#39; }, { label: &#39;Viền cạnh&#39;, ico: &#39;edges&#39;, cmd: &#39;edges&#39;, tg: &#39;showEdges&#39; }, { label: &#39;Khung dây&#39;, ico: &#39;wire&#39;, cmd: &#39;wire&#39;, tg: &#39;wire&#39; }, { label: &#39;Ẩn/hiện&#39;, ico: &#39;edges&#39;, cmd: &#39;vv&#39;, title: &#39;Ẩn / hiện hạng mục trong view (VV)&#39; }, { label: &#39;Phạm vi nhìn&#39;, ico: &#39;plan&#39;, cmd: &#39;viewrange&#39;, title: &#39;Phạm vi nhìn (View Range) của mặt bằng&#39; }, { label: &#39;Phối cảnh&#39;, ico: &#39;cube&#39;, cmd: &#39;persp&#39;, tg: &#39;persp3d&#39;, title: &#39;Bật: 3D phối cảnh. Tắt: 3D trực giao (mặc định)&#39; }] },
       { label: &#39;Bắt điểm&#39;, btns: [{ label: &#39;Bắt lưới&#39;, ico: &#39;snapgrid&#39;, cmd: &#39;snapGrid&#39;, tg: &#39;snapGrid&#39; }, { label: &#39;Bắt tường&#39;, ico: &#39;snapwall&#39;, cmd: &#39;snapWall&#39;, tg: &#39;snapWall&#39;, title: &#39;Bắt vào đầu mút và thân tường đã vẽ&#39; }, { label: &#39;Ngang/dọc&#39;, ico: &#39;ortho&#39;, cmd: &#39;ortho&#39;, tg: &#39;ortho&#39;, title: &#39;Khoá ngang/dọc khi vẽ (giữ Shift để vẽ tự do)&#39; }, { html: &#39;&lt;div class=&quot;gsz&quot;&gt;&lt;label&gt;Lưới &lt;select id=&quot;gridSel&quot;&gt;&lt;option value=&quot;100&quot;&gt;100 mm&lt;/option&gt;&lt;option value=&quot;250&quot;&gt;250 mm&lt;/option&gt;&lt;option value=&quot;500&quot; selected&gt;500 mm&lt;/option&gt;&lt;option value=&quot;1000&quot;&gt;1000 mm&lt;/option&gt;&lt;/select&gt;&lt;/label&gt;&lt;/div&gt;&#39; }] }
     ] },
     { id: &#39;mng&#39;, label: &#39;Quản lý&#39;, panels: [
@@ -7640,6 +7831,10 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
   const CTX_SEL = { label: &#39;Chọn&#39;, btns: [{ label: &#39;Chỉnh sửa&#39;, ico: &#39;select&#39;, cmd: &#39;select&#39;, tool: &#39;select&#39;, big: true }] };
   const CTX = {
     place: { label: &#39;Chỉnh sửa | Đặt tường&#39;, panels: [CTX_SEL, { label: &#39;Vẽ&#39;, btns: [{ label: &#39;Đường&#39;, ico: &#39;line&#39;, shape: &#39;line&#39;, title: &#39;Vẽ tường theo đường thẳng, bấm từng điểm&#39; }, { label: &#39;Chữ nhật&#39;, ico: &#39;rect&#39;, shape: &#39;rect&#39;, title: &#39;Bấm hai góc đối diện&#39; }, { label: &#39;Đa giác&#39;, ico: &#39;polygon&#39;, shape: &#39;polygon&#39;, title: &#39;Bấm tâm rồi một đỉnh; số cạnh chỉnh ở thanh tùy chọn&#39; }, { label: &#39;Hình tròn&#39;, ico: &#39;circle&#39;, shape: &#39;circle&#39;, title: &#39;Bấm tâm rồi bán kính (xấp xỉ bằng nhiều đoạn thẳng)&#39; }, { label: &#39;Cung&#39;, ico: &#39;arc&#39;, shape: &#39;arc&#39;, title: &#39;Bấm điểm đầu, điểm cuối, rồi một điểm trên cung (xấp xỉ bằng nhiều đoạn thẳng)&#39; }] }] },
+    oplace: { label: &#39;Chỉnh sửa | Đặt cửa&#39;, panels: [CTX_SEL, { label: &#39;Đặt&#39;, btns: [{ label: &#39;Đổi bản lề&#39;, ico: &#39;door&#39;, cmd: &#39;flipHand&#39;, title: &#39;Đổi bên bản lề (Space)&#39; }] }] },
+    cplace: { label: &#39;Chỉnh sửa | Đặt cột&#39;, panels: [CTX_SEL] },
+    fplace: { label: &#39;Chỉnh sửa | Vẽ sàn&#39;, panels: [CTX_SEL, { label: &#39;Vẽ&#39;, btns: [{ label: &#39;Chữ nhật&#39;, ico: &#39;rect&#39;, fshape: &#39;rect&#39;, title: &#39;Bấm hai góc đối diện&#39; }, { label: &#39;Đa giác&#39;, ico: &#39;polygon&#39;, fshape: &#39;poly&#39;, title: &#39;Bấm từng đỉnh, Enter hoặc bấm lại đỉnh đầu để khép&#39; }, { label: &#39;Từ tường&#39;, ico: &#39;wall&#39;, cmd: &#39;floorFromWalls&#39;, title: &#39;Tạo sàn theo vòng tường đang chọn&#39; }] }] },
+    esel: { label: &#39;Chỉnh sửa | Cấu kiện&#39;, panels: [CTX_SEL, { label: &#39;Sửa&#39;, btns: [{ label: &#39;Xóa&#39;, ico: &#39;trash&#39;, cmd: &#39;delete&#39;, title: &#39;Xóa (Delete)&#39; }] }] },
     dplace: { label: &#39;Chỉnh sửa | Đặt kích thước&#39;, panels: [CTX_SEL, { label: &#39;Kích thước&#39;, btns: [{ label: &#39;Thẳng hàng&#39;, ico: &#39;dim&#39;, dkind: &#39;aligned&#39;, title: &#39;Bấm 2 cạnh rồi bấm vị trí đặt&#39; }, { label: &#39;Tuyến tính&#39;, ico: &#39;dim&#39;, dkind: &#39;linear&#39;, title: &#39;Ngang / dọc giữa 2 cạnh&#39; }] }] },
     dsel: { label: &#39;Chỉnh sửa | Kích thước&#39;, panels: [CTX_SEL, { label: &#39;Sửa&#39;, btns: [{ label: &#39;Xóa&#39;, ico: &#39;trash&#39;, cmd: &#39;delete&#39;, title: &#39;Xóa kích thước (Delete)&#39; }] }] },
     gplace: { label: &#39;Chỉnh sửa | Đặt lưới trục&#39;, panels: [CTX_SEL, { label: &#39;Vẽ&#39;, btns: [{ label: &#39;Đường&#39;, ico: &#39;line&#39;, gshape: &#39;line&#39;, title: &#39;Bấm điểm đầu rồi điểm cuối&#39; }, { label: &#39;Cung&#39;, ico: &#39;arc&#39;, gshape: &#39;arc&#39;, title: &#39;Bấm điểm đầu, điểm cuối, rồi một điểm trên cung&#39; }, { label: &#39;Chọn đường&#39;, ico: &#39;pick&#39;, gshape: &#39;pick&#39;, title: &#39;Bấm vào một tường để tạo lưới trục theo đường tim của nó&#39; }, so(&#39;Nhiều đoạn&#39;, &#39;mline&#39;)] }] },
@@ -7648,7 +7843,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
   };
   function btnHtml(b) {
     if (b.html) return b.html;
-    const at = [b.cmd ? &#39;data-cmd=&quot;&#39; + b.cmd + &#39;&quot;&#39; : &#39;&#39;, b.tool ? &#39;data-tool=&quot;&#39; + b.tool + &#39;&quot;&#39; : &#39;&#39;, b.tg ? &#39;data-tg=&quot;&#39; + b.tg + &#39;&quot;&#39; : &#39;&#39;, b.view ? &#39;data-view=&quot;&#39; + b.view + &#39;&quot;&#39; : &#39;&#39;, b.shape ? &#39;data-shape=&quot;&#39; + b.shape + &#39;&quot;&#39; : &#39;&#39;, b.gshape ? &#39;data-gshape=&quot;&#39; + b.gshape + &#39;&quot;&#39; : &#39;&#39;, b.dkind ? &#39;data-dkind=&quot;&#39; + b.dkind + &#39;&quot;&#39; : &#39;&#39;, &#39;data-ico=&quot;&#39; + b.ico + &#39;&quot;&#39;, b.soon ? &#39;disabled&#39; : &#39;&#39;].filter(Boolean).join(&#39; &#39;);
+    const at = [b.cmd ? &#39;data-cmd=&quot;&#39; + b.cmd + &#39;&quot;&#39; : &#39;&#39;, b.tool ? &#39;data-tool=&quot;&#39; + b.tool + &#39;&quot;&#39; : &#39;&#39;, b.tg ? &#39;data-tg=&quot;&#39; + b.tg + &#39;&quot;&#39; : &#39;&#39;, b.view ? &#39;data-view=&quot;&#39; + b.view + &#39;&quot;&#39; : &#39;&#39;, b.shape ? &#39;data-shape=&quot;&#39; + b.shape + &#39;&quot;&#39; : &#39;&#39;, b.gshape ? &#39;data-gshape=&quot;&#39; + b.gshape + &#39;&quot;&#39; : &#39;&#39;, b.dkind ? &#39;data-dkind=&quot;&#39; + b.dkind + &#39;&quot;&#39; : &#39;&#39;, b.fshape ? &#39;data-fshape=&quot;&#39; + b.fshape + &#39;&quot;&#39; : &#39;&#39;, &#39;data-ico=&quot;&#39; + b.ico + &#39;&quot;&#39;, b.soon ? &#39;disabled&#39; : &#39;&#39;].filter(Boolean).join(&#39; &#39;);
     return &#39;&lt;button class=&quot;bb&#39; + (b.big ? &#39; big&#39; : &#39;&#39;) + (b.soon ? &#39; soon&#39; : &#39;&#39;) + (b.tg ? &#39; tg&#39; : &#39;&#39;) + &#39;&quot; &#39; + at + &#39; title=&quot;&#39; + esc(b.soon ? b.label + &#39; — sắp có&#39; : (b.title || b.label)) + &#39;&quot;&gt;&#39; + esc(b.label) + &#39;&lt;/button&gt;&#39;;
   }
   const panelHtml = (p) =&gt; &#39;&lt;div class=&quot;rp&quot;&gt;&lt;div class=&quot;rb&quot;&gt;&#39; + p.btns.map(btnHtml).join(&#39;&#39;) + &#39;&lt;/div&gt;&lt;div class=&quot;rl&quot;&gt;&#39; + esc(p.label) + (p.foot ? &#39;&#39; : &#39;&#39;) + &#39;&lt;/div&gt;&lt;/div&gt;&#39;;
@@ -7662,7 +7857,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
   function showTab(id) { S.rt = id; for (const x of $$(&#39;.rt&#39;)) x.classList.toggle(&#39;on&#39;, x.dataset.rt === id); for (const x of $$(&#39;.rtab&#39;)) x.classList.toggle(&#39;on&#39;, x.dataset.rtab === id); }
   $(&#39;#rtabs&#39;).addEventListener(&#39;click&#39;, (e) =&gt; { const t = e.target.closest(&#39;.rt&#39;); if (t) showTab(t.dataset.rt); });
   function syncRibbon() {
-    const mode = S.tool === &#39;wall&#39; ? &#39;place&#39; : S.tool === &#39;grid&#39; ? &#39;gplace&#39; : S.tool === &#39;dim&#39; ? &#39;dplace&#39; : S.dsel ? &#39;dsel&#39; : S.gsel ? &#39;gsel&#39; : (S.sel.length ? &#39;sel&#39; : null), tab = $(&#39;.rt.ctx&#39;), pane = $(&#39;.rtab[data-rtab=ctx]&#39;);
+    const mode = S.tool === &#39;wall&#39; ? &#39;place&#39; : S.tool === &#39;door&#39; || S.tool === &#39;window&#39; ? &#39;oplace&#39; : S.tool === &#39;column&#39; ? &#39;cplace&#39; : S.tool === &#39;floor&#39; ? &#39;fplace&#39; : S.esel ? &#39;esel&#39; : S.tool === &#39;grid&#39; ? &#39;gplace&#39; : S.tool === &#39;dim&#39; ? &#39;dplace&#39; : S.dsel ? &#39;dsel&#39; : S.gsel ? &#39;gsel&#39; : (S.sel.length ? &#39;sel&#39; : null), tab = $(&#39;.rt.ctx&#39;), pane = $(&#39;.rtab[data-rtab=ctx]&#39;);
     if (mode !== S.ctx) {
       if (mode) { tab.hidden = false; tab.textContent = CTX[mode].label; pane.innerHTML = CTX[mode].panels.map(panelHtml).join(&#39;&#39;); injectIcons(pane); if (!S.ctx &amp;&amp; S.rt !== &#39;ctx&#39;) S.prevRt = S.rt; showTab(&#39;ctx&#39;); }
       else { tab.hidden = true; if (S.rt === &#39;ctx&#39;) showTab(S.prevRt || &#39;arch&#39;); }
@@ -7690,11 +7885,15 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     $(&#39;#dimSvg&#39;).classList.toggle(&#39;pick&#39;, S.tool === &#39;select&#39;);
     for (const b of $$(&#39;[data-gshape]&#39;)) b.classList.toggle(&#39;on&#39;, b.dataset.gshape === S.gshape);
     for (const b of $$(&#39;[data-shape]&#39;)) b.classList.toggle(&#39;on&#39;, b.dataset.shape === S.shape);
+    for (const b of $$(&#39;[data-fshape]&#39;)) b.classList.toggle(&#39;on&#39;, b.dataset.fshape === S.fshape);
     $(&#39;#stHint&#39;).textContent = S.tool === &#39;wall&#39; &amp;&amp; S.shape !== &#39;line&#39; ? ({ rect: S.sp ? &#39;Bấm góc đối diện&#39; : &#39;Bấm góc thứ nhất của hình chữ nhật&#39;, polygon: S.sp ? &#39;Bấm một đỉnh (quyết định bán kính và hướng)&#39; : &#39;Bấm tâm đa giác (&#39; + S.sides + &#39; cạnh)&#39;, circle: S.sp ? &#39;Bấm để chọn bán kính&#39; : &#39;Bấm tâm hình tròn&#39;, arc: S.sp ? (S.sp.length === 1 ? &#39;Bấm điểm cuối của cung&#39; : &#39;Bấm một điểm nằm trên cung&#39;) : &#39;Bấm điểm đầu của cung&#39; }[S.shape] + &#39; · Esc / chuột phải: hủy&#39;) : S.tool === &#39;wall&#39; ? (S.draft ? &#39;Bấm điểm tiếp theo · gõ số (mm) + Enter đặt đúng chiều dài · Enter / chuột phải / Esc kết thúc · Shift: tự do góc&#39; : &#39;Bấm để đặt điểm đầu của tường · Alt: tắt bắt điểm&#39;) : &#39;Bấm để chọn tường · Ctrl/Shift: chọn thêm · Delete: xóa · chuột phải kéo: xoay · chuột giữa kéo: dịch&#39;;
     $(&#39;#hint&#39;).textContent = S.tool === &#39;move&#39; ? &#39;DI CHUYỂN&#39; : S.tool === &#39;copy&#39; ? &#39;SAO CHÉP&#39; : S.tool === &#39;paste&#39; ? &#39;DÁN&#39; : S.tool === &#39;dim&#39; ? &#39;ĐẶT KÍCH THƯỚC&#39; : S.tool === &#39;wall&#39; ? &#39;ĐẶT TƯỜNG&#39; : S.tool === &#39;grid&#39; ? &#39;ĐẶT LƯỚI TRỤC&#39; : &#39;&#39;;
     if (S.tool === &#39;move&#39; || S.tool === &#39;copy&#39;) $(&#39;#stHint&#39;).textContent = (!hasSelection() ? &#39;Bấm chọn vật thể cần &#39; + (S.tool === &#39;move&#39; ? &#39;di chuyển&#39; : &#39;sao chép&#39;) : mv ? &#39;Bấm điểm đến · Shift: khóa trục · Alt: tắt bắt điểm&#39; : &#39;Bấm điểm gốc&#39;) + &#39; · Esc / chuột phải: hủy&#39;;
     if (S.tool === &#39;paste&#39;) $(&#39;#stHint&#39;).textContent = &#39;Bấm để dán (có thể dán nhiều lần) · Esc: xong&#39;;
     if (S.tool === &#39;dim&#39;) $(&#39;#stHint&#39;).textContent = (S.dr ? (S.dr.refs.length === 1 ? &#39;Bấm cạnh thứ hai&#39; : &#39;Bấm vị trí đặt đường kích thước&#39;) : &#39;Rê chuột vào cạnh (cạnh sáng lên) rồi bấm để chọn cạnh thứ nhất&#39;) + &#39; · Esc / chuột phải: hủy&#39;;
+    if (S.tool === &#39;door&#39; || S.tool === &#39;window&#39;) $(&#39;#stHint&#39;).textContent = &#39;Rê chuột vào tường (ký hiệu xanh = đặt được, đỏ = không đủ chỗ), bấm để đặt · Space: đổi bản lề · Esc: xong&#39;;
+    if (S.tool === &#39;column&#39;) $(&#39;#stHint&#39;).textContent = &#39;Bấm để đặt cột (bắt điểm như vẽ tường) · Esc: xong&#39;;
+    if (S.tool === &#39;floor&#39;) $(&#39;#stHint&#39;).textContent = (S.fshape === &#39;rect&#39; ? (S.fp ? &#39;Bấm góc đối diện&#39; : &#39;Bấm góc thứ nhất của sàn&#39;) : S.fp ? &#39;Bấm các đỉnh tiếp theo · Enter hoặc bấm lại đỉnh đầu để khép&#39; : &#39;Bấm đỉnh đầu tiên của sàn&#39;) + &#39; · Esc: hủy&#39;;
     if (S.tool === &#39;level&#39;) $(&#39;#stHint&#39;).textContent = &#39;Rê chuột tới độ cao cần tạo rồi bấm để đặt tầng mới (bắt 50 mm) · Esc: xong&#39;;
     if (S.tool === &#39;grid&#39;) $(&#39;#stHint&#39;).textContent = (S.gshape === &#39;pick&#39; ? &#39;Bấm vào một tường để tạo lưới trục theo đường tim&#39; : S.gshape === &#39;arc&#39; ? (S.gp ? (S.gp.length === 1 ? &#39;Bấm điểm cuối của cung&#39; : &#39;Bấm một điểm nằm trên cung&#39;) : &#39;Bấm điểm đầu của cung&#39;) : S.gp ? &#39;Bấm điểm cuối của lưới trục&#39; : &#39;Bấm điểm đầu của lưới trục&#39;) + &#39; · Esc / chuột phải: hủy&#39;;
     $(&#39;#docName&#39;).textContent = doc.name; $(&#39;[data-cmd=undo]&#39;).disabled = !S.undo.length; $(&#39;[data-cmd=redo]&#39;).disabled = !S.redo.length;
@@ -7712,11 +7911,18 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
   function applyViewProp(t) {
     const k = t.dataset.vp;
     if (k === &#39;showGrid&#39; || k === &#39;showEdges&#39;) { S[k] = t.checked; rebuild(); syncTools(); redraw(); return; }
+    if (k === &#39;style&#39;) { S.wire = false; commit(() =&gt; doc.setViewProp(vkey(), { style: t.value })); return; }
     if (k === &#39;model&#39;) { S.wire = t.value === &#39;wire&#39;; rebuild(); syncTools(); redraw(); return; }
     if (k === &#39;gridMm&#39;) { const v = parseFloat(t.value); if (v &gt;= 1) S.gridMm = v; else t.value = S.gridMm; return; }
     if (k === &#39;level&#39;) { S.planLevel = +t.value; rebuild(); renderAll(); redraw(); return; }
     if (k === &#39;name&#39;) { const nm = t.value.trim(); if (!nm || doc.levels.some((l) =&gt; l.id !== S.planLevel &amp;&amp; l.name === nm)) { toast(&#39;Tên view trống hoặc trùng.&#39;, &#39;err&#39;); return renderProps(); } commit(() =&gt; doc.renameLevel(S.planLevel, nm)); return; }
     commit(() =&gt; doc.setViewProp(vkey(), { [k]: k === &#39;scale&#39; ? +t.value : t.value }));
+  }
+  const etype = (name, ico, sub) =&gt; &#39;&lt;div class=&quot;ptype&quot;&gt;&lt;div class=&quot;pico&quot;&gt;&lt;svg viewBox=&quot;0 0 24 24&quot;&gt;&#39; + (ICONS[ico] || ICONS.wall) + &#39;&lt;/svg&gt;&lt;/div&gt;&lt;div class=&quot;psel&quot;&gt;&lt;div class=&quot;pk&quot;&gt;&#39; + name + &#39;&lt;/div&gt;&lt;b&gt;&#39; + esc(sub || name) + &#39;&lt;/b&gt;&lt;/div&gt;&lt;/div&gt;&#39;;
+  function applyElemProp(t) {
+    const k = S.esel; if (!k) return; const id = +k.slice(1), f = t.dataset.ep; let v = t.type === &#39;number&#39; ? parseFloat(String(t.value).replace(&#39;,&#39;, &#39;.&#39;)) : t.value; if (t.type === &#39;number&#39; &amp;&amp; !Number.isFinite(v)) return renderProps();
+    const run = () =&gt; (k[0] === &#39;f&#39; ? doc.setFloor(id, { [f]: v }) : k[0] === &#39;c&#39; ? doc.setColumn(id, { [f]: v }) : doc.setOpening(id, { [f]: v })), snap = snapshot(), ok = run(); restore(snap);
+    if (!ok) { toast(&#39;Giá trị không hợp lệ hoặc không đủ chỗ trên tường.&#39;, &#39;err&#39;); return renderProps(); } commit(run);
   }
   function renderProps() {
     let h = &#39;&#39;;
@@ -7732,6 +7938,26 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     } else if (S.tool === &#39;select&#39; &amp;&amp; S.lsel &amp;&amp; doc.levels.some((l) =&gt; l.id === S.lsel)) {
       const l = doc.level(S.lsel);
       h += &#39;&lt;div class=&quot;ptype&quot;&gt;&lt;div class=&quot;pico&quot;&gt;&lt;svg viewBox=&quot;0 0 24 24&quot;&gt;&#39; + ICONS.level + &#39;&lt;/svg&gt;&lt;/div&gt;&lt;div class=&quot;psel&quot;&gt;&lt;div class=&quot;pk&quot;&gt;Cao độ tầng&lt;/div&gt;&lt;b&gt;&#39; + esc(l.name) + &#39;&lt;/b&gt;&lt;/div&gt;&lt;/div&gt;&#39; + psec(&#39;Nhận dạng&#39;, prow(&#39;Tên&#39;, &#39;&lt;input type=&quot;text&quot; data-lp=&quot;name&quot; value=&quot;&#39; + esc(l.name) + &#39;&quot;&gt;&#39;) + prow(&#39;Cao độ (mm)&#39;, &#39;&lt;input type=&quot;number&quot; data-lp=&quot;elev&quot; step=&quot;50&quot; value=&quot;&#39; + l.elev + &#39;&quot;&gt;&#39;) + prow(&#39;Số tường dùng tầng này&#39;, doc.levelUsed(l.id), &#39;ro&#39;)) + &#39;&lt;p class=&quot;hintp&quot;&gt;Tường tham chiếu tầng này theo Tầng chân / Tầng đỉnh sẽ đi theo khi đổi cao độ. Xóa chỉ được khi không còn tường nào dùng.&lt;/p&gt;&#39;;
+    } else if (S.tool === &#39;door&#39; || S.tool === &#39;window&#39;) {
+      const k = S.tool, d = S.odef[k], inp = (f, v) =&gt; &#39;&lt;input type=&quot;number&quot; data-od=&quot;&#39; + k + &#39;.&#39; + f + &#39;&quot; step=&quot;50&quot; min=&quot;1&quot; value=&quot;&#39; + v + &#39;&quot;&gt;&#39;;
+      h += etype(k === &#39;door&#39; ? &#39;Cửa đi&#39; : &#39;Cửa sổ&#39;, k, &#39;Đang đặt&#39;) + psec(&#39;Đang đặt&#39;, prow(&#39;Rộng (mm)&#39;, inp(&#39;w&#39;, d.w)) + prow(&#39;Cao (mm)&#39;, inp(&#39;h&#39;, d.h)) + prow(&#39;Cao độ ngưỡng (mm)&#39;, inp(&#39;sill&#39;, d.sill)) + prow(&#39;Bản lề&#39;, (S.ohand || 1) &lt; 0 ? &#39;Bên phải&#39; : &#39;Bên trái&#39;, &#39;ro&#39;)) + &#39;&lt;p class=&quot;hintp&quot;&gt;Rê chuột vào tường: ký hiệu &lt;b style=&quot;color:#6ee7a0&quot;&gt;xanh&lt;/b&gt; là đặt được, &lt;b style=&quot;color:#ff6b6b&quot;&gt;đỏ&lt;/b&gt; là không đủ chỗ. Cửa đi mở về phía chuột đang nằm. Space đổi bên bản lề. Đặt xong, chọn cửa để sửa vị trí và kích thước.&lt;/p&gt;&#39;;
+    } else if (S.tool === &#39;column&#39;) {
+      const c = S.cdef, inp = (f, v, dis) =&gt; &#39;&lt;input type=&quot;number&quot; data-cd=&quot;&#39; + f + &#39;&quot; step=&quot;50&quot; min=&quot;1&quot; value=&quot;&#39; + v + &#39;&quot;&#39; + (dis ? &#39; disabled&#39; : &#39;&#39;) + &#39;&gt;&#39;;
+      h += etype(&#39;Cột&#39;, &#39;column&#39;, &#39;Đang đặt&#39;) + psec(&#39;Đang đặt&#39;, prow(&#39;Hình dạng&#39;, &#39;&lt;select data-cd=&quot;shape&quot;&gt;&lt;option value=&quot;rect&quot;&#39; + (c.shape === &#39;rect&#39; ? &#39; selected&#39; : &#39;&#39;) + &#39;&gt;Chữ nhật&lt;/option&gt;&lt;option value=&quot;round&quot;&#39; + (c.shape === &#39;round&#39; ? &#39; selected&#39; : &#39;&#39;) + &#39;&gt;Tròn&lt;/option&gt;&lt;/select&gt;&#39;) + prow(c.shape === &#39;round&#39; ? &#39;Đường kính (mm)&#39; : &#39;Rộng (mm)&#39;, inp(&#39;w&#39;, c.w)) + prow(&#39;Sâu (mm)&#39;, inp(&#39;d&#39;, c.d, c.shape === &#39;round&#39;)) + prow(&#39;Chiều cao (mm)&#39;, inp(&#39;h&#39;, c.h))) + &#39;&lt;p class=&quot;hintp&quot;&gt;Bấm để đặt cột tại điểm bắt. Cột đặt trên tầng của mặt bằng đang xem (hoặc Tầng 1 khi đặt từ 3D).&lt;/p&gt;&#39;;
+    } else if (S.tool === &#39;floor&#39;) {
+      h += etype(&#39;Sàn&#39;, &#39;floor&#39;, &#39;Đang vẽ&#39;) + psec(&#39;Đang vẽ&#39;, prow(&#39;Dạng&#39;, S.fshape === &#39;rect&#39; ? &#39;Chữ nhật&#39; : &#39;Đa giác&#39;, &#39;ro&#39;) + prow(&#39;Tầng&#39;, esc(doc.level(S.planLevel).name), &#39;ro&#39;) + prow(&#39;Dày (mm)&#39;, &#39;&lt;input type=&quot;number&quot; data-fd=&quot;thick&quot; step=&quot;10&quot; min=&quot;1&quot; value=&quot;&#39; + S.fdef.thick + &#39;&quot;&gt;&#39;) + prow(&#39;Lệch mặt sàn (mm)&#39;, &#39;&lt;input type=&quot;number&quot; data-fd=&quot;off&quot; step=&quot;10&quot; value=&quot;&#39; + S.fdef.off + &#39;&quot;&gt;&#39;)) + &#39;&lt;p class=&quot;hintp&quot;&gt;Sàn nằm dưới mặt tầng (mặt trên sàn = cao độ tầng + lệch). Có thể chọn các tường tạo vòng kín rồi bấm &lt;b&gt;Từ tường&lt;/b&gt; ở thẻ Chỉnh sửa.&lt;/p&gt;&#39;;
+    } else if (S.tool === &#39;select&#39; &amp;&amp; S.esel &amp;&amp; elemOf(S.esel)) {
+      const k = S.esel[0], E = elemOf(S.esel), lvl = doc.levels.map((l) =&gt; [l.id, l.name + &#39; (&#39; + l.elev + &#39; mm)&#39;]), ps = (f, opts, val) =&gt; &#39;&lt;select data-ep=&quot;&#39; + f + &#39;&quot;&gt;&#39; + opts.map(([v, l]) =&gt; &#39;&lt;option value=&quot;&#39; + v + &#39;&quot;&#39; + (String(v) === String(val) ? &#39; selected&#39; : &#39;&#39;) + &#39;&gt;&#39; + esc(l) + &#39;&lt;/option&gt;&#39;).join(&#39;&#39;) + &#39;&lt;/select&gt;&#39;;
+      const pn = (f, v, step) =&gt; &#39;&lt;input type=&quot;number&quot; data-ep=&quot;&#39; + f + &#39;&quot; step=&quot;&#39; + (step || 10) + &#39;&quot; value=&quot;&#39; + (Math.round(v * 100) / 100) + &#39;&quot;&gt;&#39;, pt = (f, v) =&gt; &#39;&lt;input type=&quot;text&quot; data-ep=&quot;&#39; + f + &#39;&quot; value=&quot;&#39; + esc(v) + &#39;&quot;&gt;&#39;, pc = (f, v) =&gt; &#39;&lt;input type=&quot;color&quot; data-ep=&quot;&#39; + f + &#39;&quot; value=&quot;&#39; + v + &#39;&quot;&gt;&#39;;
+      if (k === &#39;f&#39;) {
+        h += etype(&#39;Sàn&#39;, &#39;floor&#39;, &#39;Sàn &#39; + E.id) + psec(&#39;Ràng buộc&#39;, prow(&#39;Tầng&#39;, ps(&#39;base&#39;, lvl, E.base)) + prow(&#39;Lệch mặt sàn (mm)&#39;, pn(&#39;off&#39;, E.off))) + psec(&#39;Kích thước&#39;, prow(&#39;Dày (mm)&#39;, pn(&#39;thick&#39;, E.thick)) + prow(&#39;Diện tích&#39;, f2(doc.floorArea(E) / 1e6) + &#39; m²&#39;, &#39;ro&#39;) + prow(&#39;Số đỉnh&#39;, E.pts.length, &#39;ro&#39;)) + psec(&#39;Nhận dạng&#39;, prow(&#39;Màu&#39;, pc(&#39;color&#39;, E.color)) + prow(&#39;Dấu (Mark)&#39;, pt(&#39;mark&#39;, E.mark)));
+      } else if (k === &#39;c&#39;) {
+        h += etype(&#39;Cột&#39;, &#39;column&#39;, &#39;Cột &#39; + E.id) + psec(&#39;Ràng buộc&#39;, prow(&#39;Tầng chân&#39;, ps(&#39;base&#39;, lvl, E.base)) + prow(&#39;Lệch chân (mm)&#39;, pn(&#39;baseOff&#39;, E.baseOff)) + prow(&#39;Tầng đỉnh&#39;, ps(&#39;top&#39;, [[&#39;unc&#39;, &#39;Không nối (chiều cao tự do)&#39;]].concat(lvl), E.top)) + prow(&#39;Chiều cao tự do (mm)&#39;, &#39;&lt;input type=&quot;number&quot; data-ep=&quot;h&quot; step=&quot;50&quot; value=&quot;&#39; + E.h + &#39;&quot;&#39; + (E.top !== &#39;unc&#39; ? &#39; disabled&#39; : &#39;&#39;) + &#39;&gt;&#39;) + prow(&#39;Lệch đỉnh (mm)&#39;, &#39;&lt;input type=&quot;number&quot; data-ep=&quot;topOff&quot; step=&quot;10&quot; value=&quot;&#39; + E.topOff + &#39;&quot;&#39; + (E.top === &#39;unc&#39; ? &#39; disabled&#39; : &#39;&#39;) + &#39;&gt;&#39;))
+          + psec(&#39;Kích thước&#39;, prow(&#39;Hình dạng&#39;, ps(&#39;shape&#39;, [[&#39;rect&#39;, &#39;Chữ nhật&#39;], [&#39;round&#39;, &#39;Tròn&#39;]], E.shape)) + prow(E.shape === &#39;round&#39; ? &#39;Đường kính (mm)&#39; : &#39;Rộng (mm)&#39;, pn(&#39;w&#39;, E.w, 50)) + prow(&#39;Sâu (mm)&#39;, &#39;&lt;input type=&quot;number&quot; data-ep=&quot;d&quot; step=&quot;50&quot; value=&quot;&#39; + E.d + &#39;&quot;&#39; + (E.shape === &#39;round&#39; ? &#39; disabled&#39; : &#39;&#39;) + &#39;&gt;&#39;) + prow(&#39;Xoay (độ)&#39;, pn(&#39;rot&#39;, E.rot, 5)) + prow(&#39;Vị trí X (mm)&#39;, pn(&#39;px&#39;, E.p[0], 1)) + prow(&#39;Vị trí Y (mm)&#39;, pn(&#39;py&#39;, E.p[1], 1))) + psec(&#39;Nhận dạng&#39;, prow(&#39;Màu&#39;, pc(&#39;color&#39;, E.color)) + prow(&#39;Dấu (Mark)&#39;, pt(&#39;mark&#39;, E.mark)));
+      } else {
+        h += etype(E.kind === &#39;door&#39; ? &#39;Cửa đi&#39; : &#39;Cửa sổ&#39;, E.kind, (E.kind === &#39;door&#39; ? &#39;Cửa đi &#39; : &#39;Cửa sổ &#39;) + E.id) + psec(&#39;Ràng buộc&#39;, prow(&#39;Tường chủ&#39;, &#39;Tường &#39; + E.wall, &#39;ro&#39;) + prow(&#39;Vị trí dọc tường (mm)&#39;, pn(&#39;t&#39;, E.t, 10)) + prow(&#39;Cao độ ngưỡng (mm)&#39;, pn(&#39;sill&#39;, E.sill, 50))) + psec(&#39;Kích thước&#39;, prow(&#39;Rộng (mm)&#39;, pn(&#39;w&#39;, E.w, 50)) + prow(&#39;Cao (mm)&#39;, pn(&#39;h&#39;, E.h, 50)))
+          + (E.kind === &#39;door&#39; ? psec(&#39;Chiều mở&#39;, prow(&#39;Bản lề&#39;, ps(&#39;hand&#39;, [[1, &#39;Bên trái&#39;], [-1, &#39;Bên phải&#39;]], E.hand)) + prow(&#39;Mở về phía&#39;, ps(&#39;swing&#39;, [[1, &#39;Phía trái tường&#39;], [-1, &#39;Phía phải tường&#39;]], E.swing))) : &#39;&#39;) + psec(&#39;Nhận dạng&#39;, prow(&#39;Dấu (Mark)&#39;, pt(&#39;mark&#39;, E.mark)));
+      }
     } else if (S.tool === &#39;grid&#39;) {
       h += gtype(&#39;Lưới trục (đang đặt)&#39;) + psec(&#39;Nhận dạng&#39;, prow(&#39;Tên tiếp theo&#39;, esc(doc.nextGridName()), &#39;ro&#39;) + prow(&#39;Số lưới đã đặt&#39;, doc.grids.length, &#39;ro&#39;)) + &#39;&lt;p class=&quot;hintp&quot;&gt;Tên tự tăng 1, 2, 3… hoặc A, B, C… Sau khi đặt, chọn lưới trục để đổi tên hoặc kéo điểm đầu / cuối.&lt;/p&gt;&#39;;
     } else if (gx) {
@@ -7769,7 +7995,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
       const vchk = (k, val) =&gt; &#39;&lt;input type=&quot;checkbox&quot; data-vp=&quot;&#39; + k + &#39;&quot;&#39; + (val ? &#39; checked&#39; : &#39;&#39;) + &#39;&gt;&#39;;
       h += &#39;&lt;div class=&quot;ptype&quot;&gt;&lt;div class=&quot;pico&quot;&gt;&lt;svg viewBox=&quot;0 0 24 24&quot;&gt;&#39; + ICONS[S.view === &#39;3d&#39; ? &#39;cube&#39; : plan ? &#39;plan&#39; : &#39;elev&#39;] + &#39;&lt;/svg&gt;&lt;/div&gt;&lt;div class=&quot;psel&quot;&gt;&lt;div class=&quot;pk&quot;&gt;Hướng nhìn&lt;/div&gt;&lt;b&gt;&#39; + (plan ? &#39;Mặt bằng&#39; : VIEWS[S.view]) + &#39;&lt;/b&gt;&lt;/div&gt;&lt;/div&gt;&#39;
         + psec(&#39;Đồ họa&#39;, (S.view === &#39;3d&#39; ? prow(&#39;Tỷ lệ view&#39;, &#39;Không áp dụng cho 3D&#39;, &#39;ro&#39;) : prow(&#39;Tỷ lệ view&#39;, vsel(&#39;scale&#39;, [[20, &#39;1 : 20&#39;], [50, &#39;1 : 50&#39;], [100, &#39;1 : 100&#39;], [200, &#39;1 : 200&#39;], [500, &#39;1 : 500&#39;]], vp.scale)) + prow(&#39;Giá trị tỷ lệ  1:&#39;, vp.scale, &#39;ro&#39;))
-          + prow(&#39;Mô hình hiển thị&#39;, vsel(&#39;model&#39;, [[&#39;normal&#39;, &#39;Bình thường&#39;], [&#39;wire&#39;, &#39;Khung dây&#39;]], S.wire ? &#39;wire&#39; : &#39;normal&#39;)) + prow(&#39;Mức chi tiết&#39;, vsel(&#39;detail&#39;, [[&#39;coarse&#39;, &#39;Thô&#39;], [&#39;medium&#39;, &#39;Trung bình&#39;], [&#39;fine&#39;, &#39;Mịn&#39;]], vp.detail))
+          + prow(&#39;Mô hình hiển thị&#39;, vsel(&#39;style&#39;, [[&#39;hidden&#39;, &#39;Nét khuất ẩn (Hidden line)&#39;], [&#39;wire&#39;, &#39;Khung dây (Wireframe)&#39;], [&#39;shaded&#39;, &#39;Tô màu (Shaded)&#39;], [&#39;consistent&#39;, &#39;Màu đồng nhất&#39;]], styleOf())) + prow(&#39;Ẩn / hiện hạng mục&#39;, &#39;&lt;button class=&quot;btn&quot; id=&quot;vvEdit&quot;&gt;Sửa…&lt;/button&gt;&#39;) + prow(&#39;Mức chi tiết&#39;, vsel(&#39;detail&#39;, [[&#39;coarse&#39;, &#39;Thô&#39;], [&#39;medium&#39;, &#39;Trung bình&#39;], [&#39;fine&#39;, &#39;Mịn&#39;]], vp.detail))
           + prow(&#39;Hiển thị lưới nền&#39;, vchk(&#39;showGrid&#39;, S.showGrid)) + prow(&#39;Hiển thị viền cạnh&#39;, vchk(&#39;showEdges&#39;, S.showEdges)) + prow(&#39;Bước lưới bắt điểm (mm)&#39;, &#39;&lt;input type=&quot;number&quot; data-vp=&quot;gridMm&quot; min=&quot;1&quot; step=&quot;50&quot; value=&quot;&#39; + S.gridMm + &#39;&quot;&gt;&#39;)
           + prow(&#39;Bộ môn&#39;, vsel(&#39;discipline&#39;, [[&#39;Kiến trúc&#39;, &#39;Kiến trúc&#39;], [&#39;Kết cấu&#39;, &#39;Kết cấu&#39;], [&#39;Phối hợp&#39;, &#39;Phối hợp&#39;]], vp.discipline)) + prow(&#39;Hiển thị nối tường&#39;, &#39;Dọn sạch mọi chỗ nối&#39;, &#39;ro&#39;))
         + (plan ? psec(&#39;Nền (Underlay)&#39;, prow(&#39;Phạm vi: Tầng cơ sở&#39;, &#39;Không&#39;, &#39;ro&#39;) + prow(&#39;Phạm vi: Tầng trên&#39;, &#39;Không giới hạn&#39;, &#39;ro&#39;) + prow(&#39;Hướng nền&#39;, &#39;Nhìn xuống&#39;, &#39;ro&#39;)) : &#39;&#39;)
@@ -7879,6 +8105,10 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     if (t.id === &#39;curGrp&#39;) { S.cur = +t.value; renderAll(); return; }
     if (t.id === &#39;selGrp&#39;) { if (t.value) commit(() =&gt; doc.setWallsGroup(S.sel, +t.value)); return; }
     if (t.dataset.lp) { const id = S.lsel, k = t.dataset.lp, p = k === &#39;elev&#39; ? { elev: parseFloat(t.value) } : { name: t.value }; if (!doc.levels.some((l) =&gt; l.id === id)) return; const snap = snapshot(); const ok = doc.setLevel(id, p); if (!ok) { restore(snap); toast(&#39;Tên trống / trùng hoặc cao độ trùng với tầng khác.&#39;, &#39;err&#39;); return renderProps(); } restore(snap); commit(() =&gt; doc.setLevel(id, p)); return; }
+    if (t.dataset.od) { const [kk, ff] = t.dataset.od.split(&#39;.&#39;), v = parseFloat(t.value); if (v &gt;= 0 &amp;&amp; (ff === &#39;sill&#39; || v &gt; 0)) S.odef[kk][ff] = v; else t.value = S.odef[kk][ff]; return; }
+    if (t.dataset.cd) { const ff = t.dataset.cd; if (ff === &#39;shape&#39;) S.cdef.shape = t.value; else { const v = parseFloat(t.value); if (v &gt; 0) S.cdef[ff] = v; } renderProps(); redraw(); return; }
+    if (t.dataset.fd) { const v = parseFloat(t.value); if (Number.isFinite(v) &amp;&amp; (t.dataset.fd !== &#39;thick&#39; || v &gt; 0)) S.fdef[t.dataset.fd] = v; return; }
+    if (t.dataset.ep) { applyElemProp(t); return; }
     if (t.dataset.vp) { applyViewProp(t); return; }
     if (t.dataset.vr2) { const lv = S.planLevel, o = doc.viewRange(lv); for (const el of $$(&#39;[data-vr2]&#39;, props)) { const [k, f] = el.dataset.vr2.split(&#39;.&#39;); o[k][f] = f === &#39;off&#39; ? (parseFloat(el.value) || 0) : (el.value === &#39;assoc&#39; ? &#39;assoc&#39; : +el.value); } const err = doc.vrError(lv, o); if (err) { $(&#39;#vrErr2&#39;).textContent = err; return; } commit(() =&gt; doc.setViewRange(lv, o)); return; }
     if (t.dataset.p) { applyProp(t); return; }
@@ -7889,7 +8119,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     else if (c.contains(&#39;gt&#39;) || c.contains(&#39;gh&#39;)) { const v = parseFloat(String(t.value).replace(&#39;,&#39;, &#39;.&#39;)); if (!(v &gt; 0)) { t.value = c.contains(&#39;gt&#39;) ? doc.group(id).thickMm : doc.group(id).heightMm; return; } commit(() =&gt; doc.setGroup(id, c.contains(&#39;gt&#39;) ? { thickMm: v } : { heightMm: v })); if (doc.duplicateName(id)) toast(&#39;Tên nhóm &quot;&#39; + doc.group(id).name + &#39;&quot; trùng với nhóm khác. Hãy đặt tên khác để dễ phân biệt.&#39;, &#39;err&#39;); }
   });
   props.addEventListener(&#39;click&#39;, (e) =&gt; {
-    const t = e.target; if (t.id === &#39;vrEdit&#39;) { openViewRange(); return; } if (t.id === &#39;addGrp&#39;) { let g; commit(() =&gt; { g = newGroupFrom(S.cur); }); S.cur = g.id; renderAll(); return; }
+    const t = e.target; if (t.id === &#39;vrEdit&#39;) { openViewRange(); return; } if (t.id === &#39;vvEdit&#39;) { openVV(); return; } if (t.id === &#39;addGrp&#39;) { let g; commit(() =&gt; { g = newGroupFrom(S.cur); }); S.cur = g.id; renderAll(); return; }
     if (t.id === &#39;selDel&#39;) return delSel();
     if (t.id === &#39;delGrp&#39;) { const id = S.cur; if (doc.groups.length &lt;= 1) return toast(&#39;Cần giữ ít nhất một nhóm tường&#39;, &#39;err&#39;); if (doc.groupUsed(id)) return toast(&#39;Nhóm này còn tường, hãy chuyển tường sang nhóm khác trước khi xóa&#39;, &#39;err&#39;); commit(() =&gt; doc.removeGroup(id)); if (!doc.group(S.cur)) S.cur = doc.groups[0].id; renderAll(); return; }
   });

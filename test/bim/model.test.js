@@ -112,3 +112,24 @@ test('Tầng: mặc định Tầng 1 = 0, thêm theo cao độ, tên tự tăng,
   const w = d.addWall([0, 0], [1000, 0], 1); d.setWallProps([w.id], { top: l2.id }); assert.equal(d.wallZ(w).z1, 3300);
   assert.equal(d.removeLevel(l2.id), false); assert.ok(d.removeLevel(l3.id)); assert.equal(d.removeLevel(1), false); // tầng 1 còn tường dùng
 });
+
+test('Cửa: khoét tường thành các khối, không chồng nhau, tự xóa cùng tường', () => {
+  const d = new M.BimDoc(), w = d.addWall([0, 0], [5000, 0], 1);
+  const dr = d.addOpening('door', w.id, 1000), wn = d.addOpening('window', w.id, 3000);
+  assert.ok(dr && wn); assert.equal(d.addOpening('door', w.id, 1300), null); // chồng lên cửa đi
+  const pcs = d.wallPieces(w); // 3 đoạn đặc (trái cửa đi, giữa, phải cửa sổ) + đoạn trên cửa đi + đoạn trên và dưới cửa sổ
+  assert.equal(pcs.length, 6); const vol = (p) => Math.abs(M.shoelace(p.poly)) * (p.z1 - p.z0);
+  const full = Math.abs(M.shoelace(d.wallPolygon(w))) * 3000, holes = 900 * 2100 * 220 + 1200 * 1200 * 220;
+  assert.ok(Math.abs(pcs.reduce((s, p) => s + vol(p), 0) - (full - holes)) < 1e3);
+  assert.equal(d.moveOpening(wn.id, w.id, 1100), false); assert.ok(d.moveOpening(wn.id, w.id, 4000)); assert.equal(d.setOpening(dr.id, { w: 6000 }), false);
+  const r = M.BimDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON()))); assert.equal(r.openings.length, 2); d.removeWalls([w.id]); assert.equal(d.openings.length, 0);
+});
+
+test('Sàn và cột: z, diện tích, chu vi từ tường, đa giác cột, JSON', () => {
+  const d = new M.BimDoc(); d.addLevel(3000); const a = d.addWall([0, 0], [4000, 0], 1), b = d.addWall([4000, 0], [4000, 3000], 1), c = d.addWall([4000, 3000], [0, 3000], 1), e = d.addWall([0, 3000], [0, 0], 1);
+  const lp = d.loopFromWalls([a.id, b.id, c.id, e.id]); assert.equal(lp.length, 4); const f = d.addFloor(lp, { base: 2, thick: 200 });
+  assert.equal(d.floorArea(f), 12e6); assert.deepEqual(d.floorZ(f), { z0: 2800, z1: 3000 }); assert.equal(d.loopFromWalls([a.id, b.id, c.id]), null);
+  const col = d.addColumn([100, 100], { w: 300, d: 500 }); assert.deepEqual(d.columnZ(col), { z0: 0, z1: 3000 }); assert.ok(d.setColumn(col.id, { top: 2, topOff: 100 })); assert.equal(d.columnZ(col).z1, 3100);
+  assert.equal(d.columnPolygon(col).length, 4); d.setColumn(col.id, { shape: 'round' }); assert.equal(d.columnPolygon(col).length, 24);
+  assert.equal(d.removeLevel(2), false); const r = M.BimDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON()))); assert.equal(r.floors.length, 1); assert.equal(r.columns.length, 1);
+});
