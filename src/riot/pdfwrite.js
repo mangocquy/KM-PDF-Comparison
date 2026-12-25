@@ -152,7 +152,8 @@
       const pts = points(P, 48), rect = bounds(pts, w + 1);
       const closed = it.kind === 'area' || it.kind === 'opening';
       let contents = group;
-      if (it.kind === 'opening') contents = `${it.otype === 'window' ? 'Cửa sổ' : 'Cửa đi'} ${it.wMm}×${it.hMm} mm = ${(it.wMm * it.hMm / 1e6).toFixed(2).replace('.', ',')} m² (trừ khỏi ${group})`;
+      const ot = it.kind === 'opening' ? doc.openType(it) : null;
+      if (it.kind === 'opening') contents = `${ot ? ot.name + ' (' + ot.code + ')' : it.otype === 'window' ? 'Cửa sổ' : 'Cửa đi'}: ${it.wMm}×${it.hMm} mm = ${(it.wMm * it.hMm / 1e6).toFixed(2).replace('.', ',')} m² (trừ khỏi ${group})`;
       if (it.kind === 'opening') { /* giữ contents riêng */ }
       else if (wg && cal) { const lm = Cal.toMm(cal, Shp.pathLength(P)) / 1000; contents = `${group}: dài ${lm.toFixed(2).replace('.', ',')} m × cao ${(wg.heightMm / 1000).toFixed(2).replace('.', ',')} m = ${(lm * wg.heightMm / 1000).toFixed(2).replace('.', ',')} m² (dày ${wg.thickMm} mm)`; }
       else if (cal) {
@@ -168,7 +169,7 @@
           content: `${rgbOps(color, true)}\n${n2(w)} w 1 J 1 j\n${polyOps(pts, false)}\nS` });
       }
       if (it.kind === 'opening') {
-        const c = it.pos; await textAnnot(pi, `${it.otype === 'window' ? 'CS' : 'CĐ'} ${it.wMm}×${it.hMm}`, c[0], c[1], 'up', { ...labelOpts, sizePt: 7 });
+        const c = it.pos; await textAnnot(pi, ot ? ot.code : (it.otype === 'window' ? 'CS' : 'CĐ'), c[0], c[1], 'up', { ...labelOpts, sizePt: 7 });
       } else if (cal && showLabels) {
         for (const l of Lab.edgeLabels(P, cal)) await textAnnot(pi, l.text, l.x, l.y, l.angleDeg, labelOpts);
         if (closed) { const l = Lab.areaLabel(P, cal); await textAnnot(pi, l.text, l.x, l.y, 'up', { ...labelOpts, sizePt: (labelOpts.sizePt || 8) + 1, bold: true }); }

@@ -2374,6 +2374,10 @@ a.btn{text-decoration:none;color:var(--text)}
 .opdef{gap:8px;flex-wrap:wrap;align-items:center;font-size:12px}.opdef b{min-width:58px}.opdef input{width:64px}
 .seg{display:flex;gap:6px;margin:6px 0}.seg .btn{flex:1}.seg .btn.on{border-color:var(--accent);color:var(--accent)}.opdef.cur b{color:var(--accent)}
 .side input[type=number]{background:var(--bg2);border:1px solid var(--line);border-radius:7px;padding:4px 6px;color:var(--text);min-width:0}
+.side h5{margin:10px 0 4px;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:600;display:flex;align-items:center;justify-content:space-between}
+.opbox{border-top:1px solid var(--line);margin-top:12px;padding-top:2px}
+.oprow{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg2);font-size:12px}
+.oprow b{grid-column:1}.oprow .opsz{grid-column:2;color:var(--muted);text-align:right}.oprow .opn{grid-column:1/3;color:var(--text)}
 
 &lt;/style&gt;
 &lt;/head&gt;
@@ -2430,13 +2434,14 @@ a.btn{text-decoration:none;color:var(--text)}
         &lt;div class=&quot;row&quot; id=&quot;wallAssign&quot; hidden&gt;&lt;span class=&quot;hint&quot; id=&quot;wallAsInfo&quot;&gt;&lt;/span&gt;&lt;select id=&quot;wallAsSel&quot;&gt;&lt;/select&gt;&lt;button class=&quot;btn sm&quot; id=&quot;wallAsGo&quot;&gt;Gán nhóm&lt;/button&gt;&lt;/div&gt;
         &lt;p class=&quot;hint&quot;&gt;Công cụ Tường (W): vẽ như đường line. Mỗi nhóm tường có độ dày và chiều cao; diện tích tường = tổng chiều dài × chiều cao. Đổi độ dày/chiều cao ở nhóm thì số liệu tự cập nhật.&lt;/p&gt;&lt;/section&gt;
       &lt;section id=&quot;opSec&quot; data-for=&quot;opening&quot;&gt;&lt;h4&gt;Lỗ mở tường &lt;span id=&quot;opTot&quot; class=&quot;pill&quot;&gt;&lt;/span&gt;&lt;/h4&gt;
+        &lt;h5&gt;Cài đặt cửa mới&lt;/h5&gt;
         &lt;div class=&quot;seg&quot; id=&quot;opType&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;btn sm on&quot; data-ot=&quot;door&quot;&gt;Cửa đi&lt;/button&gt;&lt;button type=&quot;button&quot; class=&quot;btn sm&quot; data-ot=&quot;window&quot;&gt;Cửa sổ&lt;/button&gt;&lt;/div&gt;
-        &lt;p class=&quot;hint&quot;&gt;Công cụ Lỗ mở (O): chọn loại cửa, rồi bấm vào nét tường để gắn. Cửa tự thuộc tường đó và trừ diện tích; độ dày bằng tường nên không cần nhập.&lt;/p&gt;
+        &lt;p class=&quot;hint&quot;&gt;Công cụ Cửa (O): chọn loại cửa, nhập rộng × cao mặc định, rồi bấm vào nét tường để gắn. Cửa tự thuộc tường đó và trừ diện tích.&lt;/p&gt;
         &lt;div class=&quot;row opdef&quot; data-ot=&quot;door&quot;&gt;&lt;b&gt;Cửa đi&lt;/b&gt;&lt;label&gt;Rộng &lt;input type=&quot;number&quot; id=&quot;opDoorW&quot; min=&quot;1&quot; step=&quot;10&quot;&gt;&lt;/label&gt;&lt;label&gt;Cao &lt;input type=&quot;number&quot; id=&quot;opDoorH&quot; min=&quot;1&quot; step=&quot;10&quot;&gt;&lt;/label&gt;&lt;span class=&quot;hint&quot;&gt;mm&lt;/span&gt;&lt;/div&gt;
         &lt;div class=&quot;row opdef&quot; data-ot=&quot;window&quot;&gt;&lt;b&gt;Cửa sổ&lt;/b&gt;&lt;label&gt;Rộng &lt;input type=&quot;number&quot; id=&quot;opWinW&quot; min=&quot;1&quot; step=&quot;10&quot;&gt;&lt;/label&gt;&lt;label&gt;Cao &lt;input type=&quot;number&quot; id=&quot;opWinH&quot; min=&quot;1&quot; step=&quot;10&quot;&gt;&lt;/label&gt;&lt;span class=&quot;hint&quot;&gt;mm&lt;/span&gt;&lt;/div&gt;
-        &lt;div id=&quot;opEdit&quot; hidden&gt;&lt;div class=&quot;row opdef&quot;&gt;&lt;b id=&quot;opEditT&quot;&gt;Đã chọn&lt;/b&gt;&lt;label&gt;Rộng &lt;input type=&quot;number&quot; id=&quot;opW&quot; min=&quot;1&quot; step=&quot;10&quot;&gt;&lt;/label&gt;&lt;label&gt;Cao &lt;input type=&quot;number&quot; id=&quot;opH&quot; min=&quot;1&quot; step=&quot;10&quot;&gt;&lt;/label&gt;&lt;span class=&quot;hint&quot;&gt;mm&lt;/span&gt;&lt;/div&gt;
+        &lt;div id=&quot;opEdit&quot; class=&quot;opbox&quot; hidden&gt;&lt;h5&gt;Cửa đang chọn &lt;span id=&quot;opEditT&quot; class=&quot;pill&quot;&gt;&lt;/span&gt;&lt;/h5&gt;&lt;div class=&quot;row opdef&quot;&gt;&lt;b&gt;Kích thước&lt;/b&gt;&lt;label&gt;Rộng &lt;input type=&quot;number&quot; id=&quot;opW&quot; min=&quot;1&quot; step=&quot;10&quot;&gt;&lt;/label&gt;&lt;label&gt;Cao &lt;input type=&quot;number&quot; id=&quot;opH&quot; min=&quot;1&quot; step=&quot;10&quot;&gt;&lt;/label&gt;&lt;span class=&quot;hint&quot;&gt;mm&lt;/span&gt;&lt;/div&gt;
         &lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;hint&quot;&gt;Thuộc nhóm tường&lt;/span&gt;&lt;select id=&quot;opGrp&quot;&gt;&lt;/select&gt;&lt;/div&gt;&lt;/div&gt;
-        &lt;p class=&quot;hint&quot; id=&quot;opInfo&quot;&gt;&lt;/p&gt;&lt;/section&gt;
+        &lt;div class=&quot;opbox&quot;&gt;&lt;h5&gt;Thống kê cửa&lt;/h5&gt;&lt;div id=&quot;opStat&quot; class=&quot;list&quot;&gt;&lt;/div&gt;&lt;p class=&quot;hint&quot; id=&quot;opInfo&quot;&gt;&lt;/p&gt;&lt;/div&gt;&lt;/section&gt;
       &lt;section id=&quot;ptSel&quot; hidden&gt;&lt;h4&gt;Điểm / đường đã chọn &lt;span id=&quot;ptSelInfo&quot; class=&quot;pill&quot;&gt;&lt;/span&gt;&lt;/h4&gt;
         &lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;hint&quot;&gt;Màu&lt;/span&gt;&lt;input type=&quot;color&quot; id=&quot;ptColor&quot; value=&quot;#185fa5&quot;&gt;&lt;select id=&quot;ptGroup&quot;&gt;&lt;/select&gt;&lt;/div&gt;
         &lt;div class=&quot;row&quot;&gt;&lt;input type=&quot;text&quot; id=&quot;ptName&quot; placeholder=&quot;Đặt tên cho các đối tượng đã chọn, VD: Ổ cắm&quot;&gt;&lt;button class=&quot;btn sm&quot; id=&quot;ptNameGo&quot;&gt;Đặt tên&lt;/button&gt;&lt;/div&gt;
@@ -3027,6 +3032,19 @@ a.btn{text-decoration:none;color:var(--text)}
     }
     /* ---- lỗ mở tường: cửa đi / cửa sổ, rộng × cao (mm), dày bằng tường nên không cần tính; trừ khỏi diện tích tường ---- */
     openingsOf(id) { const out = []; for (const p of Object.keys(this._items)) for (const it of this._items[p]) if (it.type === &#39;measure&#39; &amp;&amp; it.kind === &#39;opening&#39; &amp;&amp; it.wall === id) out.push(it); return out; }
+    /* thống kê cửa theo loại + kích thước: cùng kích thước gộp thành một kiểu (đếm số bộ); khác kích thước tự đánh số Cửa đi 1, 2… / Cửa sổ 1, 2… */
+    openTypes() {
+      const items = []; for (const p of Object.keys(this._items)) for (const it of this._items[p]) if (it.type === &#39;measure&#39; &amp;&amp; it.kind === &#39;opening&#39;) items.push(it);
+      items.sort((a, b) =&gt; a.id - b.id);
+      const types = [], seq = { door: 0, window: 0 };
+      for (const it of items) {
+        const o = it.otype === &#39;window&#39; ? &#39;window&#39; : &#39;door&#39;, key = o + &#39;|&#39; + it.wMm + &#39;|&#39; + it.hMm; let t = types.find((x) =&gt; x.key === key);
+        if (!t) { const no = ++seq[o]; t = { key, otype: o, wMm: it.wMm, hMm: it.hMm, no, code: (o === &#39;window&#39; ? &#39;CS&#39; : &#39;CĐ&#39;) + no, name: (o === &#39;window&#39; ? &#39;Cửa sổ &#39; : &#39;Cửa đi &#39;) + no, count: 0, areaEach: (it.wMm / 1000) * (it.hMm / 1000), areaTotal: 0 }; types.push(t); }
+        t.count++; t.areaTotal += t.areaEach;
+      }
+      return types;
+    }
+    openType(it) { return this.openTypes().find((t) =&gt; t.key === (it.otype === &#39;window&#39; ? &#39;window&#39; : &#39;door&#39;) + &#39;|&#39; + it.wMm + &#39;|&#39; + it.hMm) || null; }
     rebuildOpening(it) {
       const g = this.wallGroup(it.wall), cal = this.getCal(it.page), mpu = (cal &amp;&amp; cal.mmPerUnit) || it.mpu || 1, hw = it.wMm / 2 / mpu, ht = (g ? g.thickMm : 200) / 2 / mpu;
       const u = [Math.cos(it.ang || 0), Math.sin(it.ang || 0)], n = [-u[1], u[0]], c = it.pos;
@@ -3311,7 +3329,8 @@ a.btn{text-decoration:none;color:var(--text)}
       const pts = points(P, 48), rect = bounds(pts, w + 1);
       const closed = it.kind === &#39;area&#39; || it.kind === &#39;opening&#39;;
       let contents = group;
-      if (it.kind === &#39;opening&#39;) contents = `${it.otype === &#39;window&#39; ? &#39;Cửa sổ&#39; : &#39;Cửa đi&#39;} ${it.wMm}×${it.hMm} mm = ${(it.wMm * it.hMm / 1e6).toFixed(2).replace(&#39;.&#39;, &#39;,&#39;)} m² (trừ khỏi ${group})`;
+      const ot = it.kind === &#39;opening&#39; ? doc.openType(it) : null;
+      if (it.kind === &#39;opening&#39;) contents = `${ot ? ot.name + &#39; (&#39; + ot.code + &#39;)&#39; : it.otype === &#39;window&#39; ? &#39;Cửa sổ&#39; : &#39;Cửa đi&#39;}: ${it.wMm}×${it.hMm} mm = ${(it.wMm * it.hMm / 1e6).toFixed(2).replace(&#39;.&#39;, &#39;,&#39;)} m² (trừ khỏi ${group})`;
       if (it.kind === &#39;opening&#39;) { /* giữ contents riêng */ }
       else if (wg &amp;&amp; cal) { const lm = Cal.toMm(cal, Shp.pathLength(P)) / 1000; contents = `${group}: dài ${lm.toFixed(2).replace(&#39;.&#39;, &#39;,&#39;)} m × cao ${(wg.heightMm / 1000).toFixed(2).replace(&#39;.&#39;, &#39;,&#39;)} m = ${(lm * wg.heightMm / 1000).toFixed(2).replace(&#39;.&#39;, &#39;,&#39;)} m² (dày ${wg.thickMm} mm)`; }
       else if (cal) {
@@ -3327,7 +3346,7 @@ a.btn{text-decoration:none;color:var(--text)}
           content: `${rgbOps(color, true)}\n${n2(w)} w 1 J 1 j\n${polyOps(pts, false)}\nS` });
       }
       if (it.kind === &#39;opening&#39;) {
-        const c = it.pos; await textAnnot(pi, `${it.otype === &#39;window&#39; ? &#39;CS&#39; : &#39;CĐ&#39;} ${it.wMm}×${it.hMm}`, c[0], c[1], &#39;up&#39;, { ...labelOpts, sizePt: 7 });
+        const c = it.pos; await textAnnot(pi, ot ? ot.code : (it.otype === &#39;window&#39; ? &#39;CS&#39; : &#39;CĐ&#39;), c[0], c[1], &#39;up&#39;, { ...labelOpts, sizePt: 7 });
       } else if (cal &amp;&amp; showLabels) {
         for (const l of Lab.edgeLabels(P, cal)) await textAnnot(pi, l.text, l.x, l.y, l.angleDeg, labelOpts);
         if (closed) { const l = Lab.areaLabel(P, cal); await textAnnot(pi, l.text, l.x, l.y, &#39;up&#39;, { ...labelOpts, sizePt: (labelOpts.sizePt || 8) + 1, bold: true }); }
@@ -3553,11 +3572,14 @@ a.btn{text-decoration:none;color:var(--text)}
     const f2 = (v) =&gt; v.toFixed(2).replace(&#39;.&#39;, &#39;,&#39;), df = S.doc.openDef, act = document.activeElement, typing = act &amp;&amp; act.closest &amp;&amp; act.closest(&#39;#opSec&#39;) &amp;&amp; act.tagName === &#39;INPUT&#39;;
     if (!typing) { $(&#39;#opDoorW&#39;).value = df.door.w; $(&#39;#opDoorH&#39;).value = df.door.h; $(&#39;#opWinW&#39;).value = df.window.w; $(&#39;#opWinH&#39;).value = df.window.h; }
     const wt = S.doc.wallTable(), d = wt.groups.reduce((a, r) =&gt; a + r.doorCount, 0), w = wt.groups.reduce((a, r) =&gt; a + r.winCount, 0);
+    { const tys = S.doc.openTypes(), box = $(&#39;#opStat&#39;); box.innerHTML = &#39;&#39;;
+      for (const t of tys) { const r = document.createElement(&#39;div&#39;); r.className = &#39;oprow&#39;; r.innerHTML = &#39;&lt;b&gt;&lt;/b&gt;&lt;span class=&quot;opsz&quot;&gt;&lt;/span&gt;&lt;span class=&quot;opn&quot;&gt;&lt;/span&gt;&#39;; r.children[0].textContent = t.name + &#39; (&#39; + t.code + &#39;)&#39;; r.children[1].textContent = t.wMm + &#39; × &#39; + t.hMm + &#39; mm&#39;; r.children[2].textContent = t.count + &#39; bộ · &#39; + f2(t.areaTotal) + &#39; m²&#39;; box.appendChild(r); }
+      if (!tys.length) box.innerHTML = &#39;&lt;div class=&quot;hint&quot;&gt;Chưa có cửa nào.&lt;/div&gt;&#39;; }
     $(&#39;#opTot&#39;).textContent = d || w ? &#39;−&#39; + f2(wt.totalOpenM2) + &#39; m²&#39; : &#39;&#39;;
-    $(&#39;#opInfo&#39;).textContent = d || w ? &#39;Cửa đi &#39; + d + &#39; · cửa sổ &#39; + w + &#39; → tổng trừ &#39; + f2(wt.totalOpenM2) + &#39; m² khỏi diện tích tường.&#39; : &#39;Chưa có cửa nào.&#39;;
+    $(&#39;#opInfo&#39;).textContent = d || w ? &#39;Tổng: &#39; + d + &#39; cửa đi · &#39; + w + &#39; cửa sổ → trừ &#39; + f2(wt.totalOpenM2) + &#39; m² khỏi diện tích tường.&#39; : &#39;&#39;;
     const ids = opSelIds(), ed = $(&#39;#opEdit&#39;); ed.hidden = !ids.length;
     if (ids.length &amp;&amp; !typing) {
-      const its = ids.map((id) =&gt; S.doc.findItem(id)), a = its[0]; $(&#39;#opEditT&#39;).textContent = ids.length &gt; 1 ? ids.length + &#39; cửa&#39; : (a.otype === &#39;window&#39; ? &#39;Cửa sổ&#39; : &#39;Cửa đi&#39;);
+      const its = ids.map((id) =&gt; S.doc.findItem(id)), a = its[0]; const ty = ids.length === 1 ? S.doc.openType(a) : null; $(&#39;#opEditT&#39;).textContent = ids.length &gt; 1 ? ids.length + &#39; cửa&#39; : (ty ? ty.name + &#39; · &#39; + ty.code : &#39;&#39;);
       $(&#39;#opW&#39;).value = a.wMm; $(&#39;#opH&#39;).value = a.hMm;
       const sel = $(&#39;#opGrp&#39;); sel.innerHTML = &#39;&#39;; for (const g of S.doc.wallGroups) { const o = document.createElement(&#39;option&#39;); o.value = g.id; o.textContent = g.name; sel.appendChild(o); } sel.value = String(a.wall);
     }
@@ -3723,6 +3745,7 @@ a.btn{text-decoration:none;color:var(--text)}
     for (const [n, t] of Object.entries(gs.groups)) rows.push([&#39;Nhóm đo&#39;, n, num(t.lengthMm, 0), num(t.areaM2, 2), String(t.count)]);
     const wt = S.doc.wallTable();
     for (const r of wt.groups) rows.push([&#39;Tường (dày &#39; + r.thickMm + &#39; mm, cao &#39; + r.heightMm + &#39; mm)&#39;, r.name, num(r.lengthMm, 0), num(r.areaM2, 2), String(r.count)]);
+    for (const t of S.doc.openTypes()) rows.push([t.name + &#39; (&#39; + t.code + &#39;) &#39; + t.wMm + &#39;x&#39; + t.hMm + &#39; mm&#39;, &#39;&#39;, &#39;&#39;, num(t.areaTotal, 2), String(t.count)]);
     for (const r of wt.groups) { if (r.doorCount) rows.push([&#39;Cửa đi (trừ khỏi &#39; + r.name + &#39;)&#39;, r.name, &#39;&#39;, num(-r.doorAreaM2, 2), String(r.doorCount)]); if (r.winCount) rows.push([&#39;Cửa sổ (trừ khỏi &#39; + r.name + &#39;)&#39;, r.name, &#39;&#39;, num(-r.winAreaM2, 2), String(r.winCount)]); if (r.doorCount || r.winCount) rows.push([&#39;Diện tích tường thực&#39;, r.name, &#39;&#39;, num(r.netAreaM2, 2), &#39;&#39;]); }
     if (wt.groups.length) rows.push([&#39;Tổng tường (đã trừ cửa)&#39;, &#39;&#39;, num(wt.totalLengthMm, 0), num(wt.totalNetAreaM2, 2), &#39;&#39;]);
     const zt = S.doc.zoneTable();
@@ -3898,7 +3921,7 @@ a.btn{text-decoration:none;color:var(--text)}
       ln(ml, tip, 1.5); el(&#39;path&#39;, { d: `M${tip[0].toFixed(1)} ${tip[1].toFixed(1)}A${L.toFixed(1)} ${L.toFixed(1)} 0 0 ${cr &gt; 0 ? 1 : 0} ${mr[0].toFixed(1)} ${mr[1].toFixed(1)}`, stroke: col, &#39;stroke-width&#39;: 0.9, &#39;stroke-dasharray&#39;: &#39;3 2&#39;, fill: &#39;none&#39;, style: &#39;pointer-events:none;fill:none&#39; }, g);
     }
     const c = toScr(it.pos), px = 7 * S.zoom, t = el(&#39;text&#39;, { x: c[0], y: c[1] - 9 * S.zoom, &#39;text-anchor&#39;: &#39;middle&#39;, &#39;font-size&#39;: px, &#39;font-weight&#39;: 700, fill: col, style: &#39;stroke:#000;stroke-width:2.5px;paint-order:stroke;pointer-events:none&#39; }, g);
-    t.textContent = (it.otype === &#39;window&#39; ? &#39;CS &#39; : &#39;CĐ &#39;) + it.wMm + &#39;×&#39; + it.hMm;
+    const ot = ghost ? null : S.doc.openType(it); t.textContent = ot ? ot.code : (it.otype === &#39;window&#39; ? &#39;CS&#39; : &#39;CĐ&#39;) + &#39; &#39; + it.wMm + &#39;×&#39; + it.hMm;
   }
   function drawWall(g, it, cal) {
     const wg = S.doc.wallGroup(it.wall), col = (wg &amp;&amp; wg.color) || it.color || &#39;#8e5a2b&#39;;

@@ -94,6 +94,19 @@
     }
     /* ---- lỗ mở tường: cửa đi / cửa sổ, rộng × cao (mm), dày bằng tường nên không cần tính; trừ khỏi diện tích tường ---- */
     openingsOf(id) { const out = []; for (const p of Object.keys(this._items)) for (const it of this._items[p]) if (it.type === 'measure' && it.kind === 'opening' && it.wall === id) out.push(it); return out; }
+    /* thống kê cửa theo loại + kích thước: cùng kích thước gộp thành một kiểu (đếm số bộ); khác kích thước tự đánh số Cửa đi 1, 2… / Cửa sổ 1, 2… */
+    openTypes() {
+      const items = []; for (const p of Object.keys(this._items)) for (const it of this._items[p]) if (it.type === 'measure' && it.kind === 'opening') items.push(it);
+      items.sort((a, b) => a.id - b.id);
+      const types = [], seq = { door: 0, window: 0 };
+      for (const it of items) {
+        const o = it.otype === 'window' ? 'window' : 'door', key = o + '|' + it.wMm + '|' + it.hMm; let t = types.find((x) => x.key === key);
+        if (!t) { const no = ++seq[o]; t = { key, otype: o, wMm: it.wMm, hMm: it.hMm, no, code: (o === 'window' ? 'CS' : 'CĐ') + no, name: (o === 'window' ? 'Cửa sổ ' : 'Cửa đi ') + no, count: 0, areaEach: (it.wMm / 1000) * (it.hMm / 1000), areaTotal: 0 }; types.push(t); }
+        t.count++; t.areaTotal += t.areaEach;
+      }
+      return types;
+    }
+    openType(it) { return this.openTypes().find((t) => t.key === (it.otype === 'window' ? 'window' : 'door') + '|' + it.wMm + '|' + it.hMm) || null; }
     rebuildOpening(it) {
       const g = this.wallGroup(it.wall), cal = this.getCal(it.page), mpu = (cal && cal.mmPerUnit) || it.mpu || 1, hw = it.wMm / 2 / mpu, ht = (g ? g.thickMm : 200) / 2 / mpu;
       const u = [Math.cos(it.ang || 0), Math.sin(it.ang || 0)], n = [-u[1], u[0]], c = it.pos;

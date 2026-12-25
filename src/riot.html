@@ -60,13 +60,14 @@
         <div class="row" id="wallAssign" hidden><span class="hint" id="wallAsInfo"></span><select id="wallAsSel"></select><button class="btn sm" id="wallAsGo">Gán nhóm</button></div>
         <p class="hint">Công cụ Tường (W): vẽ như đường line. Mỗi nhóm tường có độ dày và chiều cao; diện tích tường = tổng chiều dài × chiều cao. Đổi độ dày/chiều cao ở nhóm thì số liệu tự cập nhật.</p></section>
       <section id="opSec" data-for="opening"><h4>Lỗ mở tường <span id="opTot" class="pill"></span></h4>
+        <h5>Cài đặt cửa mới</h5>
         <div class="seg" id="opType"><button type="button" class="btn sm on" data-ot="door">Cửa đi</button><button type="button" class="btn sm" data-ot="window">Cửa sổ</button></div>
-        <p class="hint">Công cụ Lỗ mở (O): chọn loại cửa, rồi bấm vào nét tường để gắn. Cửa tự thuộc tường đó và trừ diện tích; độ dày bằng tường nên không cần nhập.</p>
+        <p class="hint">Công cụ Cửa (O): chọn loại cửa, nhập rộng × cao mặc định, rồi bấm vào nét tường để gắn. Cửa tự thuộc tường đó và trừ diện tích.</p>
         <div class="row opdef" data-ot="door"><b>Cửa đi</b><label>Rộng <input type="number" id="opDoorW" min="1" step="10"></label><label>Cao <input type="number" id="opDoorH" min="1" step="10"></label><span class="hint">mm</span></div>
         <div class="row opdef" data-ot="window"><b>Cửa sổ</b><label>Rộng <input type="number" id="opWinW" min="1" step="10"></label><label>Cao <input type="number" id="opWinH" min="1" step="10"></label><span class="hint">mm</span></div>
-        <div id="opEdit" hidden><div class="row opdef"><b id="opEditT">Đã chọn</b><label>Rộng <input type="number" id="opW" min="1" step="10"></label><label>Cao <input type="number" id="opH" min="1" step="10"></label><span class="hint">mm</span></div>
+        <div id="opEdit" class="opbox" hidden><h5>Cửa đang chọn <span id="opEditT" class="pill"></span></h5><div class="row opdef"><b>Kích thước</b><label>Rộng <input type="number" id="opW" min="1" step="10"></label><label>Cao <input type="number" id="opH" min="1" step="10"></label><span class="hint">mm</span></div>
         <div class="row"><span class="hint">Thuộc nhóm tường</span><select id="opGrp"></select></div></div>
-        <p class="hint" id="opInfo"></p></section>
+        <div class="opbox"><h5>Thống kê cửa</h5><div id="opStat" class="list"></div><p class="hint" id="opInfo"></p></div></section>
       <section id="ptSel" hidden><h4>Điểm / đường đã chọn <span id="ptSelInfo" class="pill"></span></h4>
         <div class="row"><span class="hint">Màu</span><input type="color" id="ptColor" value="#185fa5"><select id="ptGroup"></select></div>
         <div class="row"><input type="text" id="ptName" placeholder="Đặt tên cho các đối tượng đã chọn, VD: Ổ cắm"><button class="btn sm" id="ptNameGo">Đặt tên</button></div>

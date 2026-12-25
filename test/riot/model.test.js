@@ -196,3 +196,14 @@ test('lỗ mở tường: cửa đi/cửa sổ trừ khỏi diện tích tườn
   const back = RiotDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON())));
   assert.strictEqual(back.openDef.door.w, 900);
 });
+
+test('thống kê cửa: cùng kích thước gộp bộ, khác kích thước đánh số', () => {
+  const { RiotDoc } = require('../../src/riot/model');
+  const assert = require('assert');
+  const d = new RiotDoc(); const g = d.addWallGroup({});
+  const add = (otype, w, h) => d.addItem(1, { type: 'measure', kind: 'opening', otype, wall: g.id, pos: [0, 0], ang: 0, wMm: w, hMm: h, mpu: 1 });
+  add('door', 900, 2100); add('door', 900, 2100); add('door', 1000, 2200); add('window', 1200, 1200); add('window', 1200, 1200);
+  const t = d.openTypes();
+  assert.deepStrictEqual(t.map((x) => [x.code, x.count]), [['CĐ1', 2], ['CĐ2', 1], ['CS1', 2]]);
+  assert.ok(Math.abs(t[0].areaTotal - 3.78) < 1e-9);
+});
