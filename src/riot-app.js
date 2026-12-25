@@ -1107,9 +1107,29 @@
   }
 
   /* ---------- khởi tạo ---------- */
+  /* thu gọn / mở rộng từng mục ở cột phải: nút + (đang thu gọn) / − (đang mở) */
+  function initCollapse() {
+    let st = {}; try { st = JSON.parse(localStorage.getItem('km-riot-col') || '{}') || {}; } catch (e) { st = {}; }
+    const save = () => { try { localStorage.setItem('km-riot-col', JSON.stringify(st)); } catch (e) { /* bỏ qua */ } };
+    const secs = Array.from(document.querySelectorAll('#side > section')), all = [];
+    secs.forEach((sec, i) => {
+      const h = sec.querySelector(':scope > h4'); if (!h) return;
+      const key = (h.firstChild && h.firstChild.textContent || 'm' + i).trim() || 'm' + i, b = document.createElement('button');
+      b.type = 'button'; b.className = 'colBtn'; h.insertBefore(b, h.firstChild); h.classList.add('colH');
+      const set = (c) => { sec.classList.toggle('collapsed', c); b.textContent = c ? '+' : '−'; b.title = c ? 'Mở rộng mục này' : 'Thu gọn mục này'; b.setAttribute('aria-expanded', String(!c)); };
+      set(!!st[key]); all.push(set);
+      b.onclick = (e) => { e.stopPropagation(); const c = !sec.classList.contains('collapsed'); set(c); st[key] = c; save(); };
+      h.onclick = (e) => { if (e.target === h) b.click(); };
+    });
+    const bar = document.createElement('div'); bar.className = 'colBar';
+    bar.innerHTML = '<button type="button" id="colAll">− Thu gọn tất cả</button><button type="button" id="colNone">+ Mở tất cả</button>';
+    $('#side').insertBefore(bar, $('#side').firstChild);
+    const setAll = (c) => { secs.forEach((sec) => { const h = sec.querySelector(':scope > h4'); if (!h) return; const key = (h.querySelector('.colBtn') && h.childNodes[1] ? h.childNodes[1].textContent : '').trim(); sec.classList.toggle('collapsed', c); const b = h.querySelector('.colBtn'); b.textContent = c ? '+' : '−'; if (key) st[key] = c; }); save(); };
+    $('#colAll').onclick = () => setAll(true); $('#colNone').onclick = () => setAll(false);
+  }
   function init() {
     if (window.pdfjsLib && !pdfjsLib.GlobalWorkerOptions.workerSrc) pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';
-    buildTools(); setTool('select');
+    buildTools(); setTool('select'); initCollapse();
     const ov = $('#ov');
     ov.addEventListener('pointerdown', onDown); ov.addEventListener('pointermove', onMove); ov.addEventListener('pointerup', onUp); ov.addEventListener('contextmenu', onCtx);
     $('#btnClose').onclick = () => closeFile(false); $('#btnOpen').onclick = () => $('#fileIn').click(); $('#fileIn').onchange = (e) => { openFile(e.target.files[0]); e.target.value = ''; };

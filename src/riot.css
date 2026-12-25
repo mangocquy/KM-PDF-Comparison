@@ -110,3 +110,14 @@ a.btn{text-decoration:none;color:var(--text)}
 .topbar .files .slot{min-width:0;max-width:none}
 .topbar .brand{min-width:0}
 @media (max-width:1280px){.topbar .brand small{display:none}}
+
+/* thu gọn / mở rộng mục cột phải */
+.side .colH{justify-content:flex-start;gap:8px;cursor:pointer;user-select:none}
+.side .colH .pill{margin-left:auto}
+.colBtn{flex:none;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:1px solid var(--line);border-radius:6px;background:var(--bg2);color:var(--text);font-size:15px;line-height:1;font-weight:700;cursor:pointer}
+.colBtn:hover{border-color:var(--accent);color:var(--accent)}
+.side section.collapsed>*:not(h4){display:none!important}
+.side section.collapsed>h4{margin-bottom:0}
+.colBar{display:flex;gap:6px;padding:6px 0 8px}
+.colBar button{flex:1;padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:var(--bg2);color:var(--muted);font-size:12px;cursor:pointer}
+.colBar button:hover{color:var(--text);border-color:var(--accent)}

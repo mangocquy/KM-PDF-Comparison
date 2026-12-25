@@ -2328,6 +2328,17 @@ a.btn{text-decoration:none;color:var(--text)}
 .topbar .brand{min-width:0}
 @media (max-width:1280px){.topbar .brand small{display:none}}
 
+/* thu gọn / mở rộng mục cột phải */
+.side .colH{justify-content:flex-start;gap:8px;cursor:pointer;user-select:none}
+.side .colH .pill{margin-left:auto}
+.colBtn{flex:none;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:1px solid var(--line);border-radius:6px;background:var(--bg2);color:var(--text);font-size:15px;line-height:1;font-weight:700;cursor:pointer}
+.colBtn:hover{border-color:var(--accent);color:var(--accent)}
+.side section.collapsed&gt;*:not(h4){display:none!important}
+.side section.collapsed&gt;h4{margin-bottom:0}
+.colBar{display:flex;gap:6px;padding:6px 0 8px}
+.colBar button{flex:1;padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:var(--bg2);color:var(--muted);font-size:12px;cursor:pointer}
+.colBar button:hover{color:var(--text);border-color:var(--accent)}
+
 &lt;/style&gt;
 &lt;/head&gt;
 &lt;body&gt;
@@ -4478,9 +4489,29 @@ a.btn{text-decoration:none;color:var(--text)}
   }
 
   /* ---------- khởi tạo ---------- */
+  /* thu gọn / mở rộng từng mục ở cột phải: nút + (đang thu gọn) / − (đang mở) */
+  function initCollapse() {
+    let st = {}; try { st = JSON.parse(localStorage.getItem(&#39;km-riot-col&#39;) || &#39;{}&#39;) || {}; } catch (e) { st = {}; }
+    const save = () =&gt; { try { localStorage.setItem(&#39;km-riot-col&#39;, JSON.stringify(st)); } catch (e) { /* bỏ qua */ } };
+    const secs = Array.from(document.querySelectorAll(&#39;#side &gt; section&#39;)), all = [];
+    secs.forEach((sec, i) =&gt; {
+      const h = sec.querySelector(&#39;:scope &gt; h4&#39;); if (!h) return;
+      const key = (h.firstChild &amp;&amp; h.firstChild.textContent || &#39;m&#39; + i).trim() || &#39;m&#39; + i, b = document.createElement(&#39;button&#39;);
+      b.type = &#39;button&#39;; b.className = &#39;colBtn&#39;; h.insertBefore(b, h.firstChild); h.classList.add(&#39;colH&#39;);
+      const set = (c) =&gt; { sec.classList.toggle(&#39;collapsed&#39;, c); b.textContent = c ? &#39;+&#39; : &#39;−&#39;; b.title = c ? &#39;Mở rộng mục này&#39; : &#39;Thu gọn mục này&#39;; b.setAttribute(&#39;aria-expanded&#39;, String(!c)); };
+      set(!!st[key]); all.push(set);
+      b.onclick = (e) =&gt; { e.stopPropagation(); const c = !sec.classList.contains(&#39;collapsed&#39;); set(c); st[key] = c; save(); };
+      h.onclick = (e) =&gt; { if (e.target === h) b.click(); };
+    });
+    const bar = document.createElement(&#39;div&#39;); bar.className = &#39;colBar&#39;;
+    bar.innerHTML = &#39;&lt;button type=&quot;button&quot; id=&quot;colAll&quot;&gt;− Thu gọn tất cả&lt;/button&gt;&lt;button type=&quot;button&quot; id=&quot;colNone&quot;&gt;+ Mở tất cả&lt;/button&gt;&#39;;
+    $(&#39;#side&#39;).insertBefore(bar, $(&#39;#side&#39;).firstChild);
+    const setAll = (c) =&gt; { secs.forEach((sec) =&gt; { const h = sec.querySelector(&#39;:scope &gt; h4&#39;); if (!h) return; const key = (h.querySelector(&#39;.colBtn&#39;) &amp;&amp; h.childNodes[1] ? h.childNodes[1].textContent : &#39;&#39;).trim(); sec.classList.toggle(&#39;collapsed&#39;, c); const b = h.querySelector(&#39;.colBtn&#39;); b.textContent = c ? &#39;+&#39; : &#39;−&#39;; if (key) st[key] = c; }); save(); };
+    $(&#39;#colAll&#39;).onclick = () =&gt; setAll(true); $(&#39;#colNone&#39;).onclick = () =&gt; setAll(false);
+  }
   function init() {
     if (window.pdfjsLib &amp;&amp; !pdfjsLib.GlobalWorkerOptions.workerSrc) pdfjsLib.GlobalWorkerOptions.workerSrc = &#39;vendor/pdf.worker.min.js&#39;;
-    buildTools(); setTool(&#39;select&#39;);
+    buildTools(); setTool(&#39;select&#39;); initCollapse();
     const ov = $(&#39;#ov&#39;);
     ov.addEventListener(&#39;pointerdown&#39;, onDown); ov.addEventListener(&#39;pointermove&#39;, onMove); ov.addEventListener(&#39;pointerup&#39;, onUp); ov.addEventListener(&#39;contextmenu&#39;, onCtx);
     $(&#39;#btnClose&#39;).onclick = () =&gt; closeFile(false); $(&#39;#btnOpen&#39;).onclick = () =&gt; $(&#39;#fileIn&#39;).click(); $(&#39;#fileIn&#39;).onchange = (e) =&gt; { openFile(e.target.files[0]); e.target.value = &#39;&#39;; };
