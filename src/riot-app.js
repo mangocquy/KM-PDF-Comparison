@@ -77,7 +77,7 @@
     const ids = opSelIds(), ed = $('#opEdit'); ed.hidden = !ids.length;
     if (ids.length && !typing) {
       const a = S.doc.findItem(ids[0]), ty = ids.length === 1 ? S.doc.openType(a) : null; $('#opEditT').textContent = ids.length > 1 ? ids.length + ' cửa' : (ty ? ty.code : '');
-      const sel = $('#opGrp'); sel.innerHTML = ''; for (const g of S.doc.openGroupsOf(a.otype)) { const o = document.createElement('option'); o.value = g.id; o.textContent = g.name + ' — ' + g.wMm + '×' + g.hMm; sel.appendChild(o); } sel.value = String(a.ogrp);
+      const sel = $('#opGrp'); sel.innerHTML = ''; const mixed = new Set(ids.map((id) => (S.doc.findItem(id) || {}).ogrp)).size > 1; if (mixed) { const o0 = document.createElement('option'); o0.value = ''; o0.textContent = '— nhiều nhóm, chọn để gộp —'; sel.appendChild(o0); } for (const g of S.doc.openGroupsOf(a.otype)) { const o = document.createElement('option'); o.value = g.id; o.textContent = g.name + ' — ' + g.wMm + '×' + g.hMm; sel.appendChild(o); } sel.value = mixed ? '' : String(a.ogrp);
     }
   }
   function setOpType(t) { S.opType = t; document.querySelectorAll('#opType button').forEach((b) => b.classList.toggle('on', b.dataset.ot === t)); renderOpenings(); if (S.tool === 'opening') drawOverlay(); }
@@ -984,7 +984,7 @@
       const key = g && (g.dataset.kind === 'item' || g.dataset.kind === 'zone') ? { kind: g.dataset.kind, id: +g.dataset.id } : null;
       if (key) {
         const L = curSet();
-        if (e.shiftKey) setSelection(inSet(L, key) ? L.filter((x) => !(x.kind === key.kind && x.id === key.id)) : L.concat(key));
+        if (e.shiftKey || ((e.ctrlKey || e.metaKey) && !inSet(L, key))) setSelection(inSet(L, key) ? L.filter((x) => !(x.kind === key.kind && x.id === key.id)) : L.concat(key)); // Shift hoặc Ctrl+bấm: thêm/bớt đối tượng vào vùng chọn (Ctrl+kéo đối tượng đã chọn vẫn là sao chép)
         else { if (!inSet(L, key)) setSelection([key]); startMove(e.ctrlKey); }
       } else if (g) { // bảng thống kê
         S.msel = []; S.zsel = []; S.sel = { kind: g.dataset.kind }; startMove(false);

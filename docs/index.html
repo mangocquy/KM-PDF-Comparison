@@ -3615,7 +3615,7 @@ a.btn{text-decoration:none;color:var(--text)}
     const ids = opSelIds(), ed = $(&#39;#opEdit&#39;); ed.hidden = !ids.length;
     if (ids.length &amp;&amp; !typing) {
       const a = S.doc.findItem(ids[0]), ty = ids.length === 1 ? S.doc.openType(a) : null; $(&#39;#opEditT&#39;).textContent = ids.length &gt; 1 ? ids.length + &#39; cửa&#39; : (ty ? ty.code : &#39;&#39;);
-      const sel = $(&#39;#opGrp&#39;); sel.innerHTML = &#39;&#39;; for (const g of S.doc.openGroupsOf(a.otype)) { const o = document.createElement(&#39;option&#39;); o.value = g.id; o.textContent = g.name + &#39; — &#39; + g.wMm + &#39;×&#39; + g.hMm; sel.appendChild(o); } sel.value = String(a.ogrp);
+      const sel = $(&#39;#opGrp&#39;); sel.innerHTML = &#39;&#39;; const mixed = new Set(ids.map((id) =&gt; (S.doc.findItem(id) || {}).ogrp)).size &gt; 1; if (mixed) { const o0 = document.createElement(&#39;option&#39;); o0.value = &#39;&#39;; o0.textContent = &#39;— nhiều nhóm, chọn để gộp —&#39;; sel.appendChild(o0); } for (const g of S.doc.openGroupsOf(a.otype)) { const o = document.createElement(&#39;option&#39;); o.value = g.id; o.textContent = g.name + &#39; — &#39; + g.wMm + &#39;×&#39; + g.hMm; sel.appendChild(o); } sel.value = mixed ? &#39;&#39; : String(a.ogrp);
     }
   }
   function setOpType(t) { S.opType = t; document.querySelectorAll(&#39;#opType button&#39;).forEach((b) =&gt; b.classList.toggle(&#39;on&#39;, b.dataset.ot === t)); renderOpenings(); if (S.tool === &#39;opening&#39;) drawOverlay(); }
@@ -4522,7 +4522,7 @@ a.btn{text-decoration:none;color:var(--text)}
       const key = g &amp;&amp; (g.dataset.kind === &#39;item&#39; || g.dataset.kind === &#39;zone&#39;) ? { kind: g.dataset.kind, id: +g.dataset.id } : null;
       if (key) {
         const L = curSet();
-        if (e.shiftKey) setSelection(inSet(L, key) ? L.filter((x) =&gt; !(x.kind === key.kind &amp;&amp; x.id === key.id)) : L.concat(key));
+        if (e.shiftKey || ((e.ctrlKey || e.metaKey) &amp;&amp; !inSet(L, key))) setSelection(inSet(L, key) ? L.filter((x) =&gt; !(x.kind === key.kind &amp;&amp; x.id === key.id)) : L.concat(key)); // Shift hoặc Ctrl+bấm: thêm/bớt đối tượng vào vùng chọn (Ctrl+kéo đối tượng đã chọn vẫn là sao chép)
         else { if (!inSet(L, key)) setSelection([key]); startMove(e.ctrlKey); }
       } else if (g) { // bảng thống kê
         S.msel = []; S.zsel = []; S.sel = { kind: g.dataset.kind }; startMove(false);
