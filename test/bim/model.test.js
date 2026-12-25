@@ -295,3 +295,14 @@ test('Lưới vách tùy chỉnh, lỗ theo mặt', () => {
   const f = d.addFloor([[0, 0], [4000, 0], [4000, 4000], [0, 4000]]), f2 = d.addFloor([[0, 0], [4000, 0], [4000, 4000], [0, 4000]]);
   if (f && f2) { d.addShaft([[1000, 1000], [2000, 1000], [2000, 2000], [1000, 2000]], { floor: f.id }); assert.equal(d.holesFor(f).length, 1); assert.equal(d.holesFor(f2).length, 0); }
 });
+
+test('Mái bốn dốc: cao nhất ở giữa, bằng 0 ở mép', () => {
+  const d = new M.BimDoc(); const f = d.addFloor([[0, 0], [6000, 0], [6000, 4000], [0, 4000]], { sub: 'roof', form: 'hip', slope: 30 }); const r = d.roofRise(f);
+  assert.ok(Math.abs(r(3000, 0)) < 1); assert.ok(Math.abs(r(3000, 2000) - 2000 * Math.tan(Math.PI / 6)) < 1); assert.ok(r(3000, 1000) < r(3000, 2000));
+});
+
+test('Tường bỏ "Bao phòng" không còn giới hạn phòng', () => {
+  const d = new M.BimDoc(); const P = [[0, 0], [4000, 0], [4000, 4000], [0, 4000]]; const ws = P.map((p, i) => d.addWall(p, P[(i + 1) % 4], 1));
+  const n0 = d.planFaces(1).length; assert.ok(n0 >= 1); d.setWall && d.setWall(ws[0].id, { room: false }); if (!d.setWall) ws[0].room = false;
+  assert.ok(d.planFaces(1).length < n0 || n0 === 0);
+});

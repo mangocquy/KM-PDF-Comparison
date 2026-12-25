@@ -409,6 +409,7 @@
     roofRise(f) {
       if (f.sub !== 'roof' || !f.form || f.form === 'flat' || !(f.slope > 0)) return null; const c = this._centroid(f.pts), a = (f.dir || 0) * Math.PI / 180, ux = Math.cos(a), uy = Math.sin(a), tg = Math.tan(Math.min(80, f.slope) * Math.PI / 180);
       const ds = f.pts.map((p) => (p[0] - c[0]) * ux + (p[1] - c[1]) * uy), half = Math.max(...ds.map(Math.abs)) || 1;
+      if (f.form === 'hip') { const P = f.pts, n = P.length; return (x, y) => { let m = Infinity; for (let i = 0; i < n; i++) { const p = P[i], q = P[(i + 1) % n], dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy) || 1, d = Math.abs((x - p[0]) * dy - (y - p[1]) * dx) / L; if (d < m) m = d; } return m * tg; }; }
       return f.form === 'shed' ? (x, y) => ((x - c[0]) * ux + (y - c[1]) * uy + half) * tg : (x, y) => (half - Math.abs((x - c[0]) * ux + (y - c[1]) * uy)) * tg;
     },
     /* lan can: đoạn thẳng a-b, cao h, dày t */
@@ -482,7 +483,7 @@
     removeSep(id) { const n = this.seps.length; this.seps = this.seps.filter((s) => s.id !== id); return n !== this.seps.length; },
     /* các mặt (vòng kín) của đồ thị tường + đường phân chia trên một tầng; mỗi mặt: {pts, area, hes:[{a,b,w}]} */
     planFaces(levelId) {
-      const segs = []; for (const w of this.walls) if (w.base === levelId) segs.push({ a: w.a, b: w.b, w }); for (const s of this.seps) if (s.base === levelId) segs.push({ a: s.a, b: s.b, w: null });
+      const segs = []; for (const w of this.walls) if (w.base === levelId && w.room !== false) segs.push({ a: w.a, b: w.b, w }); for (const s of this.seps) if (s.base === levelId) segs.push({ a: s.a, b: s.b, w: null });
       const ps = segs.map(() => [0, 1]);
       for (let i = 0; i < segs.length; i++) for (let j = i + 1; j < segs.length; j++) {
         const A = segs[i], B = segs[j], r = [A.a[0] === undefined ? 0 : A.b[0] - A.a[0], A.b[1] - A.a[1]], s = [B.b[0] - B.a[0], B.b[1] - B.a[1]], rxs = r[0] * s[1] - r[1] * s[0]; if (Math.abs(rxs) < 1e-9) continue;
