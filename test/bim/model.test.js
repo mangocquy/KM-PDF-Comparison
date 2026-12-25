@@ -227,3 +227,14 @@ test('Phòng tự nhận biên từ vòng tường, thụt mép tường, theo t
   const d2 = M.BimDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON()))); assert.equal(d2.rooms.length, 1); assert.equal(d2.seps.length, 1);
   for (const c of ['areas', 'doors', 'windows', 'walls', 'floors', 'columns', 'stairs']) d.scheduleData(c);
 });
+
+test('Chú thích: góc, cung, bán kính, cao độ điểm, độ dốc, nhãn', () => {
+  const d = new M.BimDoc();
+  const n = (k, o) => d.addNote(k, o);
+  assert.equal(d.noteText(n('rad', { pts: [[0, 0], [500, 0]] })), 'R 500'); assert.equal(d.noteText(n('dia', { pts: [[0, 0], [500, 0]] })), 'Ø 1000');
+  assert.equal(d.noteText(n('ang', { pts: [[0, 0], [1000, 0], [0, 1000]] })), '90°'); assert.equal(d.noteText(n('arc', { pts: [[0, 0], [1000, 0], [0, 1000]] })), 'Cung 1571');
+  d.addFloor([[0, 0], [1000, 0], [1000, 1000], [0, 1000]], { off: 150 }); assert.equal(d.noteText(n('elev', { p: [500, 500], base: 1 })), '+0.150'); assert.equal(d.noteText(n('elev', { p: [5000, 5000], base: 1 })), '±0.000');
+  d.addFloor([[2000, 0], [3000, 0], [3000, 1000], [2000, 1000]], { sub: 'roof', form: 'shed', slope: 45 }); assert.equal(d.noteText(n('slope', { p: [2500, 500], base: 1 })), '100 %');
+  const w = d.addWall([0, 0], [3000, 0], 1); const o = d.addOpening('door', w.id, 1500, {}); assert.ok(d.noteText(n('tag', { target: 'o' + o.id })).length > 0); assert.ok(d.elemCenter('o' + o.id));
+  assert.equal(M.BimDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON()))).notes.length, d.notes.length);
+});

@@ -189,3 +189,7 @@ table.pt{width:100%;border-collapse:collapse}
 
 #vec .schw{padding:18px 24px;color:#1b2030;font:13px Arial,sans-serif}#vec .schh{display:flex;gap:8px;align-items:center;margin-bottom:12px}#vec .schh b{font-size:16px}#vec .schh .sp{flex:1}
 table.sch{border-collapse:collapse;width:100%;background:#fff}table.sch th,table.sch td{border:1px solid #9aa3b5;padding:5px 9px;text-align:left}table.sch th{background:#e8ecf4;font-weight:700}table.sch td.n{text-align:right}table.sch td.emp{text-align:center;color:#778}table.sch tfoot td{background:#f2f4f9}
+
+#planSvg .nte .nl{fill:none;stroke:#ffd27a;stroke-width:1.1}#planSvg .nte .nl.dash{stroke-dasharray:5 3;opacity:.7}#planSvg .nte .nd{fill:#ffd27a}
+#planSvg .nte text.nt{fill:#ffe3a6;font-family:Arial,sans-serif;paint-order:stroke;stroke:rgba(10,14,22,.75);stroke-width:2.5px}
+#planSvg .nte.sel .nl,#planSvg .nte.hv .nl{stroke:#6aa6ff;stroke-width:2}#planSvg .nte.sel text.nt,#planSvg .nte.hv text.nt{fill:#9cc4ff}#planSvg .nte.ghostn{opacity:.6}
