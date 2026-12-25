@@ -3679,6 +3679,11 @@ a.btn{text-decoration:none;color:var(--text)}
     const ids = wallSelIds(), as = $(&#39;#wallAssign&#39;); as.hidden = !ids.length;
     if (ids.length) { $(&#39;#wallAsInfo&#39;).textContent = ids.length + &#39; tường đang chọn →&#39;; const asel = $(&#39;#wallAsSel&#39;), k2 = asel.value; asel.innerHTML = &#39;&#39;; for (const g of S.doc.wallGroups) { const o = document.createElement(&#39;option&#39;); o.value = g.id; o.textContent = g.name; asel.appendChild(o); } if (k2) asel.value = k2; }
   }
+  function dupWallName(id) {
+    const g = S.doc.wallGroup(id); if (!g) return;
+    const key = (x) =&gt; String(x).trim().toLowerCase();
+    if (S.doc.wallGroups.some((o) =&gt; o.id !== id &amp;&amp; key(o.name) === key(g.name))) toast(&#39;Tên nhóm &quot;&#39; + g.name + &#39;&quot; trùng với nhóm khác. Hãy đặt tên khác (vd. Tường gạch, Tường bê tông) để dễ phân biệt.&#39;, &#39;err&#39;);
+  }
   function initWalls() {
     $(&#39;#wallOp&#39;).oninput = (e) =&gt; { S.doc.wallOpacity = +e.target.value; $(&#39;#wallOpLbl&#39;).textContent = e.target.value + &#39;%&#39;; drawOverlay(); };
     $(&#39;#wallOp&#39;).onchange = (e) =&gt; { const v = +e.target.value; S.undo.push(JSON.stringify(Object.assign(S.doc.toJSON(), { wallOpacity: S.wallOpPrev == null ? 60 : S.wallOpPrev }))); S.doc.wallOpacity = v; S.wallOpPrev = v; };
@@ -3694,8 +3699,8 @@ a.btn{text-decoration:none;color:var(--text)}
     list.addEventListener(&#39;change&#39;, (e) =&gt; {
       const t = e.target, id = gid(e), g = S.doc.wallGroup(id); if (!g) return;
       if (t.classList.contains(&#39;wc&#39;)) mutate(() =&gt; S.doc.setWallGroup(id, { color: t.value }));
-      else if (t.classList.contains(&#39;wn&#39;)) { const v = t.value.trim(); if (!v) { t.value = g.name; return; } mutate(() =&gt; S.doc.setWallGroup(id, { name: v })); }
-      else if (t.classList.contains(&#39;wt&#39;) || t.classList.contains(&#39;wh&#39;)) { const v = parseFloat(String(t.value).replace(&#39;,&#39;, &#39;.&#39;)); if (!(v &gt; 0)) { t.value = t.classList.contains(&#39;wt&#39;) ? g.thickMm : g.heightMm; return; } mutate(() =&gt; S.doc.setWallGroup(id, t.classList.contains(&#39;wt&#39;) ? { thickMm: v } : { heightMm: v })); }
+      else if (t.classList.contains(&#39;wn&#39;)) { const v = t.value.trim(); if (!v) { t.value = g.name; return; } mutate(() =&gt; S.doc.setWallGroup(id, { name: v })); dupWallName(id); }
+      else if (t.classList.contains(&#39;wt&#39;) || t.classList.contains(&#39;wh&#39;)) { const v = parseFloat(String(t.value).replace(&#39;,&#39;, &#39;.&#39;)); if (!(v &gt; 0)) { t.value = t.classList.contains(&#39;wt&#39;) ? g.thickMm : g.heightMm; return; } mutate(() =&gt; S.doc.setWallGroup(id, t.classList.contains(&#39;wt&#39;) ? { thickMm: v } : { heightMm: v })); dupWallName(id); }
       list.contains(document.activeElement) &amp;&amp; document.activeElement.blur(); renderWalls();
     });
     $(&#39;#wallAsGo&#39;).onclick = () =&gt; { const to = +$(&#39;#wallAsSel&#39;).value, g = S.doc.wallGroup(to), ids = wallSelIds(); if (!g || !ids.length) return; mutate(() =&gt; { for (const id of ids) { const it = S.doc.findItem(id); if (it) { it.wall = to; it.color = g.color; } } }); };

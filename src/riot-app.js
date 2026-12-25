@@ -131,6 +131,11 @@
     const ids = wallSelIds(), as = $('#wallAssign'); as.hidden = !ids.length;
     if (ids.length) { $('#wallAsInfo').textContent = ids.length + ' tường đang chọn →'; const asel = $('#wallAsSel'), k2 = asel.value; asel.innerHTML = ''; for (const g of S.doc.wallGroups) { const o = document.createElement('option'); o.value = g.id; o.textContent = g.name; asel.appendChild(o); } if (k2) asel.value = k2; }
   }
+  function dupWallName(id) {
+    const g = S.doc.wallGroup(id); if (!g) return;
+    const key = (x) => String(x).trim().toLowerCase();
+    if (S.doc.wallGroups.some((o) => o.id !== id && key(o.name) === key(g.name))) toast('Tên nhóm "' + g.name + '" trùng với nhóm khác. Hãy đặt tên khác (vd. Tường gạch, Tường bê tông) để dễ phân biệt.', 'err');
+  }
   function initWalls() {
     $('#wallOp').oninput = (e) => { S.doc.wallOpacity = +e.target.value; $('#wallOpLbl').textContent = e.target.value + '%'; drawOverlay(); };
     $('#wallOp').onchange = (e) => { const v = +e.target.value; S.undo.push(JSON.stringify(Object.assign(S.doc.toJSON(), { wallOpacity: S.wallOpPrev == null ? 60 : S.wallOpPrev }))); S.doc.wallOpacity = v; S.wallOpPrev = v; };
@@ -146,8 +151,8 @@
     list.addEventListener('change', (e) => {
       const t = e.target, id = gid(e), g = S.doc.wallGroup(id); if (!g) return;
       if (t.classList.contains('wc')) mutate(() => S.doc.setWallGroup(id, { color: t.value }));
-      else if (t.classList.contains('wn')) { const v = t.value.trim(); if (!v) { t.value = g.name; return; } mutate(() => S.doc.setWallGroup(id, { name: v })); }
-      else if (t.classList.contains('wt') || t.classList.contains('wh')) { const v = parseFloat(String(t.value).replace(',', '.')); if (!(v > 0)) { t.value = t.classList.contains('wt') ? g.thickMm : g.heightMm; return; } mutate(() => S.doc.setWallGroup(id, t.classList.contains('wt') ? { thickMm: v } : { heightMm: v })); }
+      else if (t.classList.contains('wn')) { const v = t.value.trim(); if (!v) { t.value = g.name; return; } mutate(() => S.doc.setWallGroup(id, { name: v })); dupWallName(id); }
+      else if (t.classList.contains('wt') || t.classList.contains('wh')) { const v = parseFloat(String(t.value).replace(',', '.')); if (!(v > 0)) { t.value = t.classList.contains('wt') ? g.thickMm : g.heightMm; return; } mutate(() => S.doc.setWallGroup(id, t.classList.contains('wt') ? { thickMm: v } : { heightMm: v })); dupWallName(id); }
       list.contains(document.activeElement) && document.activeElement.blur(); renderWalls();
     });
     $('#wallAsGo').onclick = () => { const to = +$('#wallAsSel').value, g = S.doc.wallGroup(to), ids = wallSelIds(); if (!g || !ids.length) return; mutate(() => { for (const id of ids) { const it = S.doc.findItem(id); if (it) { it.wall = to; it.color = g.color; } } }); };
