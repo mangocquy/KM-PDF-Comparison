@@ -651,6 +651,42 @@
       for (const o of this.walls) { if (o === W) continue; if (Math.hypot(o.a[0] - oa[0], o.a[1] - oa[1]) < 2 || Math.hypot(o.a[0] - ob[0], o.a[1] - ob[1]) < 2) o.a = mvp(o.a); if (Math.hypot(o.b[0] - oa[0], o.b[1] - oa[1]) < 2 || Math.hypot(o.b[0] - ob[0], o.b[1] - ob[1]) < 2) o.b = mvp(o.b); }
       return true;
     },
+    /* ===== Căn chỉnh kiểu Revit (Align): đường tham chiếu → đường cần dời; mặt-mặt, tim-tim, lưới, mặt phẳng tham chiếu, cạnh sàn, cạnh/tim cột ===== */
+    /* mọi đường có thể căn trên mặt bằng lv: {t,id,i,kind,a,b}; pref 'face' (mặt tường, cạnh cột) hoặc 'center' (tim tường, tim cột) */
+    alignCands(lv, z, pref) {
+      const out = [], face = pref !== 'center', push = (c) => { if (dist(c.a, c.b) > 1) out.push(c); };
+      for (const w of this.walls) {
+        if (!this.planClass(w, lv, z)) continue; const L = this.length(w); if (L < 1) continue; const { eL, eR } = this.edges(w), u = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L], n = [-u[1], u[0]], off = (e) => ({ a: [w.a[0] + n[0] * e, w.a[1] + n[1] * e], b: [w.b[0] + n[0] * e, w.b[1] + n[1] * e] });
+        if (face) { push(Object.assign({ t: 'w', id: w.id, i: 'L', kind: 'face' }, off(eL))); push(Object.assign({ t: 'w', id: w.id, i: 'R', kind: 'face' }, off(eR))); } else push({ t: 'w', id: w.id, i: 'C', kind: 'center', a: w.a.slice(), b: w.b.slice() });
+      }
+      for (const g of this.grids) if (g.kind !== 'arc') push({ t: 'g', id: g.id, i: 0, kind: 'grid', a: g.a.slice(), b: g.b.slice() });
+      for (const r of this.refs || []) push({ t: 'p', id: r.id, i: 0, kind: 'ref', a: r.a.slice(), b: r.b.slice() });
+      for (const f of this.floors) { if (f.base !== lv && !this.classZ(this.floorZ(f), lv, z)) continue; f.pts.forEach((p, i) => push({ t: 'f', id: f.id, i, kind: 'edge', a: p.slice(), b: f.pts[(i + 1) % f.pts.length].slice() })); }
+      for (const c of this.columns) {
+        if (!this.classZ(this.columnZ(c), lv, z)) continue; const r = (c.rot || 0) * Math.PI / 180, u = [Math.cos(r), Math.sin(r)], v = [-u[1], u[0]], cx = c.p[0], cy = c.p[1];
+        if (face && c.shape !== 'round') { const P = this.columnPolygon(c); P.forEach((p, i) => push({ t: 'c', id: c.id, i, kind: 'face', a: p.slice(), b: P[(i + 1) % P.length].slice() })); }
+        if (!face || c.shape === 'round') { const hw = c.w * 0.75, hd = (c.shape === 'round' ? c.w : c.d) * 0.75; push({ t: 'c', id: c.id, i: 'x', kind: 'center', a: [cx - u[0] * hw, cy - u[1] * hw], b: [cx + u[0] * hw, cy + u[1] * hw] }); push({ t: 'c', id: c.id, i: 'y', kind: 'center', a: [cx - v[0] * hd, cy - v[1] * hd], b: [cx + v[0] * hd, cy + v[1] * hd] }); }
+      }
+      return out;
+    },
+    /* dời phần tử của đường tgt để đường đó trùng đường ref (tịnh tiến vuông góc, hai đường phải song song). Trả {ok, err?} */
+    alignApply(ref, tgt) {
+      if (!ref || !tgt) return { ok: false, err: 'none' }; if (ref.t === tgt.t && ref.id === tgt.id) return { ok: false, err: 'same' };
+      const Lr = dist(ref.a, ref.b), u = [(ref.b[0] - ref.a[0]) / Lr, (ref.b[1] - ref.a[1]) / Lr], n = [-u[1], u[0]], Lt = dist(tgt.a, tgt.b), v = [(tgt.b[0] - tgt.a[0]) / Lt, (tgt.b[1] - tgt.a[1]) / Lt];
+      if (Math.abs(v[0] * n[0] + v[1] * n[1]) > 0.02) return { ok: false, err: 'par' };
+      const d = (ref.a[0] - tgt.a[0]) * n[0] + (ref.a[1] - tgt.a[1]) * n[1]; if (Math.abs(d) < 0.01) return { ok: true, moved: 0 }; const mv = (p) => [p[0] + n[0] * d, p[1] + n[1] * d], near = (p, q) => dist(p, q) < 2;
+      if (tgt.t === 'w') {
+        const W = this.wall(tgt.id); if (!W) return { ok: false, err: 'none' }; const oa = W.a.slice(), ob = W.b.slice(), snap = this.walls.map((o) => [o, o.a.slice(), o.b.slice()]);
+        W.a = mv(W.a); W.b = mv(W.b); for (const o of this.walls) { if (o === W) continue; if (near(o.a, oa) || near(o.a, ob)) o.a = mv(o.a); if (near(o.b, oa) || near(o.b, ob)) o.b = mv(o.b); }
+        const fits = (w) => this.length(w) > 1 && this.openingsOf(w.id).every((q) => q.t - q.w / 2 >= -0.5 && q.t + q.w / 2 <= this.length(w) + 0.5);
+        if (!this.walls.every(fits)) { for (const [o, a, b] of snap) { o.a = a; o.b = b; } return { ok: false, err: 'fit' }; }
+      } else if (tgt.t === 'g') { const g = this.grid(tgt.id); if (!g) return { ok: false, err: 'none' }; g.a = mv(g.a); g.b = mv(g.b); }
+      else if (tgt.t === 'p') { const r = this.refs.find((q) => q.id === tgt.id); if (!r) return { ok: false, err: 'none' }; r.a = mv(r.a); r.b = mv(r.b); }
+      else if (tgt.t === 'f') { const f = this.floor(tgt.id); if (!f) return { ok: false, err: 'none' }; const bk = f.pts.map((p) => p.slice()), j = (tgt.i + 1) % f.pts.length; f.pts[tgt.i] = mv(f.pts[tgt.i]); f.pts[j] = mv(f.pts[j]); if (Math.abs(shoelace(f.pts)) < 1) { f.pts = bk; return { ok: false, err: 'fit' }; } }
+      else if (tgt.t === 'c') { const c = this.column(tgt.id); if (!c) return { ok: false, err: 'none' }; c.p = mv(c.p); }
+      else return { ok: false, err: 'none' };
+      return { ok: true, moved: Math.abs(d) };
+    },
     /* sao chép tường (cùng cửa) qua phép biến đổi điểm fn; mirror=true thì đổi hướng bản lề cửa và ext/int */
     copyWallsXf(ids, fn, mirror) {
       const map = new Map(), out = []; for (const id of ids) { const w = this.wall(id); if (!w) continue; const w2 = Object.assign({}, JSON.parse(JSON.stringify(w)), { id: this.nextId++, a: fn(w.a), b: fn(w.b) }); if (mirror) w2.loc = w.loc === 'ext' ? 'int' : w.loc === 'int' ? 'ext' : w.loc; this.walls.push(w2); map.set(id, w2.id); out.push(w2); }

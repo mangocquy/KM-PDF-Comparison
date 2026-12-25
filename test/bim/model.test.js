@@ -366,3 +366,16 @@ test('wallPieces giữ nguyên đầu vát góc khi tường có cửa', () => {
   assert.ok(Math.abs(last - Math.max(...P.map((p) => p[0]))) < 1);
   const end = pcs.find((q) => q.poly.some((p) => Math.abs(p[0] - last) < 1)); const xs = end.poly.map((p) => Math.round(p[0])); assert.ok(new Set(xs).size >= 3, 'đầu mảnh phải vát chứ không vuông: ' + xs);
 });
+
+test('alignApply: mặt tường theo mặt tường, tim cột theo lưới, cạnh sàn', () => {
+  const d = new M.BimDoc(); const a = d.addWall([0, 0], [6000, 0], 1), b = d.addWall([0, 3000], [6000, 3000], 1), c = d.addWall([0, 3000], [0, 0], 1); const z = d.vrZ(d.levels[0].id), lv = d.levels[0].id;
+  const L = d.alignCands(lv, z, 'face'), ref = L.find((x) => x.t === 'w' && x.id === a.id && x.i === 'L'), tgt = L.find((x) => x.t === 'w' && x.id === b.id && x.i === 'R');
+  const t = d.edges(b); const y0 = ref.a[1], y1 = tgt.a[1]; assert.ok(Math.abs(y0 - y1) > 100);
+  const r = d.alignApply(ref, tgt); assert.ok(r.ok); const L2 = d.alignCands(lv, z, 'face'), t2 = L2.find((x) => x.t === 'w' && x.id === b.id && x.i === 'R'); assert.ok(Math.abs(t2.a[1] - ref.a[1]) < 0.01);
+  assert.ok(Math.abs(d.wall(c.id).a[1] - d.wall(b.id).a[1]) < 0.01, 'tường nối ở đầu mút đi theo');
+  assert.equal(d.alignApply(ref, L.find((x) => x.t === 'w' && x.id === c.id && x.i === 'L')).err, 'par');
+  const g = d.addGrid({ a: [2000, -500], b: [2000, 4000] }), col = d.addColumn([2300, 1000]); const cc = d.alignCands(lv, z, 'center');
+  assert.ok(d.alignApply({ t: 'g', id: g.id, i: 0, a: g.a, b: g.b }, cc.find((x) => x.t === 'c' && x.i === 'y' || x.t === 'c' && x.i === 'x' && Math.abs(x.b[0] - x.a[0]) < 1)).ok); assert.ok(Math.abs(d.column(col.id).p[0] - 2000) < 0.01);
+  const f = d.addFloor([[0, 0], [1000, 0], [1000, 1000], [0, 1000]]); const fe = d.alignCands(lv, z, 'face').find((x) => x.t === 'f' && x.id === f.id && x.i === 1);
+  assert.ok(d.alignApply({ t: 'g', id: g.id, i: 0, a: g.a, b: g.b }, fe).ok); assert.ok(Math.abs(d.floor(f.id).pts[1][0] - 2000) < 0.01 && Math.abs(d.floor(f.id).pts[2][0] - 2000) < 0.01 && d.floor(f.id).pts[0][0] === 0);
+});
