@@ -9,7 +9,7 @@
   const LOC = { center: 'Đường tim tường', ext: 'Mặt hoàn thiện: phía ngoài', int: 'Mặt hoàn thiện: phía trong' };
   const WALL_DEF = () => ({ base: 1, baseOff: 0, top: 'unc', topOff: 0, h: null, loc: 'center', room: true, struct: false, comments: '', mark: '', phase: 'new', phaseDem: 'none' });
   class BimDoc {
-    constructor() { this.groups = []; this.walls = []; this.nextId = 1; this.groupSeq = 0; this.name = 'Dự án BIM'; this.levels = [{ id: 1, name: 'Mức 0', elev: 0 }, { id: 2, name: 'Mức 1', elev: 3000 }, { id: 3, name: 'Mức 2', elev: 6000 }]; this.grids = []; this.gridSeq = 0; this.addGroup(); }
+    constructor() { this.groups = []; this.walls = []; this.nextId = 1; this.groupSeq = 0; this.name = 'Dự án BIM'; this.levels = [{ id: 1, name: 'Mức 0', elev: 0 }, { id: 2, name: 'Mức 1', elev: 3000 }, { id: 3, name: 'Mức 2', elev: 6000 }]; this.grids = []; this.gridSeq = 0; this.dims = []; this.dimSeq = 0; this.addGroup(); }
     level(id) { return this.levels.find((l) => l.id === id) || this.levels[0]; }
     /* cao độ chân/đỉnh thực của tường (mm): chân = mức + lệch chân; đỉnh = chiều cao tự do hoặc mức đỉnh + lệch đỉnh */
     wallZ(w) {
@@ -71,6 +71,29 @@
     removeGrid(id) { const n = this.grids.length; this.grids = this.grids.filter((g) => g.id !== id); return n - this.grids.length; }
     gridNameTaken(id, name) { return this.grids.some((g) => g.id !== id && g.name === name); }
     gridPoints(g) { return g.kind === 'arc' ? arcPoints(g.a, g.b, g.c).points : [g.a, g.b]; }
+    /* ---- kích thước (annotate): tham chiếu là cạnh tường (0 mặt trái, 1 đầu b, 2 mặt phải, 3 đầu a) hoặc lưới trục; số đo tự cập nhật khi tường dời ---- */
+    refLine(r) {
+      if (!r) return null;
+      if (r.t === 'g') { const g = this.grid(r.id); return g ? { a: g.a, b: g.b } : null; }
+      const w = this.wall(r.id); if (!w) return null; const P = this.wallPolygon(w); return { a: P[r.e], b: P[(r.e + 1) % 4] };
+    }
+    addDim(o) { if (!o || !o.refs || o.refs.length !== 2) return null; const d = { id: ++this.dimSeq, kind: o.kind === 'linear' ? 'linear' : 'aligned', refs: o.refs.map((r) => Object.assign({}, r)), p: o.p.slice() }; if (!this.dimGeom(d)) { this.dimSeq--; return null; } this.dims.push(d); return d; }
+    dim(id) { return this.dims.find((d) => d.id === id) || null; }
+    removeDim(id) { const n = this.dims.length; this.dims = this.dims.filter((d) => d.id !== id); return n - this.dims.length; }
+    /* hình học kích thước: q1→q2 là đường kích thước, e1/e2 là đường gióng từ tham chiếu, value là số đo (mm); null nếu tham chiếu không còn hoặc số đo ~ 0 */
+    dimGeom(d) {
+      const L1 = this.refLine(d.refs[0]), L2 = this.refLine(d.refs[1]); if (!L1 || !L2) return null; const mid = (L) => [(L.a[0] + L.b[0]) / 2, (L.a[1] + L.b[1]) / 2]; let q1, q2, value;
+      if (d.kind === 'linear') {
+        const m1 = mid(L1), m2 = mid(L2), ax = Math.abs(m2[0] - m1[0]) >= Math.abs(m2[1] - m1[1]) ? 0 : 1, ot = 1 - ax;
+        const co = (L, m) => (Math.abs(L.b[ax] - L.a[ax]) < Math.abs(L.b[ot] - L.a[ot]) * 0.02 ? L.a[ax] : m[ax]), c1 = co(L1, m1), c2 = co(L2, m2); value = c2 - c1;
+        q1 = ax === 0 ? [c1, d.p[1]] : [d.p[0], c1]; q2 = ax === 0 ? [c2, d.p[1]] : [d.p[0], c2];
+      } else {
+        const dx = L1.b[0] - L1.a[0], dy = L1.b[1] - L1.a[1], Ln = Math.hypot(dx, dy) || 1, u = [dx / Ln, dy / Ln], n = [-u[1], u[0]], P1 = mid(L1), P2 = mid(L2); value = (P2[0] - P1[0]) * n[0] + (P2[1] - P1[1]) * n[1];
+        const t = (d.p[0] - P1[0]) * u[0] + (d.p[1] - P1[1]) * u[1]; q1 = [P1[0] + u[0] * t, P1[1] + u[1] * t]; q2 = [q1[0] + n[0] * value, q1[1] + n[1] * value];
+      }
+      if (Math.abs(value) < 1) return null;
+      return { q1, q2, e1: nearestOnSeg(q1, L1.a, L1.b), e2: nearestOnSeg(q2, L2.a, L2.b), value: Math.abs(value) };
+    }
     /* dời đầu mút 'a'|'b' của tường tới p; các tường khác đang nối ở đúng điểm đó dời theo. Trả về false nếu tường sẽ co lại dưới 1 mm */
     endpointGroup(id, end) { const w = this.wall(id); if (!w) return []; const P = w[end], out = [[w, end]]; for (const o of this.walls) { if (o === w) continue; if (same(o.a, P)) out.push([o, 'a']); else if (same(o.b, P)) out.push([o, 'b']); } return out; }
     moveEndpoint(id, end, p) {
@@ -124,12 +147,13 @@
       }
       for (const o of out) o.poly = this.wallPolygon(w, o.ua, o.ub); return out;
     }
-    toJSON() { return { grids: this.grids, gridSeq: this.gridSeq, version: VERSION, name: this.name, nextId: this.nextId, groupSeq: this.groupSeq, groups: this.groups, walls: this.walls, levels: this.levels }; }
+    toJSON() { return { dims: this.dims, dimSeq: this.dimSeq, grids: this.grids, gridSeq: this.gridSeq, version: VERSION, name: this.name, nextId: this.nextId, groupSeq: this.groupSeq, groups: this.groups, walls: this.walls, levels: this.levels }; }
     static fromJSON(data) {
       const d = new BimDoc(); if (!data) return d;
       d.groups = (data.groups && data.groups.length ? data.groups : d.groups).map((g) => Object.assign({}, g)); if (data.levels && data.levels.length) d.levels = data.levels.map((l) => Object.assign({}, l)); d.walls = (data.walls || []).map((w) => Object.assign(WALL_DEF(), w, { a: w.a.slice(), b: w.b.slice() }));
       d.nextId = data.nextId || (d.walls.reduce((m, w) => Math.max(m, w.id), 0) + 1); d.groupSeq = data.groupSeq || d.groups.reduce((m, g) => Math.max(m, g.id), 0); d.name = data.name || d.name;
       d.grids = (data.grids || []).map((g) => Object.assign({ bub: [false, true] }, g)); d.gridSeq = data.gridSeq || d.grids.reduce((m, g) => Math.max(m, g.id), 0);
+      d.dims = (data.dims || []).map((x) => JSON.parse(JSON.stringify(x))); d.dimSeq = data.dimSeq || d.dims.reduce((m, x) => Math.max(m, x.id), 0);
       for (const w of d.walls) { if (!d.group(w.grp)) w.grp = d.groups[0].id; if (!d.levels.some((l) => l.id === w.base)) w.base = d.levels[0].id; }
       return d;
     }

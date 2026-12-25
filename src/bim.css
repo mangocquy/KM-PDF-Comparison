@@ -112,3 +112,17 @@ table.pt{width:100%;border-collapse:collapse}
 .zgrip{position:absolute;transform:translate(-50%,-50%);width:20px;height:16px;line-height:16px;text-align:center;font-size:12px;color:#fff;background:#3b7ddd;border:1px solid #fff;border-radius:3px;cursor:ns-resize;z-index:6;user-select:none}
 .zgrip[hidden]{display:none}
 .bub.hv{border-color:#ffc94a;color:#ffd97a}
+#dimSvg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
+#dimSvg line{stroke:#d9dee8;stroke-width:1;fill:none}
+#dimSvg .hit{stroke:transparent;stroke-width:12;pointer-events:none}
+#dimSvg.pick .hit{pointer-events:stroke;cursor:pointer}
+#dimSvg .ext{stroke-width:.7;opacity:.8}
+#dimSvg .tk{stroke-width:1.6}
+#dimSvg text{fill:#e8edf6;font-size:12px;paint-order:stroke;stroke:#10151f;stroke-width:3px;stroke-linejoin:round;pointer-events:none}
+#dimSvg .dim.prev{opacity:.7}
+#dimSvg .dim.sel line:not(.hit),#dimSvg .dim.sel text{stroke:#6aa6ff;fill:#9cc7ff}
+#dimSvg .dim.sel text{stroke:#10151f}
+#dimSvg.pick .dim:hover line:not(.hit){stroke:#ffc94a}
+#dimSvg.pick .dim:hover text{fill:#ffd97a}
+#dimSvg line.hv{stroke:#ffc94a;stroke-width:3;stroke-linecap:round}
+#dimSvg line.pk{stroke:#6aa6ff;stroke-width:3;stroke-linecap:round}

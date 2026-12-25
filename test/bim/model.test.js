@@ -76,3 +76,13 @@ test('tường nhô cao hơn tường nối: phần giao vát góc, phần nhô 
   nearP(sl[1].poly[1], [1000, 110]); nearP(sl[1].poly[2], [1000, -110]); // phần nhô: đầu tường vuông góc
   assert.ok(sl[0].poly[2][0] > 1000 + 1); // phần giao: mép vát chạy ra ngoài tim góc
 });
+
+test('kích thước: thẳng hàng giữa hai mặt tường, tuyến tính giữa hai đầu, tự mất khi tường bị xóa', () => {
+  const d = new M.BimDoc(), a = d.addWall([0, 0], [4000, 0], 1), b = d.addWall([0, 3000], [4000, 3000], 1);
+  const x = d.addDim({ kind: 'aligned', refs: [{ t: 'w', id: a.id, e: 0 }, { t: 'w', id: b.id, e: 2 }], p: [1000, 1500] }); near(d.dimGeom(x).value, 2780, 1e-6);
+  const y = d.addDim({ kind: 'linear', refs: [{ t: 'w', id: a.id, e: 1 }, { t: 'w', id: a.id, e: 3 }], p: [0, -500] }); near(d.dimGeom(y).value, 4000, 1e-6);
+  a.b = [5000, 0]; near(d.dimGeom(y).value, 5000, 1e-6); // dời đầu tường thì số đo cập nhật theo
+  d.removeWalls([b.id]); assert.equal(d.dimGeom(x), null);
+  assert.equal(M.BimDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON()))).dims.length, 2);
+  assert.equal(d.addDim({ kind: 'aligned', refs: [{ t: 'w', id: a.id, e: 0 }, { t: 'w', id: a.id, e: 0 }], p: [0, 0] }), null);
+});
