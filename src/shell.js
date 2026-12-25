@@ -12,6 +12,22 @@
   }
   for (const k of Object.keys(T)) T[k].tab.addEventListener('click', () => show(k));
   document.addEventListener('keydown', (e) => { if (e.ctrlKey && KEYMAP[e.key]) { e.preventDefault(); show(KEYMAP[e.key]); } });
+  // nút toàn màn hình: phóng cả khung (thanh tab + các tab) lên toàn màn hình; bấm lại để thu nhỏ
+  const fsBtn = document.getElementById('btnFs'), de = document.documentElement;
+  function fsOn() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+  function fsSync() {
+    fsBtn.classList.toggle('on', fsOn()); fsBtn.title = fsOn() ? 'Thoát toàn màn hình (hoặc giữ Esc khoảng 1 giây)' : 'Toàn màn hình (giữ Esc khoảng 1 giây để thoát)';
+    // trong toàn màn hình, xin trình duyệt chuyển phím Esc cho trang (để Esc còn dùng kết thúc lệnh vẽ); giữ Esc ~1 giây mới thoát
+    try { if (navigator.keyboard) { if (fsOn()) navigator.keyboard.lock(['Escape']); else navigator.keyboard.unlock(); } } catch (e) { /* bỏ qua */ }
+    try { T[cur].fr.contentWindow.focus(); } catch (e) { /* bỏ qua */ }
+  }
+  fsBtn.addEventListener('click', () => {
+    try {
+      if (fsOn()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      else { const r = de.requestFullscreen || de.webkitRequestFullscreen; if (r) { const pr = r.call(de); if (pr && pr.catch) pr.catch(() => { /* bị chặn */ }); } }
+    } catch (e) { /* bỏ qua */ }
+  });
+  document.addEventListener('fullscreenchange', fsSync); document.addEventListener('webkitfullscreenchange', fsSync);
   // các trang con gọi: chỉ tab đang hiện mới nhận file mở từ ngoài / thông báo tải xuống
   window.KMShell = { show, current: () => cur, isActive: (win) => T[cur].fr.contentWindow === win };
   // phím Ctrl+1 / Ctrl+2 cũng dùng được khi con trỏ đang ở trong trang con
