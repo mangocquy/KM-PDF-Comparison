@@ -30,7 +30,7 @@
 
   /* ---------- trạng thái ---------- */
   let doc = new MD.BimDoc();
-  const S = { gshape: 'line', gp: null, gsel: null, shape: 'line', sides: 6, sp: null, chain: true, tool: 'select', sel: [], draft: null, view: '3d', snapGrid: true, snapWall: true, ortho: true, showGrid: true, showEdges: true, wire: false, gridMm: 500, cur: null, undo: [], redo: [], num: '', curP: null, snap: null };
+  const S = { hoverW: null, hoverG: null, gshape: 'line', gp: null, gsel: null, shape: 'line', sides: 6, sp: null, chain: true, tool: 'select', sel: [], draft: null, view: '3d', snapGrid: true, snapWall: true, ortho: true, showGrid: true, showEdges: true, wire: false, gridMm: 500, cur: null, undo: [], redo: [], num: '', curP: null, snap: null };
   S.cur = doc.groups[0].id;
   const snapshot = () => JSON.stringify(doc.toJSON());
   function pushUndo() { S.undo.push(snapshot()); if (S.undo.length > 80) S.undo.shift(); S.redo = []; }
@@ -97,7 +97,7 @@
     disposeGroup(gridsGroup); for (const b of bubs) b.el.remove(); bubs = []; const host = $('#bubbles');
     for (const g of doc.grids) {
       const on = S.gsel === g.id, pts = doc.gridPoints(g).map((q) => new T.Vector3(q[0] * MM, 0.004, -q[1] * MM)), ln = new T.Line(new T.BufferGeometry().setFromPoints(pts), new T.LineDashedMaterial({ color: on ? 0x6aa6ff : 0xe0566e, dashSize: 0.5, gapSize: 0.12 }));
-      ln.computeLineDistances(); gridsGroup.add(ln);
+      ln.computeLineDistances(); ln.userData.gid = g.id; ln.userData.on = on; gridsGroup.add(ln);
       [['a', g.bub[0]], ['b', g.bub[1]]].forEach(([end, vis]) => { if (!vis) return; const el = document.createElement('div'); el.className = 'bub' + (on ? ' on' : ''); el.textContent = g.name; el.dataset.gid = g.id; host.appendChild(el); bubs.push({ el, g, end }); });
     }
   }
@@ -113,6 +113,30 @@
     for (const g of doc.grids) { const pts = doc.gridPoints(g).map((q) => proj3(q[0], q[1], 0)); for (let i = 0; i + 1 < pts.length; i++) { const a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1, u = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / L2)), d = Math.hypot(x - (a[0] + dx * u), y - (a[1] + dy * u)); if (d < bd) { bd = d; best = g.id; } } }
     return best;
   }
+  /* ---------- rê chuột vào vật thể: sáng các cạnh để báo đang trỏ vào vật thể đó ---------- */
+  const HOVER_EDGE = 0xffc94a, HOVER_GRID = 0xffc94a;
+  function applyHover() {
+    for (const c of wallsGroup.children) {
+      const hv = S.hoverW !== null && (c.userData.wid === S.hoverW || (c.isMesh && c.userData.id === S.hoverW));
+      if (c.isMesh) { if (!c.userData.on) c.material.emissive.setHex(hv ? 0x3a2f10 : 0x000000); }
+      else if (c.userData.wid !== undefined) { const on = S.sel.includes(c.userData.wid); c.material.color.setHex(hv ? HOVER_EDGE : on ? 0x6aa6ff : 0x1b1f27); c.visible = S.showEdges || hv; }
+    }
+    for (const c of gridsGroup.children) { const hv = S.hoverG !== null && c.userData.gid === S.hoverG; c.material.color.setHex(hv ? HOVER_GRID : c.userData.on ? 0x6aa6ff : 0xe0566e); }
+    for (const b of bubs) b.el.classList.toggle('hv', S.hoverG === b.g.id);
+    redraw();
+  }
+  function updateHover(e) {
+    let w = null, g = null;
+    if (e && !nav && !selBox && !zd && !gd) {
+      placeCamera(); setNdc(e); raycaster.setFromCamera(ndc, cam); const hit = raycaster.intersectObjects(wallsGroup.children.filter((c) => c.isMesh), false)[0];
+      if (hit) w = hit.object.userData.id; else if (S.tool === 'select') g = hitGrid(e);
+    }
+    if (w === S.hoverW && g === S.hoverG) return; S.hoverW = w; S.hoverG = g; applyHover();
+    canvas.style.cursor = (w !== null || g !== null) ? 'pointer' : (S.tool === 'wall' || S.tool === 'grid' ? 'crosshair' : 'default');
+  }
+  canvas.addEventListener('pointerleave', () => { if (S.hoverW !== null || S.hoverG !== null) { S.hoverW = null; S.hoverG = null; applyHover(); } });
+  $('#bubbles').addEventListener('pointerover', (e) => { const b = e.target.closest('.bub'); if (b && S.tool === 'select') { S.hoverW = null; S.hoverG = +b.dataset.gid; applyHover(); } });
+  $('#bubbles').addEventListener('pointerout', (e) => { if (e.target.closest('.bub') && S.hoverG !== null) { S.hoverG = null; applyHover(); } });
   function selectGrid(id) { S.sel = []; S.gsel = id; rebuild(); renderAll(); }
   function rebuild() {
     disposeGroup(wallsGroup);
@@ -120,11 +144,11 @@
       const g = doc.group(w.grp), on = S.sel.includes(w.id);
       for (const sl of doc.wallSlabs(w)) { // mỗi khối: chỗ giao tường vát góc, phần nhô lên/xuống ngoài chỗ giao cắt vuông góc
         const { geo, mesh } = prism(sl.poly, sl.z1 - sl.z0, g.color);
-        mesh.position.y = sl.z0 * MM; mesh.userData.id = w.id; if (on) mesh.material.emissive = new T.Color(0x1c4a9a); wallsGroup.add(mesh);
-        const ed = new T.LineSegments(new T.EdgesGeometry(geo, 25), new T.LineBasicMaterial({ color: on ? 0x6aa6ff : 0x1b1f27 })); ed.visible = S.showEdges; ed.position.y = sl.z0 * MM; wallsGroup.add(ed);
+        mesh.position.y = sl.z0 * MM; mesh.userData.id = w.id; mesh.userData.on = on; if (on) mesh.material.emissive = new T.Color(0x1c4a9a); wallsGroup.add(mesh);
+        const ed = new T.LineSegments(new T.EdgesGeometry(geo, 25), new T.LineBasicMaterial({ color: on ? 0x6aa6ff : 0x1b1f27 })); ed.visible = S.showEdges; ed.userData.wid = w.id; ed.position.y = sl.z0 * MM; wallsGroup.add(ed);
       }
     }
-    gridGroup.visible = S.showGrid; rebuildGrids(); redraw();
+    gridGroup.visible = S.showGrid; rebuildGrids(); applyHover(); redraw();
   }
   function ghostSegs(list) {
     disposeGroup(ghostGroup); const g = doc.group(S.cur), h = g.thickMm / 2;
@@ -338,6 +362,7 @@
       else { placeCamera(); const b = camBasis(), s = 2 * V.half / h; V.tx += -b.r.x * dx * s + b.u.x * dy * s; V.ty += -b.r.y * dx * s + b.u.y * dy * s; V.tz += -b.r.z * dx * s + b.u.z * dy * s; if (S.view === 'plan') V.ty = 0; }
       redraw(); return;
     }
+    if (S.tool === 'select' || (S.tool === 'grid' && S.gshape === 'pick')) updateHover(e); else if (S.hoverW !== null || S.hoverG !== null) { S.hoverW = null; S.hoverG = null; applyHover(); }
     const raw = groundAt(e); if (raw) $('#stPos').textContent = 'X: ' + f2(raw[0] / 1000) + '  Y: ' + f2(raw[1] / 1000);
     if (S.tool === 'grid' && raw) { S.gripRef = S.gshape === 'line' && S.gp && S.gp.length === 1 ? S.gp[0] : null; const sn = snapPlan(e, raw); S.curP = sn.p; S.snap = sn; if (S.gp) previewGrid(); redraw(); }
     if (S.tool === 'wall' && raw) { const sn = snapPlan(e, raw); S.curP = sn.p; S.snap = sn; $('#stSnap').innerHTML = sn.kind === 'end' ? '<b>Đầu mút</b>' : sn.kind === 'line' ? '<b>Thân tường</b>' : sn.kind === 'grid' ? 'Lưới' : ''; if (S.draft) ghost(S.draft.last, S.curP); else if (S.sp) previewShape(); redraw(); }

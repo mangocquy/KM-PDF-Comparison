@@ -111,3 +111,4 @@ table.pt{width:100%;border-collapse:collapse}
 .bub.on{border-color:#6aa6ff;color:#9cc7ff}
 .zgrip{position:absolute;transform:translate(-50%,-50%);width:20px;height:16px;line-height:16px;text-align:center;font-size:12px;color:#fff;background:#3b7ddd;border:1px solid #fff;border-radius:3px;cursor:ns-resize;z-index:6;user-select:none}
 .zgrip[hidden]{display:none}
+.bub.hv{border-color:#ffc94a;color:#ffd97a}
