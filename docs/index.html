@@ -4332,7 +4332,8 @@ a.btn{text-decoration:none;color:var(--text)}
     for (const z of S.doc.zones.zones) if (z.page === S.page) for (const s of z.outer.segments) near.push(s.a, s.b);
     // giữ Shift: khoá hướng đường thẳng theo bội số 45° (0, 45, 90, 135, 180°) tính từ điểm trước đó
     const ref = S.draft &amp;&amp; S.draft.last ? S.draft.last : S.calPts &amp;&amp; S.calPts.length === 1 ? S.calPts[0] : S.dim &amp;&amp; S.dim.a &amp;&amp; !S.dim.b ? S.dim.a : null;
-    if (ref &amp;&amp; e.shiftKey) { ortho = true; p = Dm.lockAngle(ref, p, 45); }
+    if (ref &amp;&amp; S.tool === &#39;wall&#39;) { if (!e.shiftKey) { ortho = true; p = Dm.lockAngle(ref, p, 90); } } // Tường: mặc định ngang/dọc 0°/90°; giữ Shift để vẽ tự do mọi góc (tường cong)
+    else if (ref &amp;&amp; e.shiftKey) { ortho = true; p = Dm.lockAngle(ref, p, 45); }
     else if (ref &amp;&amp; S.tool === &#39;calib&#39; &amp;&amp; !S.calFree) { ortho = true; p = Dm.lockAngle(ref, p, 90); } // Tỉ lệ: mặc định kéo thẳng 0°/90°; Ctrl để đo tự do
     if (S.draft &amp;&amp; S.draft.last) near.push(...S.draft.vertices());
     if (ortho) {
