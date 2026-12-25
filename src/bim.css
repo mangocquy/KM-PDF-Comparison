@@ -126,3 +126,25 @@ table.pt{width:100%;border-collapse:collapse}
 #dimSvg.pick .dim:hover text{fill:#ffd97a}
 #dimSvg line.hv{stroke:#ffc94a;stroke-width:3;stroke-linecap:round}
 #dimSvg line.pk{stroke:#6aa6ff;stroke-width:3;stroke-linecap:round}
+#planSvg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
+#planSvg path{fill:none;stroke:#f2f5fa;stroke-linecap:square}
+#planSvg .pw .pl{stroke-width:1.1}
+#planSvg .pw.cut .pl{stroke-width:2.6}
+#planSvg .pw.cut .pf{fill:#f2f5fa;fill-opacity:.14;stroke:none}
+#planSvg .pw.beyond .pl{opacity:.45}
+#planSvg .pw.sel path.pl{stroke:#6aa6ff}
+#planSvg .pw.sel .pf{fill:#6aa6ff;fill-opacity:.25}
+#planSvg .pw.hv path.pl{stroke:#ffc94a}
+#planSvg .lv line{stroke:#7fa6d8;stroke-width:1;stroke-dasharray:14 4 2 4}
+#planSvg .lv text{fill:#9cc0ee;font-size:12px}
+.modal{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:50}
+.modal .dlg{background:#1b2230;border:1px solid var(--line);border-radius:8px;min-width:640px;max-width:92vw;box-shadow:0 10px 40px #000a}
+.dlg .dh{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);font-weight:600}
+.dlg .x{background:none;border:0;color:var(--muted);font-size:16px;cursor:pointer}
+.dlg .db{display:flex;gap:18px;padding:14px}
+.dlg .vrsvg{width:230px;flex:none}.dlg .vrsvg svg{width:100%}
+.dlg .vrf{flex:1}.dlg .vrf h5{margin:0 0 6px;color:#aab6cc;font-size:12px}
+.dlg .vrf table{width:100%;margin-bottom:12px}.dlg .vrf td{padding:3px 4px;font-size:12px}
+.dlg .vrf select,.dlg .vrf input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:3px 5px;color:var(--text)}
+.dlg .vrerr{color:#ff8f8f;min-height:16px;font-size:12px;margin:0}
+.dlg .df{display:flex;justify-content:flex-end;gap:8px;padding:10px 14px;border-top:1px solid var(--line)}
