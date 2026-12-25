@@ -796,8 +796,28 @@
     /* các khối của các phần tử nối với key (để bỏ nét nằm trong chỗ nối) */
     joinedVolumes(key) { const v = []; for (const o of this.joinsOf(key)) for (const q of this.keyVolumes(o.key)) v.push(q); return v; },
   });
+  /* bỏ các cạnh nằm giữa hai mảnh tường cùng phẳng (đường cắt quanh cửa): chỉ giữ đường bao thật */
+  function flatFilterSegs(segs, vols, u) {
+    const n = [-u[1], u[0]], eps = 2, out = [], inside = (P) => vols.some((v) => P[2] > v.z0 && P[2] < v.z1 && ptInPoly(P, v.poly));
+    for (const [A, B] of segs) {
+      const d = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], L = Math.hypot(d[0], d[1], d[2]); if (L < 1e-6) continue; const dn = [d[0] / L, d[1] / L, d[2] / L]; let axis = null;
+      if (Math.abs(dn[2]) > 0.9995) axis = 'z'; else if (Math.abs(dn[2]) < 1e-5) { const hu = Math.abs(dn[0] * u[0] + dn[1] * u[1]), hn = Math.abs(dn[0] * n[0] + dn[1] * n[1]); if (hu > 0.9995) axis = 'u'; else if (hn > 0.9995) axis = 'n'; }
+      if (!axis) { out.push([A, B]); continue; }
+      const ts = [0, 1];
+      for (const v of vols) { if (axis === 'z') { for (const zz of [v.z0, v.z1]) ts.push((zz - A[2]) / d[2]); } else for (const q of v.poly) ts.push(((q[0] - A[0]) * dn[0] + (q[1] - A[1]) * dn[1]) / L); }
+      const T2 = [...new Set(ts.filter((t) => t >= 0 && t <= 1).map((t) => Math.round(t * 1e7) / 1e7))].sort((x, y) => x - y), at = (t) => [A[0] + d[0] * t, A[1] + d[1] * t, A[2] + d[2] * t]; let cur = null;
+      for (let i = 0; i + 1 < T2.length; i++) {
+        const t0 = T2[i], t1 = T2[i + 1]; if (t1 - t0 < 1e-7) continue; const m = at((t0 + t1) / 2), e1 = axis === 'z' ? [u[0], u[1], 0] : axis === 'u' ? [n[0], n[1], 0] : [u[0], u[1], 0], e2 = axis === 'z' ? [n[0], n[1], 0] : [0, 0, 1];
+        const hit = []; for (const s1 of [1, -1]) for (const s2 of [1, -1]) hit.push(inside([m[0] + (e1[0] * s1 + e2[0] * s2) * eps, m[1] + (e1[1] * s1 + e2[1] * s2) * eps, m[2] + (e1[2] * s1 + e2[2] * s2) * eps]));
+        const cnt = hit.filter(Boolean).length, diag = hit[0] && hit[3] && !hit[1] && !hit[2] || hit[1] && hit[2] && !hit[0] && !hit[3], flat = cnt === 2 && !diag;
+        if (flat) { cur = null; continue; } if (cur && Math.abs(cur.t1 - t0) < 1e-9) { cur.t1 = t1; cur.seg[1] = at(t1); } else { cur = { t1, seg: [at(t0), at(t1)] }; out.push(cur.seg); }
+      }
+    }
+    return out;
+  }
+  BimDoc.flatFilterSegs = flatFilterSegs;
   BimDoc.outsideSegs3 = outsideSegs3;
   const SCHED_NAME = { rooms: 'Bảng thống kê phòng', areas: 'Bảng thống kê diện tích', doors: 'Bảng thống kê cửa đi', windows: 'Bảng thống kê cửa sổ', walls: 'Bảng thống kê tường', floors: 'Bảng thống kê sàn/trần/mái', columns: 'Bảng thống kê cột', stairs: 'Bảng thống kê cầu thang' };
-  const api = { outsideSegs3, polysOverlap, parseDxf, COMP_LIB, SCHED_NAME, TYPE_KEYS, TYPE_LABEL, MAT, SHEET_SIZES, OPEN_DEF, shoelace, BimDoc, LOC, arcPoints, VERSION, PALETTE, nearestOnSeg, rayHitSeg, dist };
+  const api = { flatFilterSegs, outsideSegs3, polysOverlap, parseDxf, COMP_LIB, SCHED_NAME, TYPE_KEYS, TYPE_LABEL, MAT, SHEET_SIZES, OPEN_DEF, shoelace, BimDoc, LOC, arcPoints, VERSION, PALETTE, nearestOnSeg, rayHitSeg, dist };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else (root.KMBim = root.KMBim || {}).model = api;
 })(typeof self !== 'undefined' ? self : globalThis);

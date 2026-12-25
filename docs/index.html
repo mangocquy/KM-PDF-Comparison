@@ -7612,9 +7612,29 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     /* các khối của các phần tử nối với key (để bỏ nét nằm trong chỗ nối) */
     joinedVolumes(key) { const v = []; for (const o of this.joinsOf(key)) for (const q of this.keyVolumes(o.key)) v.push(q); return v; },
   });
+  /* bỏ các cạnh nằm giữa hai mảnh tường cùng phẳng (đường cắt quanh cửa): chỉ giữ đường bao thật */
+  function flatFilterSegs(segs, vols, u) {
+    const n = [-u[1], u[0]], eps = 2, out = [], inside = (P) =&gt; vols.some((v) =&gt; P[2] &gt; v.z0 &amp;&amp; P[2] &lt; v.z1 &amp;&amp; ptInPoly(P, v.poly));
+    for (const [A, B] of segs) {
+      const d = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], L = Math.hypot(d[0], d[1], d[2]); if (L &lt; 1e-6) continue; const dn = [d[0] / L, d[1] / L, d[2] / L]; let axis = null;
+      if (Math.abs(dn[2]) &gt; 0.9995) axis = &#39;z&#39;; else if (Math.abs(dn[2]) &lt; 1e-5) { const hu = Math.abs(dn[0] * u[0] + dn[1] * u[1]), hn = Math.abs(dn[0] * n[0] + dn[1] * n[1]); if (hu &gt; 0.9995) axis = &#39;u&#39;; else if (hn &gt; 0.9995) axis = &#39;n&#39;; }
+      if (!axis) { out.push([A, B]); continue; }
+      const ts = [0, 1];
+      for (const v of vols) { if (axis === &#39;z&#39;) { for (const zz of [v.z0, v.z1]) ts.push((zz - A[2]) / d[2]); } else for (const q of v.poly) ts.push(((q[0] - A[0]) * dn[0] + (q[1] - A[1]) * dn[1]) / L); }
+      const T2 = [...new Set(ts.filter((t) =&gt; t &gt;= 0 &amp;&amp; t &lt;= 1).map((t) =&gt; Math.round(t * 1e7) / 1e7))].sort((x, y) =&gt; x - y), at = (t) =&gt; [A[0] + d[0] * t, A[1] + d[1] * t, A[2] + d[2] * t]; let cur = null;
+      for (let i = 0; i + 1 &lt; T2.length; i++) {
+        const t0 = T2[i], t1 = T2[i + 1]; if (t1 - t0 &lt; 1e-7) continue; const m = at((t0 + t1) / 2), e1 = axis === &#39;z&#39; ? [u[0], u[1], 0] : axis === &#39;u&#39; ? [n[0], n[1], 0] : [u[0], u[1], 0], e2 = axis === &#39;z&#39; ? [n[0], n[1], 0] : [0, 0, 1];
+        const hit = []; for (const s1 of [1, -1]) for (const s2 of [1, -1]) hit.push(inside([m[0] + (e1[0] * s1 + e2[0] * s2) * eps, m[1] + (e1[1] * s1 + e2[1] * s2) * eps, m[2] + (e1[2] * s1 + e2[2] * s2) * eps]));
+        const cnt = hit.filter(Boolean).length, diag = hit[0] &amp;&amp; hit[3] &amp;&amp; !hit[1] &amp;&amp; !hit[2] || hit[1] &amp;&amp; hit[2] &amp;&amp; !hit[0] &amp;&amp; !hit[3], flat = cnt === 2 &amp;&amp; !diag;
+        if (flat) { cur = null; continue; } if (cur &amp;&amp; Math.abs(cur.t1 - t0) &lt; 1e-9) { cur.t1 = t1; cur.seg[1] = at(t1); } else { cur = { t1, seg: [at(t0), at(t1)] }; out.push(cur.seg); }
+      }
+    }
+    return out;
+  }
+  BimDoc.flatFilterSegs = flatFilterSegs;
   BimDoc.outsideSegs3 = outsideSegs3;
   const SCHED_NAME = { rooms: &#39;Bảng thống kê phòng&#39;, areas: &#39;Bảng thống kê diện tích&#39;, doors: &#39;Bảng thống kê cửa đi&#39;, windows: &#39;Bảng thống kê cửa sổ&#39;, walls: &#39;Bảng thống kê tường&#39;, floors: &#39;Bảng thống kê sàn/trần/mái&#39;, columns: &#39;Bảng thống kê cột&#39;, stairs: &#39;Bảng thống kê cầu thang&#39; };
-  const api = { outsideSegs3, polysOverlap, parseDxf, COMP_LIB, SCHED_NAME, TYPE_KEYS, TYPE_LABEL, MAT, SHEET_SIZES, OPEN_DEF, shoelace, BimDoc, LOC, arcPoints, VERSION, PALETTE, nearestOnSeg, rayHitSeg, dist };
+  const api = { flatFilterSegs, outsideSegs3, polysOverlap, parseDxf, COMP_LIB, SCHED_NAME, TYPE_KEYS, TYPE_LABEL, MAT, SHEET_SIZES, OPEN_DEF, shoelace, BimDoc, LOC, arcPoints, VERSION, PALETTE, nearestOnSeg, rayHitSeg, dist };
   if (typeof module !== &#39;undefined&#39; &amp;&amp; module.exports) module.exports = api; else (root.KMBim = root.KMBim || {}).model = api;
 })(typeof self !== &#39;undefined&#39; ? self : globalThis);
 &lt;/script&gt;
@@ -8304,18 +8324,24 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     const keep = MD.outsideSegs3(segs, vols), pos = []; for (const [a, b] of keep) pos.push(a[0] * MM, (a[2] - z0) * MM, -a[1] * MM, b[0] * MM, (b[2] - z0) * MM, -b[1] * MM);
     eg.dispose(); const g = new T.BufferGeometry(); g.setAttribute(&#39;position&#39;, new T.Float32BufferAttribute(pos, 3)); return g;
   }
-  function addSolid(poly, z0, z1, color, mud, eud, on, rise, holes) {
+  function flatEdges(eg, fv, z0) {
+    const P = eg.attributes.position, segs = []; for (let i = 0; i + 1 &lt; P.count; i += 2) segs.push([[P.getX(i) / MM, -P.getZ(i) / MM, P.getY(i) / MM + z0], [P.getX(i + 1) / MM, -P.getZ(i + 1) / MM, P.getY(i + 1) / MM + z0]]);
+    const keep = MD.flatFilterSegs(segs, fv.vols, fv.u), pos = []; for (const [a, b] of keep) pos.push(a[0] * MM, (a[2] - z0) * MM, -a[1] * MM, b[0] * MM, (b[2] - z0) * MM, -b[1] * MM);
+    eg.dispose(); const g = new T.BufferGeometry(); g.setAttribute(&#39;position&#39;, new T.Float32BufferAttribute(pos, 3)); return g;
+  }
+  function addSolid(poly, z0, z1, color, mud, eud, on, rise, holes, fv) {
     const geo = prismGeo(poly, z1 - z0, rise, holes), mesh = new T.Mesh(geo, solidMat(color)); mesh.position.y = z0 * MM; Object.assign(mesh.userData, mud, { on });
     if (on &amp;&amp; mesh.material.emissive) mesh.material.emissive = new T.Color(0x1c4a9a); wallsGroup.add(mesh);
     const em = new T.LineBasicMaterial({ color: on ? 0x6aa6ff : edgeBase() }); if (styleOf() === &#39;wire&#39; &amp;&amp; S.view !== &#39;3d&#39;) em.depthTest = false;
-    const ed = new T.LineSegments(joinEdges(new T.EdgesGeometry(geo, 25), eud &amp;&amp; (eud.ekey || (eud.wid ? &#39;w&#39; + eud.wid : null)), z0), em); ed.visible = S.showEdges || S.view !== &#39;3d&#39;; Object.assign(ed.userData, eud); ed.position.y = z0 * MM; wallsGroup.add(ed); return mesh;
+    let eg0 = new T.EdgesGeometry(geo, 25); if (fv) eg0 = flatEdges(eg0, fv, z0); const ed = new T.LineSegments(joinEdges(eg0, eud &amp;&amp; (eud.ekey || (eud.wid ? &#39;w&#39; + eud.wid : null)), z0), em); ed.visible = S.showEdges || S.view !== &#39;3d&#39;; Object.assign(ed.userData, eud); ed.position.y = z0 * MM; wallsGroup.add(ed); return mesh;
   }
   function rebuild() {
     doc.syncFloors(); joinVolCache = new Map();
     disposeGroup(wallsGroup);
     if (vis(&#39;walls&#39;)) for (const w of doc.walls.filter(ph)) {
       const g = doc.group(w.grp), on = S.sel.includes(w.id);
-      for (const sl of doc.wallPieces(w)) addSolid(sl.poly, sl.z0, sl.z1, g.color, { id: w.id }, { wid: w.id }, on); // chỗ giao tường vát góc, phần nhô ngoài chỗ giao cắt vuông góc, có khoét cửa
+      const pcs = doc.wallPieces(w), L0 = doc.length(w) || 1, fv = pcs.length &gt; 1 ? { vols: pcs, u: [(w.b[0] - w.a[0]) / L0, (w.b[1] - w.a[1]) / L0] } : null;
+      for (const sl of pcs) addSolid(sl.poly, sl.z0, sl.z1, g.color, { id: w.id }, { wid: w.id }, on, undefined, undefined, fv); // chỗ giao tường vát góc, phần nhô ngoài chỗ giao cắt vuông góc, có khoét cửa
     }
     if (vis(&#39;floors&#39;)) for (const f of doc.floors.filter(ph)) { const z = doc.floorZ(f), k = &#39;f&#39; + f.id; addSolid(f.pts, z.z0, z.z1, f.color, { key: k }, { ekey: k }, S.esel === k, doc.roofRise(f), doc.holesFor(f)); }
     if (vis(&#39;railings&#39;)) for (const r of doc.railings.filter(ph)) { const z = doc.railZ(r), k = &#39;r&#39; + r.id; addSolid(doc.railPoly(r), z.z0, z.z1, r.color, { key: k }, { ekey: k }, S.esel === k); }

@@ -330,3 +330,12 @@ test('Join Geometry: nối, đổi thứ tự, hủy, cắt nét trong chỗ n�
   const far = d.addColumn([9000, 9000], {}); assert.equal(d.addJoin('c' + far.id, kf), null);
   d.addJoin(kw, kf); d.removeKey(kf); assert.equal(d.joins.length, 0);
 });
+
+test('flatFilterSegs: bỏ cạnh cắt phẳng quanh cửa, giữ đường bao', () => {
+  const { BimDoc, flatFilterSegs } = require('../../src/bim/model.js'); const d = new BimDoc(); d.addWall([0, 0], [6000, 0], 1); d.addOpening('door', 1, 3000, { w: 900, h: 2100, sill: 0 });
+  const w = d.walls[0], pcs = d.wallPieces(w), L = d.length(w), u = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L];
+  const th = d.group(w.grp).thickMm / 2, x1 = 2550, z1 = d.wallZ(w).z1;
+  const lintelTop = [[x1, -th, z1], [x1, th, z1]], jamb = [[x1, -th, 0], [x1, -th, 2100]], jambTop = [[x1, -th, 2100], [x1, -th, z1]];
+  const out = flatFilterSegs([lintelTop, jamb, jambTop], pcs, u);
+  assert.equal(out.length, 1); assert.equal(out[0][1][2], 2100);
+});
