@@ -85,12 +85,13 @@
       }
       return imgCache.get(key);
     }
+    const pageRot = (pi) => { try { return ((pages[pi].getRotation().angle % 360) + 360) % 360; } catch (e) { return 0; } };
     const newRefs = new Map(); // pageIdx -> [ref]
     let seq = 0;
     function annotate(pageIdx, o) {
       const nm = o.nm || (PREFIX + (++seq));
       const res = ctx.obj({ ...(o.imgs ? { XObject: o.imgs } : {}), ...(o.gs ? { ExtGState: o.gs } : {}) });
-      const ap = ctx.register(ctx.stream(o.content, { Type: 'XObject', Subtype: 'Form', BBox: o.rect, Resources: res }));
+      const ap = ctx.register(ctx.stream(o.content, { Type: 'XObject', Subtype: 'Form', BBox: o.bbox || o.rect, ...(o.matrix ? { Matrix: o.matrix } : {}), Resources: res }));
       const dict = {
         Type: 'Annot', Subtype: o.sub, Rect: o.rect, F: 4, NM: PDFString.of(nm), T: txt(author),
         Contents: txt(o.contents || ''), AP: { N: ap }, ...(o.color ? { C: rgb(o.color) } : {}), ...(o.extra || {}),
@@ -102,7 +103,8 @@
     const GS = (ca, extra) => ctx.obj({ GS: { Type: 'ExtGState', ca, CA: 1, ...(extra || {}) } });
 
     async function textAnnot(pageIdx, text, cx, cy, angleDeg, o, contents) {
-      const im = await image(text, o); const a = (angleDeg || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+      const R = pageRot(pageIdx); if (angleDeg === 'up') angleDeg = R; else if (R) { let d = ((angleDeg || 0) - R) % 360; if (d > 180) d -= 360; if (d <= -180) d += 360; if (d > 90) d -= 180; if (d <= -90) d += 180; angleDeg = d + R; } // chữ đọc thẳng theo chiều đang hiển thị
+      const im = await image(text, o); const a = (+angleDeg || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
       const hx = (im.wPt * Math.abs(c) + im.hPt * Math.abs(s)) / 2, hy = (im.wPt * Math.abs(s) + im.hPt * Math.abs(c)) / 2;
       const rect = [cx - hx, cy - hy, cx + hx, cy + hy];
       annotate(pageIdx, {
@@ -162,7 +164,7 @@
       }
       if (cal && showLabels) {
         for (const l of Lab.edgeLabels(P, cal)) await textAnnot(pi, l.text, l.x, l.y, l.angleDeg, labelOpts);
-        if (closed) { const l = Lab.areaLabel(P, cal); await textAnnot(pi, l.text, l.x, l.y, 0, { ...labelOpts, sizePt: (labelOpts.sizePt || 8) + 1, bold: true }); }
+        if (closed) { const l = Lab.areaLabel(P, cal); await textAnnot(pi, l.text, l.x, l.y, 'up', { ...labelOpts, sizePt: (labelOpts.sizePt || 8) + 1, bold: true }); }
       }
     }
 
@@ -248,7 +250,7 @@
       if (cal) {
         for (const l of Lab.edgeLabels(z.outer, cal)) await textAnnot(pi, l.text, l.x, l.y, l.angleDeg, { sizePt: 8, color: '#222222', halo: true });
         const [x, y] = Shp.labelAnchor(z.outer);
-        await textAnnot(pi, contents, x, y, 0, { sizePt: 9, color: '#000000', bold: true, halo: true }, contents);
+        await textAnnot(pi, contents, x, y, 'up', { sizePt: 9, color: '#000000', bold: true, halo: true }, contents);
       }
     }
 
@@ -256,7 +258,10 @@
     async function statTable(pos, nm, contents, headers, rows, totalText) {
       const ti = clampPage(pos.page); if (ti < 0) return;
       const cols = [110, 100], W = cols[0] + cols[1], rowH = 18, hdrH = 20;
-      const H = hdrH + rowH * rows.length + rowH, x0 = pos.x, yTop = pos.y;
+      const H = hdrH + rowH * rows.length + rowH, R = pageRot(ti);
+      // trang có /Rotate: dựng bảng ở toạ độ cục bộ (gốc = góc trên-trái theo chiều nhìn) rồi xoay về hệ toạ độ trang bằng Matrix
+      const DIR = { 0: [1, 0, 0, 1], 90: [0, 1, -1, 0], 180: [-1, 0, 0, -1], 270: [0, -1, 1, 0] }[R] || [1, 0, 0, 1];
+      const x0 = R ? 0 : pos.x, yTop = R ? 0 : pos.y;
       const imgs = {}; let ims = 0, fills = '', lines = '', texts = '';
       async function cell(text, colIdx, yRowTop, h, bold, right) {
         const im = await image(text, { sizePt: 9, color: '#000000', bold });
@@ -276,7 +281,9 @@
       lines += `0.55 0.55 0.55 RG 0.5 w\n${n2(x0)} ${n2(yy)} ${n2(W)} ${n2(H)} re S\n`;
       for (let i = 1; i <= rows.length + 1; i++) { const ly = yTop - hdrH - (i - 1) * rowH; lines += `${n2(x0)} ${n2(ly)} m ${n2(x0 + W)} ${n2(ly)} l S\n`; }
       lines += `${n2(x0 + cols[0])} ${n2(yTop)} m ${n2(x0 + cols[0])} ${n2(yy)} l S\n`;
-      annotate(ti, { nm, sub: 'Square', rect: [x0, yTop - H, x0 + W, yTop], contents, imgs, gs: GS(ZONE_ALPHA),
+      const corners = [[x0, yTop - H], [x0 + W, yTop]], uc = R ? [[0, 0], [W, 0], [0, -H], [W, -H]].map(([lx, ly]) => [pos.x + lx * DIR[0] + ly * DIR[2], pos.y + lx * DIR[1] + ly * DIR[3]]) : null;
+      const rect = R ? [Math.min(...uc.map((q) => q[0])), Math.min(...uc.map((q) => q[1])), Math.max(...uc.map((q) => q[0])), Math.max(...uc.map((q) => q[1]))] : [x0, yTop - H, x0 + W, yTop];
+      annotate(ti, { nm, sub: 'Square', rect, ...(R ? { bbox: [0, -H, W, 0], matrix: [DIR[0], DIR[1], DIR[2], DIR[3], pos.x, pos.y] } : {}), contents, imgs, gs: GS(ZONE_ALPHA),
         content: `1 1 1 rg\n${n2(x0)} ${n2(yy)} ${n2(W)} ${n2(H)} re f\nq /GS gs\n${fills}Q\n${lines}${texts}`, extra: { BS: { W: 0 } } });
     }
     const fmtA = (v) => Lab.formatAreaM2(v).replace(/\s*m²$/, ''), fmtL = (mm) => (mm / 1000).toFixed(2).replace('.', ',');

@@ -113,12 +113,18 @@
     download(bytes, name, type); return name;
   }
   // "Xuất như đang xem": bản sao PDF có lớp PDF nền mờ đúng mức thanh trượt (0% = nền trắng chỉ còn nét đo/markup); không đổi file đang mở
+  // thêm trang bảng cùng kích thước và cùng chiều xoay với trang 1; trả về điểm neo (góc trên-trái theo chiều nhìn, lùi 40pt) ở toạ độ trang
+  function addTablePage(d, p1) {
+    const R = (((d.getPage(0).getRotation().angle % 360) + 360) % 360), pg = d.addPage([p1.width, p1.height]); if (R) pg.setRotation(PDFLib.degrees(R));
+    const Wu = p1.width, Hu = p1.height, sw = R === 90 || R === 270, Hd = sw ? Wu : Hu, xd = 40, yd = Hd - 40;
+    return R === 90 ? [Wu - yd, xd] : R === 180 ? [Wu - xd, Hu - yd] : R === 270 ? [yd, Hu - xd] : [xd, yd];
+  }
   async function exportView() {
     if (!S.pdf) return toast('Chưa mở file PDF', 'err');
     const v = Math.max(0, Math.min(100, +$('#bgOpacity').value || 0));
     try {
       let bytes = S.bytes; const doc = Model.RiotDoc.fromJSON(JSON.parse(JSON.stringify(S.doc.toJSON())));
-      if (doc.table.new) { const d = await PDFLib.PDFDocument.load(bytes), p1 = d.getPage(0).getSize(); d.addPage([p1.width, p1.height]); bytes = await d.save(); delete doc.table.new; const np = d.getPageCount(); doc.table[np] = { page: np, x: 40, y: p1.height - 40, all: true }; }
+      if (doc.table.new) { const d = await PDFLib.PDFDocument.load(bytes), p1 = d.getPage(0).getSize(); const an = addTablePage(d, p1); bytes = await d.save(); delete doc.table.new; const np = d.getPageCount(); doc.table[np] = { page: np, x: an[0], y: an[1], all: true }; }
       const out = await W.writeRiot(PDFLib, bytes, doc, { renderText, author: 'PDF Tabulation', bgOpacity: v / 100 });
       const where = await saveAs(out, S.name.replace(/\.pdf$/i, '') + '_xem-' + v + '.pdf', 'application/pdf', 'File PDF', '.pdf');
       toast(where ? 'Đã xuất PDF như đang xem (PDF nền ' + v + '%): ' + where + ' — nên giữ file gốc để chỉnh sửa tiếp' : 'Đã hủy xuất', where ? 'ok' : '');
@@ -130,8 +136,8 @@
       let bytes = S.bytes; const doc = Model.RiotDoc.fromJSON(JSON.parse(JSON.stringify(S.doc.toJSON()))); // ghi bằng bản sao: Hủy thì không đổi gì
       if (doc.table.new) {
         const d = await PDFLib.PDFDocument.load(bytes), p1 = d.getPage(0).getSize();
-        d.addPage([p1.width, p1.height]); bytes = await d.save();
-        delete doc.table.new; const np = d.getPageCount(); doc.table[np] = { page: np, x: 40, y: p1.height - 40, all: true };
+        const an = addTablePage(d, p1); bytes = await d.save();
+        delete doc.table.new; const np = d.getPageCount(); doc.table[np] = { page: np, x: an[0], y: an[1], all: true };
       }
       const out = await W.writeRiot(PDFLib, bytes, doc, { renderText, author: 'PDF Tabulation' });
       const where = await saveAs(out, S.name.replace(/\.pdf$/i, '') + '_riot.pdf', 'application/pdf', 'File PDF', '.pdf');

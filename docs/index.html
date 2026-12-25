@@ -3154,12 +3154,13 @@ a.btn{text-decoration:none;color:var(--text)}
       }
       return imgCache.get(key);
     }
+    const pageRot = (pi) =&gt; { try { return ((pages[pi].getRotation().angle % 360) + 360) % 360; } catch (e) { return 0; } };
     const newRefs = new Map(); // pageIdx -&gt; [ref]
     let seq = 0;
     function annotate(pageIdx, o) {
       const nm = o.nm || (PREFIX + (++seq));
       const res = ctx.obj({ ...(o.imgs ? { XObject: o.imgs } : {}), ...(o.gs ? { ExtGState: o.gs } : {}) });
-      const ap = ctx.register(ctx.stream(o.content, { Type: &#39;XObject&#39;, Subtype: &#39;Form&#39;, BBox: o.rect, Resources: res }));
+      const ap = ctx.register(ctx.stream(o.content, { Type: &#39;XObject&#39;, Subtype: &#39;Form&#39;, BBox: o.bbox || o.rect, ...(o.matrix ? { Matrix: o.matrix } : {}), Resources: res }));
       const dict = {
         Type: &#39;Annot&#39;, Subtype: o.sub, Rect: o.rect, F: 4, NM: PDFString.of(nm), T: txt(author),
         Contents: txt(o.contents || &#39;&#39;), AP: { N: ap }, ...(o.color ? { C: rgb(o.color) } : {}), ...(o.extra || {}),
@@ -3171,7 +3172,8 @@ a.btn{text-decoration:none;color:var(--text)}
     const GS = (ca, extra) =&gt; ctx.obj({ GS: { Type: &#39;ExtGState&#39;, ca, CA: 1, ...(extra || {}) } });
 
     async function textAnnot(pageIdx, text, cx, cy, angleDeg, o, contents) {
-      const im = await image(text, o); const a = (angleDeg || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+      const R = pageRot(pageIdx); if (angleDeg === &#39;up&#39;) angleDeg = R; else if (R) { let d = ((angleDeg || 0) - R) % 360; if (d &gt; 180) d -= 360; if (d &lt;= -180) d += 360; if (d &gt; 90) d -= 180; if (d &lt;= -90) d += 180; angleDeg = d + R; } // chữ đọc thẳng theo chiều đang hiển thị
+      const im = await image(text, o); const a = (+angleDeg || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
       const hx = (im.wPt * Math.abs(c) + im.hPt * Math.abs(s)) / 2, hy = (im.wPt * Math.abs(s) + im.hPt * Math.abs(c)) / 2;
       const rect = [cx - hx, cy - hy, cx + hx, cy + hy];
       annotate(pageIdx, {
@@ -3231,7 +3233,7 @@ a.btn{text-decoration:none;color:var(--text)}
       }
       if (cal &amp;&amp; showLabels) {
         for (const l of Lab.edgeLabels(P, cal)) await textAnnot(pi, l.text, l.x, l.y, l.angleDeg, labelOpts);
-        if (closed) { const l = Lab.areaLabel(P, cal); await textAnnot(pi, l.text, l.x, l.y, 0, { ...labelOpts, sizePt: (labelOpts.sizePt || 8) + 1, bold: true }); }
+        if (closed) { const l = Lab.areaLabel(P, cal); await textAnnot(pi, l.text, l.x, l.y, &#39;up&#39;, { ...labelOpts, sizePt: (labelOpts.sizePt || 8) + 1, bold: true }); }
       }
     }
 
@@ -3317,7 +3319,7 @@ a.btn{text-decoration:none;color:var(--text)}
       if (cal) {
         for (const l of Lab.edgeLabels(z.outer, cal)) await textAnnot(pi, l.text, l.x, l.y, l.angleDeg, { sizePt: 8, color: &#39;#222222&#39;, halo: true });
         const [x, y] = Shp.labelAnchor(z.outer);
-        await textAnnot(pi, contents, x, y, 0, { sizePt: 9, color: &#39;#000000&#39;, bold: true, halo: true }, contents);
+        await textAnnot(pi, contents, x, y, &#39;up&#39;, { sizePt: 9, color: &#39;#000000&#39;, bold: true, halo: true }, contents);
       }
     }
 
@@ -3325,7 +3327,10 @@ a.btn{text-decoration:none;color:var(--text)}
     async function statTable(pos, nm, contents, headers, rows, totalText) {
       const ti = clampPage(pos.page); if (ti &lt; 0) return;
       const cols = [110, 100], W = cols[0] + cols[1], rowH = 18, hdrH = 20;
-      const H = hdrH + rowH * rows.length + rowH, x0 = pos.x, yTop = pos.y;
+      const H = hdrH + rowH * rows.length + rowH, R = pageRot(ti);
+      // trang có /Rotate: dựng bảng ở toạ độ cục bộ (gốc = góc trên-trái theo chiều nhìn) rồi xoay về hệ toạ độ trang bằng Matrix
+      const DIR = { 0: [1, 0, 0, 1], 90: [0, 1, -1, 0], 180: [-1, 0, 0, -1], 270: [0, -1, 1, 0] }[R] || [1, 0, 0, 1];
+      const x0 = R ? 0 : pos.x, yTop = R ? 0 : pos.y;
       const imgs = {}; let ims = 0, fills = &#39;&#39;, lines = &#39;&#39;, texts = &#39;&#39;;
       async function cell(text, colIdx, yRowTop, h, bold, right) {
         const im = await image(text, { sizePt: 9, color: &#39;#000000&#39;, bold });
@@ -3345,7 +3350,9 @@ a.btn{text-decoration:none;color:var(--text)}
       lines += `0.55 0.55 0.55 RG 0.5 w\n${n2(x0)} ${n2(yy)} ${n2(W)} ${n2(H)} re S\n`;
       for (let i = 1; i &lt;= rows.length + 1; i++) { const ly = yTop - hdrH - (i - 1) * rowH; lines += `${n2(x0)} ${n2(ly)} m ${n2(x0 + W)} ${n2(ly)} l S\n`; }
       lines += `${n2(x0 + cols[0])} ${n2(yTop)} m ${n2(x0 + cols[0])} ${n2(yy)} l S\n`;
-      annotate(ti, { nm, sub: &#39;Square&#39;, rect: [x0, yTop - H, x0 + W, yTop], contents, imgs, gs: GS(ZONE_ALPHA),
+      const corners = [[x0, yTop - H], [x0 + W, yTop]], uc = R ? [[0, 0], [W, 0], [0, -H], [W, -H]].map(([lx, ly]) =&gt; [pos.x + lx * DIR[0] + ly * DIR[2], pos.y + lx * DIR[1] + ly * DIR[3]]) : null;
+      const rect = R ? [Math.min(...uc.map((q) =&gt; q[0])), Math.min(...uc.map((q) =&gt; q[1])), Math.max(...uc.map((q) =&gt; q[0])), Math.max(...uc.map((q) =&gt; q[1]))] : [x0, yTop - H, x0 + W, yTop];
+      annotate(ti, { nm, sub: &#39;Square&#39;, rect, ...(R ? { bbox: [0, -H, W, 0], matrix: [DIR[0], DIR[1], DIR[2], DIR[3], pos.x, pos.y] } : {}), contents, imgs, gs: GS(ZONE_ALPHA),
         content: `1 1 1 rg\n${n2(x0)} ${n2(yy)} ${n2(W)} ${n2(H)} re f\nq /GS gs\n${fills}Q\n${lines}${texts}`, extra: { BS: { W: 0 } } });
     }
     const fmtA = (v) =&gt; Lab.formatAreaM2(v).replace(/\s*m²$/, &#39;&#39;), fmtL = (mm) =&gt; (mm / 1000).toFixed(2).replace(&#39;.&#39;, &#39;,&#39;);
@@ -3495,12 +3502,18 @@ a.btn{text-decoration:none;color:var(--text)}
     download(bytes, name, type); return name;
   }
   // &quot;Xuất như đang xem&quot;: bản sao PDF có lớp PDF nền mờ đúng mức thanh trượt (0% = nền trắng chỉ còn nét đo/markup); không đổi file đang mở
+  // thêm trang bảng cùng kích thước và cùng chiều xoay với trang 1; trả về điểm neo (góc trên-trái theo chiều nhìn, lùi 40pt) ở toạ độ trang
+  function addTablePage(d, p1) {
+    const R = (((d.getPage(0).getRotation().angle % 360) + 360) % 360), pg = d.addPage([p1.width, p1.height]); if (R) pg.setRotation(PDFLib.degrees(R));
+    const Wu = p1.width, Hu = p1.height, sw = R === 90 || R === 270, Hd = sw ? Wu : Hu, xd = 40, yd = Hd - 40;
+    return R === 90 ? [Wu - yd, xd] : R === 180 ? [Wu - xd, Hu - yd] : R === 270 ? [yd, Hu - xd] : [xd, yd];
+  }
   async function exportView() {
     if (!S.pdf) return toast(&#39;Chưa mở file PDF&#39;, &#39;err&#39;);
     const v = Math.max(0, Math.min(100, +$(&#39;#bgOpacity&#39;).value || 0));
     try {
       let bytes = S.bytes; const doc = Model.RiotDoc.fromJSON(JSON.parse(JSON.stringify(S.doc.toJSON())));
-      if (doc.table.new) { const d = await PDFLib.PDFDocument.load(bytes), p1 = d.getPage(0).getSize(); d.addPage([p1.width, p1.height]); bytes = await d.save(); delete doc.table.new; const np = d.getPageCount(); doc.table[np] = { page: np, x: 40, y: p1.height - 40, all: true }; }
+      if (doc.table.new) { const d = await PDFLib.PDFDocument.load(bytes), p1 = d.getPage(0).getSize(); const an = addTablePage(d, p1); bytes = await d.save(); delete doc.table.new; const np = d.getPageCount(); doc.table[np] = { page: np, x: an[0], y: an[1], all: true }; }
       const out = await W.writeRiot(PDFLib, bytes, doc, { renderText, author: &#39;PDF Tabulation&#39;, bgOpacity: v / 100 });
       const where = await saveAs(out, S.name.replace(/\.pdf$/i, &#39;&#39;) + &#39;_xem-&#39; + v + &#39;.pdf&#39;, &#39;application/pdf&#39;, &#39;File PDF&#39;, &#39;.pdf&#39;);
       toast(where ? &#39;Đã xuất PDF như đang xem (PDF nền &#39; + v + &#39;%): &#39; + where + &#39; — nên giữ file gốc để chỉnh sửa tiếp&#39; : &#39;Đã hủy xuất&#39;, where ? &#39;ok&#39; : &#39;&#39;);
@@ -3512,8 +3525,8 @@ a.btn{text-decoration:none;color:var(--text)}
       let bytes = S.bytes; const doc = Model.RiotDoc.fromJSON(JSON.parse(JSON.stringify(S.doc.toJSON()))); // ghi bằng bản sao: Hủy thì không đổi gì
       if (doc.table.new) {
         const d = await PDFLib.PDFDocument.load(bytes), p1 = d.getPage(0).getSize();
-        d.addPage([p1.width, p1.height]); bytes = await d.save();
-        delete doc.table.new; const np = d.getPageCount(); doc.table[np] = { page: np, x: 40, y: p1.height - 40, all: true };
+        const an = addTablePage(d, p1); bytes = await d.save();
+        delete doc.table.new; const np = d.getPageCount(); doc.table[np] = { page: np, x: an[0], y: an[1], all: true };
       }
       const out = await W.writeRiot(PDFLib, bytes, doc, { renderText, author: &#39;PDF Tabulation&#39; });
       const where = await saveAs(out, S.name.replace(/\.pdf$/i, &#39;&#39;) + &#39;_riot.pdf&#39;, &#39;application/pdf&#39;, &#39;File PDF&#39;, &#39;.pdf&#39;);
