@@ -64,7 +64,7 @@
   function closeFile(force) {
     if (!S.pdf) return;
     if (!force && S.undo.length !== (S.cleanAt || 0) && !window.confirm('File "' + S.name + '" có thay đổi chưa lưu. Vẫn đóng và bỏ các thay đổi này?')) return;
-    if (S.press) clearTimeout(S.press.timer); if (S.zg) { clearTimeout(S.zg.timer); S.zg = null; $('#pageWrap').style.transform = ''; }
+    if (S.press) clearTimeout(S.press.timer); clearZoomFx();
     try { S.pdf.destroy(); } catch (e) { /* bỏ qua */ }
     Object.assign(S, { pdf: null, bytes: null, name: '', page: 1, num: 0, vp: null, vidx: null, snapCache: {}, doc: new Model.RiotDoc(), undo: [], cleanAt: 0, sel: null, msel: [], zsel: [], box: null, draft: null, calPts: null, dim: null, mark: null, mv: null, ih: null, drag: null, press: null, anchor: null, focus: null, hint: null });
     S.want = (S.want || 0) + 1; S.rendered = S.want; // bỏ mọi lần vẽ lại đang chờ
@@ -78,7 +78,7 @@
   }
   async function fitWidth(skipRender) {
     const page = await S.pdf.getPage(S.page), v = page.getViewport({ scale: 1 });
-    S.zoom = Math.max(0.2, Math.min(6, ($('#stage').clientWidth - 60) / v.width)); S.recenter = true; S.focus = null;
+    S.zoom = Math.max(0.2, Math.min(6, ($('#stage').clientWidth - 60) / v.width)); S.recenter = true; S.focus = null; dropGesture();
     if (!skipRender) await render();
   }
 
@@ -169,46 +169,54 @@
     const st = $('#stage'), w = $('#pageWrap'), cw = st.clientWidth, ch = st.clientHeight, ww = S.vp.width, wh = S.vp.height;
     st.scrollLeft = w.offsetLeft - (cw - ww) / 2; st.scrollTop = w.offsetTop - Math.max(18, (ch - wh) / 2);
   }
-  // thu/phóng quanh điểm (cx,cy) trên màn hình; pull = phần điểm đó được kéo về giữa màn hình (0 = giữ nguyên chỗ)
-  // lăn chuột: phóng/thu tức thì bằng CSS (không vẽ lại), chỉ vẽ lại PDF một lần khi ngừng lăn ~120ms
+  // Thu/phóng (con lăn và nút +/-): phóng tức thì bằng CSS (translate + scale, gốc 0 0) quanh con trỏ.
+  // Hiệu ứng CSS được GIỮ NGUYÊN tới khi bản vẽ mới ở độ phân giải mới vẽ xong và hoán đổi cùng lúc,
+  // nên trang không bao giờ nhảy lùi về cỡ cũ; chỉ vẽ lại PDF một lần khi ngừng thao tác ~120ms.
+  const gestureOn = () => !!(S.zg && S.zg.timer);
+  function dropGesture() { if (S.zg) { clearTimeout(S.zg.timer); S.zg.timer = 0; } }
+  function clearZoomFx() { if (S.zg) clearTimeout(S.zg.timer); S.zg = null; const w = $('#pageWrap'); w.style.transform = ''; w.style.transformOrigin = ''; }
   function wheelZoom(f, cx, cy) {
     if (!S.vp) return;
-    if (S.zg && (Math.abs(cx - S.zg.cx) > 4 || Math.abs(cy - S.zg.cy) > 4)) commitZoom();
-    if (!S.zg) { const wr = $('#pageWrap').getBoundingClientRect(); S.zg = { cx, cy, z0: S.vp.scale, z: S.zoom, ox: cx - wr.left, oy: cy - wr.top, timer: 0 }; }
-    const g = S.zg, nz = Math.max(0.1, Math.min(12, g.z * f)); if (nz === g.z) return;
-    g.z = nz; const w = $('#pageWrap'); w.style.transformOrigin = g.ox + 'px ' + g.oy + 'px'; w.style.transform = 'scale(' + (nz / g.z0) + ')';
+    const w = $('#pageWrap'), g = S.zg || (S.zg = { k: 1, tx: 0, ty: 0, z0: S.vp.scale, z: S.vp.scale, timer: 0, focus: null });
+    const nz = Math.max(0.1, Math.min(12, g.z * f)); if (nz === g.z) return;
+    const wr = w.getBoundingClientRect(), sr = $('#stage').getBoundingClientRect();
+    const W0x = wr.left - g.tx, W0y = wr.top - g.ty;                 // góc trái-trên khi chưa biến đổi
+    const px = (cx - wr.left) / g.k, py = (cy - wr.top) / g.k;        // điểm dưới con trỏ, toạ độ cục bộ của canvas hiện tại
+    const r = nz / g.z;
+    g.tx = (cx - W0x) * (1 - r) + r * g.tx; g.ty = (cy - W0y) * (1 - r) + r * g.ty; g.k *= r; g.z = nz;
+    g.focus = { ux: px / g.z0, uy: py / g.z0, tx: cx - sr.left, ty: cy - sr.top };
+    w.style.transformOrigin = '0 0'; w.style.transform = 'translate(' + g.tx + 'px,' + g.ty + 'px) scale(' + g.k + ')';
     $('#zoomLbl').textContent = Math.round(nz * 100) + '%'; clearTimeout(g.timer); g.timer = setTimeout(commitZoom, 120);
   }
   function commitZoom() {
-    const g = S.zg; if (!g) return; clearTimeout(g.timer); S.zg = null;
-    const w = $('#pageWrap'), sr = $('#stage').getBoundingClientRect(); w.style.transform = ''; w.style.transformOrigin = '';
-    if (!S.vp || g.z === S.zoom) return;
-    S.focus = { ux: g.ox / g.z0, uy: g.oy / g.z0, tx: g.cx - sr.left, ty: g.cy - sr.top }; S.zoom = g.z; render();
+    const g = S.zg; if (!g) return; clearTimeout(g.timer); g.timer = 0;
+    if (!S.vp || g.z === S.vp.scale) { clearZoomFx(); return; }
+    S.focus = g.focus; S.zoom = g.z; render();
   }
-  function zoomAt(f, cx, cy, pull) {
-    if (!S.vp) return; if (S.zg) commitZoom();
-    const st = $('#stage'), sr = st.getBoundingClientRect(), wr = $('#pageWrap').getBoundingClientRect(), nz = Math.max(0.1, Math.min(12, S.zoom * f));
-    if (nz === S.zoom) return;
+  function zoomAt(f, cx, cy) {
+    if (!S.vp) return;
+    const st = $('#stage'), sr = st.getBoundingClientRect();
     if (cx == null) { cx = sr.left + st.clientWidth / 2; cy = sr.top + st.clientHeight / 2; }
-    const u = [(cx - wr.left) / S.vp.scale, (cy - wr.top) / S.vp.scale], mx = sr.left + st.clientWidth / 2, my = sr.top + st.clientHeight / 2;
-    S.focus = { ux: u[0], uy: u[1], tx: cx + (mx - cx) * pull - sr.left, ty: cy + (my - cy) * pull - sr.top };
-    S.zoom = nz; render();
+    wheelZoom(f, cx, cy);
   }
   async function doRender() {
     if (!S.pdf || (S.rendered || 0) >= S.want) return;
-    if (S.zg) return; // đang lăn chuột: bỏ bản vẽ cũ, bản vẽ mới sẽ chạy khi dừng
-    const target = S.want, page = await S.pdf.getPage(S.page), vp = page.getViewport({ scale: S.zoom }), dpr = window.devicePixelRatio || 1;
-    const oc = document.createElement('canvas'); oc.width = Math.floor(vp.width * dpr); oc.height = Math.floor(vp.height * dpr);
+    if (gestureOn()) return; // đang lăn chuột: bản vẽ mới sẽ chạy khi dừng
+    const target = S.want, page = await S.pdf.getPage(S.page), vp = page.getViewport({ scale: S.zoom });
+    // độ phân giải canvas = màn hình, nhưng không vượt giới hạn trình duyệt (khổ lớn + zoom cao): vượt thì hạ xuống thay vì trắng/giật
+    let dpr = window.devicePixelRatio || 1; const side = Math.max(vp.width, vp.height), area = vp.width * vp.height;
+    if (side * dpr > 16000) dpr = 16000 / side; if (area * dpr * dpr > 4e7) dpr = Math.sqrt(4e7 / area);
+    const oc = document.createElement('canvas'); oc.width = Math.max(1, Math.floor(vp.width * dpr)); oc.height = Math.max(1, Math.floor(vp.height * dpr));
     const ctx = oc.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, oc.width, oc.height);
     // annotation đã ghi do KM riot vẽ lại bằng lớp phủ nên tắt annotation của pdf.js để khỏi chồng 2 lần
     S.task = page.render({ canvasContext: ctx, viewport: vp, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null, annotationMode: 0 });
     try { await S.task.promise; } catch (e) { if (e && e.name === 'RenderingCancelledException') return; console.error(e); }
-    if (S.zg) return;
+    if (gestureOn()) return;
     // hoán đổi một lần để không bị nháy trắng khi thu/phóng liên tục
     const cv = $('#cv'), ov = $('#ov'), st = $('#stage'), w = $('#pageWrap');
     cv.width = oc.width; cv.height = oc.height; cv.style.width = vp.width + 'px'; cv.style.height = vp.height + 'px'; w.style.width = vp.width + 'px'; w.style.height = vp.height + 'px'; /* khung giấy phải có đúng cỡ trang để nền trắng phía dưới phủ kín */ cv.getContext('2d').drawImage(oc, 0, 0);
     ov.setAttribute('width', vp.width); ov.setAttribute('height', vp.height); ov.style.width = vp.width + 'px'; ov.style.height = vp.height + 'px';
-    S.vp = vp; S.rendered = target; layoutPad();
+    clearZoomFx(); S.vp = vp; S.rendered = target; layoutPad();
     if (S.focus) {
       const f = S.focus; S.focus = null, S.recenter = false;
       const wr = w.getBoundingClientRect(), sr = st.getBoundingClientRect();
@@ -1041,7 +1049,7 @@
     if (S.press) clearTimeout(S.press.timer); hideMenu(); S.tool = t; S.calFree = false; S.draft = null; S.calPts = null; S.dim = null; S.box = null; S.mark = null; S.edge = 'seg'; S.zmode = 'rect'; S.anchor = null; S.press = null; document.querySelectorAll('#tools .tb, #ribbon .tb').forEach((b) => b.classList.toggle('on', b.dataset.tool === t)); drawOverlay(); updateStatus();
   }
   async function gotoPage(n) {
-    if (!S.pdf) return; n = Math.max(1, Math.min(S.num, n | 0 || 1)); if (n === S.page) return; S.page = n; S.draft = null; S.calPts = null; S.dim = null; S.recenter = true; S.focus = null; await render(); refresh();
+    if (!S.pdf) return; n = Math.max(1, Math.min(S.num, n | 0 || 1)); if (n === S.page) return; S.page = n; S.draft = null; S.calPts = null; S.dim = null; S.recenter = true; S.focus = null; dropGesture(); await render(); refresh();
   }
   // biểu tượng tự vẽ (SVG nét, kế thừa màu chữ)
   const ICONS = {
@@ -1108,7 +1116,7 @@
     $('#btnSave').onclick = savePdf; $('#btnCsv').onclick = exportCsv; $('#btnUndo').onclick = undo;
     $('#pgPrev').onclick = () => gotoPage(S.page - 1); $('#pgNext').onclick = () => gotoPage(S.page + 1); $('#pgNum').onchange = (e) => gotoPage(+e.target.value);
     $('#btnExportView').onclick = exportView; $('#bgOpacity').oninput = (e) => { const v = Math.max(0, Math.min(100, +e.target.value || 0)); $('#cv').style.opacity = v / 100; $('#bgOpLbl').textContent = v + '%'; };
-    $('#zoomIn').onclick = () => zoomAt(1.25, null, null, 0); $('#zoomOut').onclick = () => zoomAt(1 / 1.25, null, null, 0); $('#zoomFit').onclick = () => fitWidth();
+    $('#zoomIn').onclick = () => zoomAt(1.25); $('#zoomOut').onclick = () => zoomAt(1 / 1.25); $('#zoomFit').onclick = () => fitWidth();
     // con lăn chuột: thu/phóng quanh đúng vị trí con trỏ (điểm dưới con trỏ đứng yên khi phóng to lẫn thu nhỏ)
     $('#stage').addEventListener('wheel', (e) => {
       e.preventDefault(); const f = Math.max(0.5, Math.min(2, Math.pow(1.0016, -e.deltaY * (e.deltaMode === 1 ? 33 : 1))));
