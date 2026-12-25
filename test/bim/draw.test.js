@@ -48,3 +48,12 @@ test('Tờ bản vẽ: tạo, đặt view, khung tên, xuất svg', () => {
   d.removeSection(1); assert.equal(sh.views.length, 1);
   const r2 = JSON.parse(JSON.stringify(d.toJSON())); const back = M.BimDoc.fromJSON(r2); assert.equal(back.sheets.length, 2); assert.equal(back.sheet(sh.id).views.length, 1);
 });
+test('mặt cắt: giếng cắt sàn tạo khoảng trống; vách kính & cấu kiện hiện trong mặt đứng', () => {
+  const d = room(); d.addFloor([[0, 0], [6000, 0], [6000, 4000], [0, 4000]], {});
+  const sec = d.addSection([3000, -500], [3000, 4500], {});
+  const caps = (dd) => D.render(dd, { kind: 'section', section: dd.section(sec.id) }).items.filter((i) => i.k === 'poly' && i.fill === 'hatch' && i.lw === 'cut').length;
+  const before = caps(d); d.addShaft([[2000, 1000], [4000, 1000], [4000, 3000], [2000, 3000]], { base: d.levels[0].id, top: d.levels[0].id });
+  assert.ok(caps(d) > before, 'sàn bị tách thành nhiều mảnh cắt');
+  d.addCurtain([500, 3500], [5500, 3500]); d.addComp('sofa', [3000, 2000]);
+  const el = D.render(d, { kind: 'elev', name: 'front' }); assert.ok(el.items.filter((i) => i.k === 'poly').length > 20);
+});

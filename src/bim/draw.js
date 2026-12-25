@@ -24,8 +24,14 @@
   function solids(doc, vis, ph) {
     const out = [];
     if (vis('walls')) for (const w of doc.walls.filter(ph)) for (const s of doc.wallPieces(w)) out.push({ poly: s.poly, z0: s.z0, z1: s.z1, cls: 'wall' });
-    if (vis('floors')) for (const f of doc.floors.filter(ph)) { const z = doc.floorZ(f); out.push({ poly: f.pts, z0: z.z0, z1: z.z1, cls: 'floor' }); }
-    if (vis('stairs')) for (const s of (doc.stairs || []).filter(ph)) for (const st of doc.stairGeom(s).steps) out.push({ poly: st.poly, z0: st.z0, z1: st.z1, cls: 'stair' });
+    if (vis('floors')) for (const f of doc.floors.filter(ph)) {
+      const z = doc.floorZ(f), rise = doc.roofRise ? doc.roofRise(f) : null; let ps = [f.pts];
+      for (const h of (doc.holesFor ? doc.holesFor(f) : [])) { const x0 = Math.min(...h.map((q) => q[0])), x1 = Math.max(...h.map((q) => q[0])), y0 = Math.min(...h.map((q) => q[1])), y1 = Math.max(...h.map((q) => q[1])), nx = []; for (const P of ps) { const sl = [clip(P, (q) => -q[0], -x0), clip(P, (q) => q[0], x1)], mid = clip(clip(P, (q) => q[0], x0), (q) => -q[0], -x1); sl.push(clip(mid, (q) => -q[1], -y0), clip(mid, (q) => q[1], y1)); for (const Q of sl) if (Q.length >= 3) nx.push(Q); } ps = nx; }
+      for (const P of ps) out.push({ poly: P, z0: z.z0, z1: z.z1, cls: 'floor', rise });
+    }
+    if (vis('curtains')) for (const t of (doc.curtains || []).filter(ph)) { const cb = doc.curtainBoxes(t), n = [-cb.u[1], cb.u[0]], P = (s, d) => [t.a[0] + cb.u[0] * s + n[0] * d, t.a[1] + cb.u[1] * s + n[1] * d]; for (const b of cb.boxes) out.push({ poly: [P(b.s0, -b.d / 2), P(b.s1, -b.d / 2), P(b.s1, b.d / 2), P(b.s0, b.d / 2)], z0: b.z0, z1: b.z1, cls: b.glass ? 'window' : 'col' }); }
+    if (vis('comps')) for (const c of (doc.comps || []).filter(ph)) for (const q of doc.compParts(c)) out.push({ poly: q.poly, z0: q.z0, z1: q.z1, cls: 'comp' });
+    if (vis('stairs')) for (const s of (doc.stairs || []).filter(ph)) for (const st of doc.stairGeom(s).steps) out.push({ poly: st.poly, z0: st.z0, z1: st.z1, cls: 'stair', rise: st.rise });
     if (vis('railings')) for (const r of (doc.railings || []).filter(ph)) { const z = doc.railZ(r); out.push({ poly: doc.railPoly(r), z0: z.z0, z1: z.z1, cls: 'rail' }); }
     if (vis('columns')) for (const c of doc.columns.filter(ph)) { const z = doc.columnZ(c); out.push({ poly: doc.columnPolygon(c), z0: z.z0, z1: z.z1, cls: 'col' }); }
     for (const o of doc.openings.filter(ph)) {
@@ -99,16 +105,18 @@
       for (let i = 0; i < P.length; i++) {
         const p = P[i], q = P[(i + 1) % P.length], dx = q[0] - p[0], dy = q[1] - p[1], len = Math.hypot(dx, dy); if (len < 0.5) continue;
         const n = ccw ? [dy / len, -dx / len] : [-dy / len, dx / len], u1 = U(p), u2 = U(q), d1 = D(p), d2 = D(q);
-        if (cutMode && Math.abs(d1) < 0.5 && Math.abs(d2) < 0.5) { caps.push({ u1: Math.min(u1, u2), u2: Math.max(u1, u2), z0: s.z0, z1: s.z1, cls: s.cls }); continue; }
+        if (cutMode && Math.abs(d1) < 0.5 && Math.abs(d2) < 0.5) { caps.push({ u1: Math.min(u1, u2), u2: Math.max(u1, u2), z0: s.z0, z1: s.z1, cls: s.cls, rise: s.rise }); continue; }
         if (n[0] * f[0] + n[1] * f[1] >= -1e-4) continue; // mặt quay lưng
         if (Math.abs(u2 - u1) < 0.5) continue;
-        faces.push({ pts: [[u1, s.z0], [u2, s.z0], [u2, s.z1], [u1, s.z1]], depth: (d1 + d2) / 2, cls: s.cls });
+        if (s.rise) { const N = 8, top = [], bot = []; for (let k = 0; k <= N; k++) { const t = k / N, x = p[0] + dx * t, y = p[1] + dy * t, rr = s.rise(x, y) || 0, uu = u1 + (u2 - u1) * t; top.push([uu, s.z1 + rr]); bot.push([uu, s.z0 + rr]); } faces.push({ pts: bot.concat(top.reverse()), depth: (d1 + d2) / 2, cls: s.cls }); }
+        else faces.push({ pts: [[u1, s.z0], [u2, s.z0], [u2, s.z1], [u1, s.z1]], depth: (d1 + d2) / 2, cls: s.cls });
       }
     }
     faces.sort((x, y) => y.depth - x.depth);
     const fillOf = (c) => (c === 'window' ? '#cfe6f5' : 'white');
     for (const q of faces) items.push({ k: 'poly', pts: q.pts, fill: fillOf(q.cls), lw: q.cls === 'window' || q.cls === 'door' ? 'thin' : 'proj' });
-    for (const c of caps) items.push({ k: 'poly', pts: [[c.u1, c.z0], [c.u2, c.z0], [c.u2, c.z1], [c.u1, c.z1]], fill: c.cls === 'window' || c.cls === 'door' ? '#cfe6f5' : 'hatch', lw: 'cut' });
+    for (const c of caps) if (c.rise) { const N = 16, top = [], bot = []; for (let k = 0; k <= N; k++) { const uu = c.u1 + (c.u2 - c.u1) * k / N, x = a[0] + r[0] * uu, y = a[1] + r[1] * uu, rr = c.rise(x, y) || 0; top.push([uu, c.z1 + rr]); bot.push([uu, c.z0 + rr]); } items.push({ k: 'poly', pts: bot.concat(top.reverse()), fill: 'hatch', lw: 'cut' }); }
+    for (const c of caps) if (!c.rise) items.push({ k: 'poly', pts: [[c.u1, c.z0], [c.u2, c.z0], [c.u2, c.z1], [c.u1, c.z1]], fill: c.cls === 'window' || c.cls === 'door' ? '#cfe6f5' : 'hatch', lw: 'cut' });
     // bounds + đường cao độ
     let b = bounds(items); if (!b) b = { minU: 0, maxU: 1000, minV: 0, maxV: 1000 };
     if (vis('levels')) {
