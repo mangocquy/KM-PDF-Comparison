@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const T = { cmp: { tab: document.getElementById('tabCmp'), fr: document.getElementById('frCmp') }, riot: { tab: document.getElementById('tabRiot'), fr: document.getElementById('frRiot') }, feng: { tab: document.getElementById('tabFeng'), fr: document.getElementById('frFeng') }, bim: { tab: document.getElementById('tabBim'), fr: document.getElementById('frBim') } };
-  const KEYMAP = { '1': 'cmp', '2': 'riot', '3': 'feng', '4': 'bim' };
+  const KEYMAP = { '1': 'bim', '2': 'cmp', '3': 'riot', '4': 'feng' };
   let cur = 'bim';
   function show(name) {
     if (!T[name]) return; cur = name;
