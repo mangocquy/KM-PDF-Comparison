@@ -178,3 +178,21 @@ test('wallTable: dài × cao theo nhóm tường', () => {
   const back = RiotDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON())));
   assert.strictEqual(back.wallGroups.length, 1);
 });
+
+test('lỗ mở tường: cửa đi/cửa sổ trừ khỏi diện tích tường', () => {
+  const { RiotDoc } = require('../../src/riot/model');
+  const assert = require('assert');
+  const d = new RiotDoc(); d.cals[1] = { mmPerUnit: 1 };
+  const g = d.addWallGroup({ name: 'T220', thickMm: 220, heightMm: 3000 });
+  d.addItem(1, { type: 'measure', kind: 'wall', wall: g.id, path: { segments: [{ type: 'seg', a: [0, 0], b: [10000, 0] }] } });
+  const o1 = d.addItem(1, { type: 'measure', kind: 'opening', otype: 'door', wall: g.id, pos: [2000, 0], ang: 0, wMm: 900, hMm: 2100, mpu: 1 });
+  d.rebuildOpening(d.findItem(o1.id || 2));
+  d.addItem(1, { type: 'measure', kind: 'opening', otype: 'window', wall: g.id, pos: [6000, 0], ang: 0, wMm: 1200, hMm: 1200, mpu: 1 });
+  const r = d.wallTable().groups[0];
+  assert.ok(Math.abs(r.areaM2 - 30) < 1e-9);
+  assert.ok(Math.abs(r.doorAreaM2 - 1.89) < 1e-9 && r.doorCount === 1 && r.winCount === 1);
+  assert.ok(Math.abs(r.netAreaM2 - (30 - 1.89 - 1.44)) < 1e-9);
+  assert.doesNotThrow(() => d.groupSummary());
+  const back = RiotDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON())));
+  assert.strictEqual(back.openDef.door.w, 900);
+});

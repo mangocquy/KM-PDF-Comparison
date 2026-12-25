@@ -127,8 +127,8 @@
     }
 
     async function writeMeasure(pi, it, cal, nm) {
-      const wg = it.kind === 'wall' ? doc.wallGroup(it.wall) : null;
-      const color = (wg && wg.color) || it.color || '#185FA5', group = wg ? wg.name : (it.group || 'Đo'), w = it.kind === 'wall' ? 2 : (it.width || 1.5);
+      const wg = (it.kind === 'wall' || it.kind === 'opening') ? doc.wallGroup(it.wall) : null;
+      const color = (it.kind === 'wall' && wg && wg.color) || it.color || '#185FA5', group = wg ? wg.name : (it.group || 'Đo'), w = it.kind === 'wall' ? 2 : it.kind === 'opening' ? 1.2 : (it.width || 1.5);
       const labelOpts = { sizePt: it.labelSizePt || 8, color, halo: true };
       const showLabels = it.showLabels !== false;
       if (it.kind === 'count') {
@@ -149,9 +149,11 @@
       }
       const P = it.path; if (!P || !P.segments || !P.segments.length) return;
       const pts = points(P, 48), rect = bounds(pts, w + 1);
-      const closed = it.kind === 'area';
+      const closed = it.kind === 'area' || it.kind === 'opening';
       let contents = group;
-      if (wg && cal) { const lm = Cal.toMm(cal, Shp.pathLength(P)) / 1000; contents = `${group}: dài ${lm.toFixed(2).replace('.', ',')} m × cao ${(wg.heightMm / 1000).toFixed(2).replace('.', ',')} m = ${(lm * wg.heightMm / 1000).toFixed(2).replace('.', ',')} m² (dày ${wg.thickMm} mm)`; }
+      if (it.kind === 'opening') contents = `${it.otype === 'window' ? 'Cửa sổ' : 'Cửa đi'} ${it.wMm}×${it.hMm} mm = ${(it.wMm * it.hMm / 1e6).toFixed(2).replace('.', ',')} m² (trừ khỏi ${group})`;
+      if (it.kind === 'opening') { /* giữ contents riêng */ }
+      else if (wg && cal) { const lm = Cal.toMm(cal, Shp.pathLength(P)) / 1000; contents = `${group}: dài ${lm.toFixed(2).replace('.', ',')} m × cao ${(wg.heightMm / 1000).toFixed(2).replace('.', ',')} m = ${(lm * wg.heightMm / 1000).toFixed(2).replace('.', ',')} m² (dày ${wg.thickMm} mm)`; }
       else if (cal) {
         contents += ': ' + (closed ? Lab.formatAreaM2(Cal.toM2(cal, Shp.pathArea(P)))
           : Lab.formatLengthMm(Cal.toMm(cal, Shp.pathLength(P))) + ' mm');
@@ -164,7 +166,9 @@
         annotate(pi, { ...base, sub: 'PolyLine', extra: { Vertices: flat(pts), BS: { W: w }, LE: ['None', 'None'] },
           content: `${rgbOps(color, true)}\n${n2(w)} w 1 J 1 j\n${polyOps(pts, false)}\nS` });
       }
-      if (cal && showLabels) {
+      if (it.kind === 'opening') {
+        const c = it.pos; await textAnnot(pi, `${it.otype === 'window' ? 'CS' : 'CĐ'} ${it.wMm}×${it.hMm}`, c[0], c[1], 'up', { ...labelOpts, sizePt: 7 });
+      } else if (cal && showLabels) {
         for (const l of Lab.edgeLabels(P, cal)) await textAnnot(pi, l.text, l.x, l.y, l.angleDeg, labelOpts);
         if (closed) { const l = Lab.areaLabel(P, cal); await textAnnot(pi, l.text, l.x, l.y, 'up', { ...labelOpts, sizePt: (labelOpts.sizePt || 8) + 1, bold: true }); }
       }

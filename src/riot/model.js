@@ -6,7 +6,7 @@
   const VERSION = 1;
 
   class RiotDoc {
-    constructor() { this.nextId = 1; this.cals = {}; this._items = {}; this.zones = new Zn.ZoneRegistry(); this.table = {}; this.ptable = {}; this.ltable = {}; this.tblOpt = { area: true, points: true, total: true }; this.wallGroups = []; this.wallSeq = 0; this.lineSeq = 0; this.groups = []; }
+    constructor() { this.nextId = 1; this.cals = {}; this._items = {}; this.zones = new Zn.ZoneRegistry(); this.table = {}; this.ptable = {}; this.ltable = {}; this.tblOpt = { area: true, points: true, total: true }; this.wallGroups = []; this.wallSeq = 0; this.openDef = { door: { w: 900, h: 2100 }, window: { w: 1200, h: 1200 } }; this.lineSeq = 0; this.groups = []; }
 
     getCal(page) { return this.cals[page] || null; }
     setCal(page, cal) { this.cals[page] = { mmPerUnit: cal.mmPerUnit }; }
@@ -90,17 +90,32 @@
     setWallGroup(id, patch) {
       const g = this.wallGroup(id); if (!g) return; Object.assign(g, patch);
       if (patch.color) for (const it of this.wallItemsOf(id)) it.color = patch.color;
+      if (patch.thickMm) for (const o of this.openingsOf(id)) this.rebuildOpening(o);
+    }
+    /* ---- lỗ mở tường: cửa đi / cửa sổ, rộng × cao (mm), dày bằng tường nên không cần tính; trừ khỏi diện tích tường ---- */
+    openingsOf(id) { const out = []; for (const p of Object.keys(this._items)) for (const it of this._items[p]) if (it.type === 'measure' && it.kind === 'opening' && it.wall === id) out.push(it); return out; }
+    rebuildOpening(it) {
+      const g = this.wallGroup(it.wall), mpu = it.mpu || 1, hw = it.wMm / 2 / mpu, ht = Math.max(g ? g.thickMm : 200, 60) / 2 / mpu;
+      const u = [Math.cos(it.ang || 0), Math.sin(it.ang || 0)], n = [-u[1], u[0]], c = it.pos;
+      const P = (a, b) => [c[0] + u[0] * a + n[0] * b, c[1] + u[1] * a + n[1] * b];
+      const q = [P(-hw, -ht), P(hw, -ht), P(hw, ht), P(-hw, ht)];
+      it.path = Shp.path([Shp.seg(q[0], q[1]), Shp.seg(q[1], q[2]), Shp.seg(q[2], q[3]), Shp.seg(q[3], q[0])], true);
     }
     wallTable(pg) {
-      const uncal = new Set(), groups = this.wallGroups.map((g) => ({ ...g, lengthMm: 0, areaM2: 0, volM3: 0, count: 0 }));
+      const uncal = new Set(), groups = this.wallGroups.map((g) => ({ ...g, lengthMm: 0, areaM2: 0, volM3: 0, count: 0, doorCount: 0, doorAreaM2: 0, winCount: 0, winAreaM2: 0, netAreaM2: 0 }));
       for (const page of this._pg(pg)) for (const it of this._items[page]) {
         if (it.type !== 'measure' || it.kind !== 'wall') continue;
         const cal = this.getCal(page), r = groups.find((x) => x.id === it.wall); if (!r) continue;
         if (!cal) { uncal.add(page); continue; }
         const mm = Cal.toMm(cal, Shp.pathLength(it.path)); r.lengthMm += mm; r.count++;
       }
-      for (const r of groups) { r.areaM2 = (r.lengthMm / 1000) * (r.heightMm / 1000); r.volM3 = r.areaM2 * (r.thickMm / 1000); }
-      return { groups, totalLengthMm: groups.reduce((a, r) => a + r.lengthMm, 0), totalAreaM2: groups.reduce((a, r) => a + r.areaM2, 0), totalVolM3: groups.reduce((a, r) => a + r.volM3, 0), uncalibratedPages: Array.from(uncal).sort((a, b) => a - b) };
+      for (const page of this._pg(pg)) for (const it of this._items[page]) {
+        if (it.type !== 'measure' || it.kind !== 'opening') continue;
+        const r = groups.find((x) => x.id === it.wall); if (!r) continue; const k = it.otype === 'window' ? 'win' : 'door';
+        r[k + 'Count'] += 1; r[k + 'AreaM2'] += (it.wMm / 1000) * (it.hMm / 1000);
+      }
+      for (const r of groups) { r.areaM2 = (r.lengthMm / 1000) * (r.heightMm / 1000); r.netAreaM2 = Math.max(0, r.areaM2 - r.doorAreaM2 - r.winAreaM2); r.volM3 = r.netAreaM2 * (r.thickMm / 1000); }
+      return { groups, totalLengthMm: groups.reduce((a, r) => a + r.lengthMm, 0), totalAreaM2: groups.reduce((a, r) => a + r.areaM2, 0), totalOpenM2: groups.reduce((a, r) => a + r.doorAreaM2 + r.winAreaM2, 0), totalNetAreaM2: groups.reduce((a, r) => a + r.netAreaM2, 0), totalVolM3: groups.reduce((a, r) => a + r.volM3, 0), uncalibratedPages: Array.from(uncal).sort((a, b) => a - b) };
     }
 
     lineTable(pg) {
@@ -162,11 +177,11 @@
       return { groups, uncalibratedPages: Array.from(uncal).sort((a, b) => a - b) };
     }
 
-    toJSON() { return { version: VERSION, nextId: this.nextId, cals: this.cals, items: this._items, zones: this.zones.toJSON(), table: this.table, ptable: this.ptable, ltable: this.ltable, tblOpt: this.tblOpt, wallGroups: this.wallGroups, wallSeq: this.wallSeq, lineSeq: this.lineSeq, groups: this.groups }; }
+    toJSON() { return { version: VERSION, nextId: this.nextId, cals: this.cals, items: this._items, zones: this.zones.toJSON(), table: this.table, ptable: this.ptable, ltable: this.ltable, tblOpt: this.tblOpt, wallGroups: this.wallGroups, wallSeq: this.wallSeq, openDef: this.openDef, lineSeq: this.lineSeq, groups: this.groups }; }
     static fromJSON(data) {
       const d = new RiotDoc();
       if (!data || data.version !== VERSION) return d;
-      d.nextId = data.nextId || 1; d.cals = data.cals || {}; d._items = data.items || {}; d.zones = Zn.ZoneRegistry.fromJSON(data.zones); d.table = normTbl(data.table); d.ptable = normTbl(data.ptable); d.ltable = normTbl(data.ltable); d.tblOpt = Object.assign({ area: true, points: true, total: true }, data.tblOpt || {}); d.wallGroups = data.wallGroups || []; d.wallSeq = data.wallSeq || 0; d.lineSeq = data.lineSeq || 0; d.groups = Array.isArray(data.groups) ? data.groups : [];
+      d.nextId = data.nextId || 1; d.cals = data.cals || {}; d._items = data.items || {}; d.zones = Zn.ZoneRegistry.fromJSON(data.zones); d.table = normTbl(data.table); d.ptable = normTbl(data.ptable); d.ltable = normTbl(data.ltable); d.tblOpt = Object.assign({ area: true, points: true, total: true }, data.tblOpt || {}); d.wallGroups = data.wallGroups || []; d.wallSeq = data.wallSeq || 0; d.openDef = Object.assign({}, d.openDef, data.openDef || {}); d.lineSeq = data.lineSeq || 0; d.groups = Array.isArray(data.groups) ? data.groups : [];
       return d;
     }
   }
