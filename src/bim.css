@@ -205,3 +205,8 @@ table.sch{border-collapse:collapse;width:100%;background:#fff}table.sch th,table
 #planSvg .und .ufr{fill:none;stroke:none}#planSvg .und.sel .ufr,#planSvg .und.hv .ufr{stroke:#6aa6ff;stroke-width:1.6;stroke-dasharray:6 3}
 #planSvg .und.cad path{fill:none;stroke:#8d98ad;stroke-width:.7}#planSvg .und.cad.sel path,#planSvg .und.cad.hv path{stroke:#6aa6ff}
 #planSvg .gpl path{fill:none;stroke:#ffb454;stroke-width:3;opacity:.85}#planSvg .gpl circle{fill:rgba(255,180,84,.25);stroke:#ffb454;stroke-width:1.5}
+
+.ctxm{position:fixed;z-index:500;min-width:210px;background:#1d2636;border:1px solid #33425e;border-radius:6px;padding:4px 0;box-shadow:0 8px 24px rgba(0,0,0,.5);font-size:12px;color:#d9dee8}
+.ctxm .ci{position:relative;display:flex;align-items:center;gap:18px;padding:5px 14px;cursor:default;white-space:nowrap}.ctxm .ci:hover{background:#2c3d5c}.ctxm .ci.off{opacity:.4;pointer-events:none}
+.ctxm .cl{flex:1}.ctxm .ch{opacity:.55;font-size:11px}.ctxm .ca{opacity:.7}.ctxm .cs{height:1px;background:#33425e;margin:4px 0}
+.ctxm .sub{display:none;position:absolute;left:100%;top:-5px}.ctxm .ci.hs:hover>.sub{display:block}.ctxm.flip .sub{left:auto;right:100%}
