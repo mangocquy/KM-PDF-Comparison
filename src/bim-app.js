@@ -477,6 +477,18 @@
     const keep = MD.outsideSegs3(segs, vols), pos = []; for (const [a, b] of keep) pos.push(a[0] * MM, (a[2] - z0) * MM, -a[1] * MM, b[0] * MM, (b[2] - z0) * MM, -b[1] * MM);
     eg.dispose(); const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); return g;
   }
+  /* đầu tường đã nối với tường khác (góc vát / chữ T): bỏ nét ngang trên mặt đầu tường (đường chéo ở mặt trên và mặt dưới) — giống Revit */
+  function seamEdges(eg, wid, z0) {
+    const w = doc.wall(wid); if (!w || !(doc.isJoined(w, 'a') || doc.isJoined(w, 'b'))) return eg;
+    const P = doc.wallPolygon(w), ends = []; if (doc.isJoined(w, 'a')) ends.push([P[3], P[0]]); if (doc.isJoined(w, 'b')) ends.push([P[1], P[2]]);
+    const near = (p, q) => Math.abs(p[0] - q[0]) < 1 && Math.abs(p[1] - q[1]) < 1, A = eg.attributes.position, pos = []; let cut = 0;
+    for (let i = 0; i + 1 < A.count; i += 2) {
+      const a = [A.getX(i) / MM, -A.getZ(i) / MM, A.getY(i) / MM + z0], b = [A.getX(i + 1) / MM, -A.getZ(i + 1) / MM, A.getY(i + 1) / MM + z0];
+      if (Math.abs(a[2] - b[2]) < 0.5 && ends.some(([p, q]) => (near(a, p) && near(b, q)) || (near(a, q) && near(b, p)))) { cut++; continue; }
+      pos.push(A.getX(i), A.getY(i), A.getZ(i), A.getX(i + 1), A.getY(i + 1), A.getZ(i + 1));
+    }
+    if (!cut) return eg; eg.dispose(); const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); return g;
+  }
   function flatEdges(eg, fv, z0) {
     const P = eg.attributes.position, segs = []; for (let i = 0; i + 1 < P.count; i += 2) segs.push([[P.getX(i) / MM, -P.getZ(i) / MM, P.getY(i) / MM + z0], [P.getX(i + 1) / MM, -P.getZ(i + 1) / MM, P.getY(i + 1) / MM + z0]]);
     const keep = MD.flatFilterSegs(segs, fv.vols, fv.u), pos = []; for (const [a, b] of keep) pos.push(a[0] * MM, (a[2] - z0) * MM, -a[1] * MM, b[0] * MM, (b[2] - z0) * MM, -b[1] * MM);
@@ -486,7 +498,7 @@
     const geo = prismGeo(poly, z1 - z0, rise, holes, cuts), mesh = new T.Mesh(geo, solidMat(color)); mesh.position.y = z0 * MM; Object.assign(mesh.userData, mud, { on });
     if (on && mesh.material.emissive) mesh.material.emissive = new T.Color(0x1c4a9a); wallsGroup.add(mesh);
     const em = new T.LineBasicMaterial({ color: on ? 0x6aa6ff : edgeBase() }); if (styleOf() === 'wire' && S.view !== '3d') em.depthTest = false;
-    let eg0 = new T.EdgesGeometry(geo, 25); if (fv) eg0 = flatEdges(eg0, fv, z0); const ed = new T.LineSegments(joinEdges(eg0, eud && (eud.ekey || (eud.wid ? 'w' + eud.wid : null)), z0), em); ed.visible = S.showEdges || S.view !== '3d'; Object.assign(ed.userData, eud); ed.position.y = z0 * MM; wallsGroup.add(ed); return mesh;
+    let eg0 = new T.EdgesGeometry(geo, 25); if (fv) eg0 = flatEdges(eg0, fv, z0); let eg1 = joinEdges(eg0, eud && (eud.ekey || (eud.wid ? 'w' + eud.wid : null)), z0); if (eud && eud.wid) eg1 = seamEdges(eg1, eud.wid, z0); const ed = new T.LineSegments(eg1, em); ed.visible = S.showEdges || S.view !== '3d'; Object.assign(ed.userData, eud); ed.position.y = z0 * MM; wallsGroup.add(ed); return mesh;
   }
   function rebuild() {
     doc.syncFloors(); joinVolCache = new Map();

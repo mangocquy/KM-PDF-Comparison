@@ -359,3 +359,10 @@ test('tường giao nhau cùng cao: nét đỉnh nằm trong tường kia bị b
   const z1 = d.wallZ(d.walls[0]).z1, th = d.group(d.walls[0].grp).thickMm / 2, vols = d.joinedVolumes('w1');
   const out = outsideSegs3([[[-500, th, z1], [500, th, z1]]], vols); assert.equal(out.length, 2);
 });
+
+test('wallPieces giữ nguyên đầu vát góc khi tường có cửa', () => {
+  const d = new (require('../../src/bim/model.js').BimDoc)(); const a = d.addWall([0, 0], [6000, 0], 1); d.addWall([6000, 0], [6000, 4000], 1); d.addOpening('door', a.id, 3000);
+  const P = d.wallPolygon(d.wall(a.id)), pcs = d.wallPieces(d.wall(a.id)), last = pcs.reduce((m, q) => Math.max(m, ...q.poly.map((p) => p[0])), -1e9);
+  assert.ok(Math.abs(last - Math.max(...P.map((p) => p[0]))) < 1);
+  const end = pcs.find((q) => q.poly.some((p) => Math.abs(p[0] - last) < 1)); const xs = end.poly.map((p) => Math.round(p[0])); assert.ok(new Set(xs).size >= 3, 'đầu mảnh phải vát chứ không vuông: ' + xs);
+});

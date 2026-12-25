@@ -258,7 +258,7 @@
     wallPieces(w) {
       const slabs = this.wallSlabs(w), ops = this.openingsOf(w.id); if (!ops.length) return slabs.map((s) => ({ poly: s.poly, z0: s.z0, z1: s.z1 }));
       const L = this.length(w), u = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L], pr = (p) => (p[0] - w.a[0]) * u[0] + (p[1] - w.a[1]) * u[1], zw = this.wallZ(w), out = [];
-      const at = (p0, p1, t) => { const t0 = pr(p0), t1 = pr(p1), f = (t - t0) / ((t1 - t0) || 1); return [p0[0] + (p1[0] - p0[0]) * f, p0[1] + (p1[1] - p0[1]) * f]; };
+      const at = (p0, p1, t) => { const t0 = pr(p0), t1 = pr(p1); t = Math.max(Math.min(t0, t1), Math.min(Math.max(t0, t1), t)); const f = (t - t0) / ((t1 - t0) || 1); return [p0[0] + (p1[0] - p0[0]) * f, p0[1] + (p1[1] - p0[1]) * f]; };
       for (const sl of slabs) {
         const P = sl.poly, ts = P.map(pr), tmin = Math.min(...ts), tmax = Math.max(...ts), br = [tmin, tmax];
         for (const o of ops) br.push(Math.max(tmin, Math.min(tmax, o.t - o.w / 2)), Math.max(tmin, Math.min(tmax, o.t + o.w / 2)));

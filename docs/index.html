@@ -7100,7 +7100,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     wallPieces(w) {
       const slabs = this.wallSlabs(w), ops = this.openingsOf(w.id); if (!ops.length) return slabs.map((s) =&gt; ({ poly: s.poly, z0: s.z0, z1: s.z1 }));
       const L = this.length(w), u = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L], pr = (p) =&gt; (p[0] - w.a[0]) * u[0] + (p[1] - w.a[1]) * u[1], zw = this.wallZ(w), out = [];
-      const at = (p0, p1, t) =&gt; { const t0 = pr(p0), t1 = pr(p1), f = (t - t0) / ((t1 - t0) || 1); return [p0[0] + (p1[0] - p0[0]) * f, p0[1] + (p1[1] - p0[1]) * f]; };
+      const at = (p0, p1, t) =&gt; { const t0 = pr(p0), t1 = pr(p1); t = Math.max(Math.min(t0, t1), Math.min(Math.max(t0, t1), t)); const f = (t - t0) / ((t1 - t0) || 1); return [p0[0] + (p1[0] - p0[0]) * f, p0[1] + (p1[1] - p0[1]) * f]; };
       for (const sl of slabs) {
         const P = sl.poly, ts = P.map(pr), tmin = Math.min(...ts), tmax = Math.max(...ts), br = [tmin, tmax];
         for (const o of ops) br.push(Math.max(tmin, Math.min(tmax, o.t - o.w / 2)), Math.max(tmin, Math.min(tmax, o.t + o.w / 2)));
@@ -8371,6 +8371,18 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     const keep = MD.outsideSegs3(segs, vols), pos = []; for (const [a, b] of keep) pos.push(a[0] * MM, (a[2] - z0) * MM, -a[1] * MM, b[0] * MM, (b[2] - z0) * MM, -b[1] * MM);
     eg.dispose(); const g = new T.BufferGeometry(); g.setAttribute(&#39;position&#39;, new T.Float32BufferAttribute(pos, 3)); return g;
   }
+  /* đầu tường đã nối với tường khác (góc vát / chữ T): bỏ nét ngang trên mặt đầu tường (đường chéo ở mặt trên và mặt dưới) — giống Revit */
+  function seamEdges(eg, wid, z0) {
+    const w = doc.wall(wid); if (!w || !(doc.isJoined(w, &#39;a&#39;) || doc.isJoined(w, &#39;b&#39;))) return eg;
+    const P = doc.wallPolygon(w), ends = []; if (doc.isJoined(w, &#39;a&#39;)) ends.push([P[3], P[0]]); if (doc.isJoined(w, &#39;b&#39;)) ends.push([P[1], P[2]]);
+    const near = (p, q) =&gt; Math.abs(p[0] - q[0]) &lt; 1 &amp;&amp; Math.abs(p[1] - q[1]) &lt; 1, A = eg.attributes.position, pos = []; let cut = 0;
+    for (let i = 0; i + 1 &lt; A.count; i += 2) {
+      const a = [A.getX(i) / MM, -A.getZ(i) / MM, A.getY(i) / MM + z0], b = [A.getX(i + 1) / MM, -A.getZ(i + 1) / MM, A.getY(i + 1) / MM + z0];
+      if (Math.abs(a[2] - b[2]) &lt; 0.5 &amp;&amp; ends.some(([p, q]) =&gt; (near(a, p) &amp;&amp; near(b, q)) || (near(a, q) &amp;&amp; near(b, p)))) { cut++; continue; }
+      pos.push(A.getX(i), A.getY(i), A.getZ(i), A.getX(i + 1), A.getY(i + 1), A.getZ(i + 1));
+    }
+    if (!cut) return eg; eg.dispose(); const g = new T.BufferGeometry(); g.setAttribute(&#39;position&#39;, new T.Float32BufferAttribute(pos, 3)); return g;
+  }
   function flatEdges(eg, fv, z0) {
     const P = eg.attributes.position, segs = []; for (let i = 0; i + 1 &lt; P.count; i += 2) segs.push([[P.getX(i) / MM, -P.getZ(i) / MM, P.getY(i) / MM + z0], [P.getX(i + 1) / MM, -P.getZ(i + 1) / MM, P.getY(i + 1) / MM + z0]]);
     const keep = MD.flatFilterSegs(segs, fv.vols, fv.u), pos = []; for (const [a, b] of keep) pos.push(a[0] * MM, (a[2] - z0) * MM, -a[1] * MM, b[0] * MM, (b[2] - z0) * MM, -b[1] * MM);
@@ -8380,7 +8392,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     const geo = prismGeo(poly, z1 - z0, rise, holes, cuts), mesh = new T.Mesh(geo, solidMat(color)); mesh.position.y = z0 * MM; Object.assign(mesh.userData, mud, { on });
     if (on &amp;&amp; mesh.material.emissive) mesh.material.emissive = new T.Color(0x1c4a9a); wallsGroup.add(mesh);
     const em = new T.LineBasicMaterial({ color: on ? 0x6aa6ff : edgeBase() }); if (styleOf() === &#39;wire&#39; &amp;&amp; S.view !== &#39;3d&#39;) em.depthTest = false;
-    let eg0 = new T.EdgesGeometry(geo, 25); if (fv) eg0 = flatEdges(eg0, fv, z0); const ed = new T.LineSegments(joinEdges(eg0, eud &amp;&amp; (eud.ekey || (eud.wid ? &#39;w&#39; + eud.wid : null)), z0), em); ed.visible = S.showEdges || S.view !== &#39;3d&#39;; Object.assign(ed.userData, eud); ed.position.y = z0 * MM; wallsGroup.add(ed); return mesh;
+    let eg0 = new T.EdgesGeometry(geo, 25); if (fv) eg0 = flatEdges(eg0, fv, z0); let eg1 = joinEdges(eg0, eud &amp;&amp; (eud.ekey || (eud.wid ? &#39;w&#39; + eud.wid : null)), z0); if (eud &amp;&amp; eud.wid) eg1 = seamEdges(eg1, eud.wid, z0); const ed = new T.LineSegments(eg1, em); ed.visible = S.showEdges || S.view !== &#39;3d&#39;; Object.assign(ed.userData, eud); ed.position.y = z0 * MM; wallsGroup.add(ed); return mesh;
   }
   function rebuild() {
     doc.syncFloors(); joinVolCache = new Map();
