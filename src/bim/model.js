@@ -10,7 +10,7 @@
   const LOC = { center: 'Đường tim tường', ext: 'Mặt hoàn thiện: phía ngoài', int: 'Mặt hoàn thiện: phía trong' };
   const WALL_DEF = () => ({ base: 1, baseOff: 0, top: 'unc', topOff: 0, h: null, loc: 'center', room: true, struct: false, comments: '', mark: '', phase: 'new', phaseDem: 'none' });
   class BimDoc {
-    constructor() { this.groups = []; this.walls = []; this.nextId = 1; this.groupSeq = 0; this.name = 'Dự án BIM'; this.levels = [{ id: 1, name: 'Tầng 1', elev: 0 }]; this.grids = []; this.gridSeq = 0; this.dims = []; this.dimSeq = 0; this.viewRanges = {}; this.viewProps = {}; this.openings = []; this.floors = []; this.columns = []; this.sections = []; this.sheets = []; this.eseq = { open: 0, floor: 0, col: 0, sec: 0, sheet: 0 }; this.addGroup(); }
+    constructor() { this.groups = []; this.walls = []; this.nextId = 1; this.groupSeq = 0; this.name = 'Dự án BIM'; this.levels = [{ id: 1, name: 'Tầng 1', elev: 0 }]; this.grids = []; this.gridSeq = 0; this.dims = []; this.dimSeq = 0; this.viewRanges = {}; this.viewProps = {}; this.openings = []; this.floors = []; this.columns = []; this.sections = []; this.sheets = []; this.types = defaultTypes(); this.eseq = { open: 0, floor: 0, col: 0, sec: 0, sheet: 0 }; this.addGroup(); }
     level(id) { return this.levels.find((l) => l.id === id) || this.levels[0]; }
     /* cao độ chân/đỉnh thực của tường (mm): chân = mức + lệch chân; đỉnh = chiều cao tự do hoặc mức đỉnh + lệch đỉnh */
     wallZ(w) {
@@ -175,7 +175,7 @@
       }
       for (const o of out) o.poly = this.wallPolygon(w, o.ua, o.ub); return out;
     }
-    toJSON() { return { openings: this.openings, floors: this.floors, columns: this.columns, sections: this.sections, sheets: this.sheets, eseq: this.eseq, viewProps: this.viewProps, viewRanges: this.viewRanges, dims: this.dims, dimSeq: this.dimSeq, grids: this.grids, gridSeq: this.gridSeq, version: VERSION, name: this.name, nextId: this.nextId, groupSeq: this.groupSeq, groups: this.groups, walls: this.walls, levels: this.levels }; }
+    toJSON() { return { types: this.types, openings: this.openings, floors: this.floors, columns: this.columns, sections: this.sections, sheets: this.sheets, eseq: this.eseq, viewProps: this.viewProps, viewRanges: this.viewRanges, dims: this.dims, dimSeq: this.dimSeq, grids: this.grids, gridSeq: this.gridSeq, version: VERSION, name: this.name, nextId: this.nextId, groupSeq: this.groupSeq, groups: this.groups, walls: this.walls, levels: this.levels }; }
     static fromJSON(data) {
       const d = new BimDoc(); if (!data) return d;
       d.groups = (data.groups && data.groups.length ? data.groups : d.groups).map((g) => Object.assign({}, g)); if (data.levels && data.levels.length) d.levels = data.levels.map((l) => Object.assign({}, l)); d.walls = (data.walls || []).map((w) => Object.assign(WALL_DEF(), w, { a: w.a.slice(), b: w.b.slice() }));
@@ -183,6 +183,7 @@
       d.grids = (data.grids || []).map((g) => Object.assign({ bub: [false, true] }, g)); d.gridSeq = data.gridSeq || d.grids.reduce((m, g) => Math.max(m, g.id), 0);
       d.viewRanges = JSON.parse(JSON.stringify(data.viewRanges || {})); d.viewProps = JSON.parse(JSON.stringify(data.viewProps || {}));
       d.dims = (data.dims || []).map((x) => JSON.parse(JSON.stringify(x))); d.dimSeq = data.dimSeq || d.dims.reduce((m, x) => Math.max(m, x.id), 0);
+      if (data.types) { const dt = defaultTypes(); for (const c of Object.keys(dt)) d.types[c] = (data.types[c] && data.types[c].length ? data.types[c] : dt[c]).map((t) => ({ id: t.id, name: t.name, p: Object.assign({}, t.p) })); }
       for (const k of ['openings', 'floors', 'columns', 'sections', 'sheets']) d[k] = JSON.parse(JSON.stringify(data[k] || [])); d.eseq = Object.assign({ open: 0, floor: 0, col: 0, sec: 0, sheet: 0 }, data.eseq);
       for (const w of d.walls) { if (!d.group(w.grp)) w.grp = d.groups[0].id; if (!d.levels.some((l) => l.id === w.base)) w.base = d.levels[0].id; }
       return d;
@@ -314,6 +315,57 @@
     }
     return true;
   }
+  /* ---- Type (kiểu) kiểu Revit: thông số Type dùng chung cho mọi instance cùng kiểu ---- */
+  const TYPE_KEYS = { door: ['w', 'h', 'color', 'frame', 'fire'], window: ['w', 'h', 'color', 'frame', 'glaze'], column: ['shape', 'w', 'd', 'mat'], floor: ['thick', 'mat', 'fn'] };
+  const TYPE_LABEL = { door: 'Cửa đi', window: 'Cửa sổ', column: 'Cột', floor: 'Sàn' };
+  function defaultTypes() {
+    const T = (id, name, p) => ({ id, name, p });
+    return {
+      door: [T(1, 'Cửa đơn 900 × 2100', { w: 900, h: 2100, color: '#8a6a4a', frame: '', fire: '' }), T(2, 'Cửa đơn 800 × 2000', { w: 800, h: 2000, color: '#8a6a4a', frame: '', fire: '' }), T(3, 'Cửa đôi 1500 × 2100', { w: 1500, h: 2100, color: '#8a6a4a', frame: '', fire: '' })],
+      window: [T(1, 'Cửa sổ 1200 × 1200', { w: 1200, h: 1200, color: '#8fb8d8', frame: '', glaze: 0.5 }), T(2, 'Cửa sổ 1500 × 1500', { w: 1500, h: 1500, color: '#8fb8d8', frame: '', glaze: 0.5 }), T(3, 'Cửa sổ dài 1800 × 600', { w: 1800, h: 600, color: '#8fb8d8', frame: '', glaze: 0.5 })],
+      column: [T(1, 'Cột chữ nhật 400 × 400', { shape: 'rect', w: 400, d: 400, mat: 'Bê tông' }), T(2, 'Cột chữ nhật 300 × 600', { shape: 'rect', w: 300, d: 600, mat: 'Bê tông' }), T(3, 'Cột tròn Ø400', { shape: 'round', w: 400, d: 400, mat: 'Bê tông' })],
+      floor: [T(1, 'Sàn bê tông 150', { thick: 150, mat: 'Bê tông', fn: 'int' }), T(2, 'Sàn bê tông 200', { thick: 200, mat: 'Bê tông', fn: 'int' }), T(3, 'Sàn gạch 100', { thick: 100, mat: 'Gạch', fn: 'int' })]
+    };
+  }
+  const FIELD_OF = { door: 'openings', window: 'openings', column: 'columns', floor: 'floors' };
+  Object.assign(BimDoc.prototype, {
+    typesOf(cat) { return this.types[cat] || []; },
+    typeOf(cat, id) { return this.typesOf(cat).find((t) => t.id === id) || null; },
+    instancesOf(cat) { const a = this[FIELD_OF[cat]] || []; return cat === 'door' || cat === 'window' ? a.filter((o) => o.kind === cat) : a; },
+    typeUse(cat, id) { return this.instancesOf(cat).filter((e) => e.type === id).length; },
+    /* thuộc tính (đã quy đổi màu theo vật liệu) cần ghi vào instance khi dùng type này */
+    typeProps(cat, id) {
+      const t = this.typeOf(cat, id); if (!t) return {}; const p = Object.assign({}, t.p); if (p.mat && MAT[p.mat] && cat !== 'door' && cat !== 'window') p.color = MAT[p.mat]; p.type = t.id; return p;
+    },
+    _validTypeP(cat, p) {
+      for (const k of ['w', 'h', 'd', 'thick']) if (p[k] !== undefined && !(+p[k] > 0)) return false;
+      if (p.glaze !== undefined && !(+p.glaze >= 0.05 && +p.glaze <= 1)) return false; if (p.mat !== undefined && p.mat !== '' && !MAT[p.mat]) return false;
+      if (p.shape !== undefined && p.shape !== 'rect' && p.shape !== 'round') return false; if (p.fn !== undefined && p.fn !== 'int' && p.fn !== 'ext') return false; return true;
+    },
+    _cleanTypeP(cat, p) { const o = {}; for (const k of TYPE_KEYS[cat]) if (p[k] !== undefined) o[k] = ['w', 'h', 'd', 'thick', 'glaze'].includes(k) ? +p[k] : String(p[k]); return o; },
+    addType(cat, name, fromId) {
+      if (!TYPE_KEYS[cat]) return null; name = String(name || '').trim(); if (!name || this.typesOf(cat).some((t) => t.name === name)) return null;
+      const src = this.typeOf(cat, fromId) || this.typesOf(cat)[0], t = { id: this.typesOf(cat).reduce((m, x) => Math.max(m, x.id), 0) + 1, name, p: Object.assign({}, src ? src.p : {}) }; this.types[cat].push(t); return t;
+    },
+    renameType(cat, id, name) { const t = this.typeOf(cat, id); name = String(name || '').trim(); if (!t || !name || this.typesOf(cat).some((x) => x.id !== id && x.name === name)) return false; t.name = name; return true; },
+    removeType(cat, id) { if (!this.typeOf(cat, id) || this.typesOf(cat).length <= 1 || this.typeUse(cat, id)) return false; this.types[cat] = this.types[cat].filter((t) => t.id !== id); return true; },
+    /* sửa thông số Type → cập nhật mọi instance; cửa phải còn vừa tường, nếu không thì không đổi gì */
+    setTypeParams(cat, id, patch) {
+      const t = this.typeOf(cat, id); if (!t) return false; const clean = this._cleanTypeP(cat, patch); if (!this._validTypeP(cat, clean)) return false;
+      const np = Object.assign({}, t.p, clean), ins = this.instancesOf(cat).filter((e) => e.type === id);
+      if (cat === 'door' || cat === 'window') for (const o of ins) { const n = Object.assign({}, o, { w: np.w, h: np.h }); if (!this._openFits(n, Math.max(n.w / 2, Math.min(this.length(this.wall(o.wall)) - n.w / 2, o.t)), o.id)) return false; }
+      t.p = np; const pr = this.typeProps(cat, id); delete pr.type;
+      for (const e of ins) { Object.assign(e, pr); if (cat === 'door' || cat === 'window') { const L = this.length(this.wall(e.wall)); e.t = Math.max(e.w / 2, Math.min(L - e.w / 2, e.t)); } }
+      return true;
+    },
+    /* đổi kiểu của một instance (Type Selector) */
+    setElemType(cat, elem, id) {
+      if (!this.typeOf(cat, id)) return false; const pr = this.typeProps(cat, id);
+      if (cat === 'door' || cat === 'window') { const n = Object.assign({}, elem, pr), L = this.length(this.wall(elem.wall)); n.t = Math.max(n.w / 2, Math.min(L - n.w / 2, elem.t)); if (!this._openFits(n, n.t, elem.id)) return false; Object.assign(elem, pr, { t: n.t }); return true; }
+      Object.assign(elem, pr); return true;
+    }
+  });
+  Object.assign(BimDoc.prototype, { phaseOk(e, pf) { if (!pf || pf === 'all') return true; return (e.phase || 'new') === pf; } });
   const SHEET_SIZES = { A0: [1189, 841], A1: [841, 594], A2: [594, 420], A3: [420, 297], A4: [297, 210] };
   Object.assign(BimDoc.prototype, {
     sheet(id) { return this.sheets.find((s) => s.id === id); },
@@ -337,6 +389,6 @@
     removeViewport(sid, vid) { const s = this.sheet(sid); if (!s) return false; const i = s.views.findIndex((q) => q.id === vid); if (i < 0) return false; s.views.splice(i, 1); return true; },
     viewUsedOnSheet(view) { return this.sheets.some((s) => s.views.some((v) => v.view === view)); }
   });
-  const api = { MAT, SHEET_SIZES, OPEN_DEF, shoelace, BimDoc, LOC, arcPoints, VERSION, PALETTE, nearestOnSeg, rayHitSeg, dist };
+  const api = { TYPE_KEYS, TYPE_LABEL, MAT, SHEET_SIZES, OPEN_DEF, shoelace, BimDoc, LOC, arcPoints, VERSION, PALETTE, nearestOnSeg, rayHitSeg, dist };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else (root.KMBim = root.KMBim || {}).model = api;
 })(typeof self !== 'undefined' ? self : globalThis);

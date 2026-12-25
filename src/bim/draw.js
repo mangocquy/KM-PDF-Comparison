@@ -21,12 +21,12 @@
   const area = (P) => { let s = 0; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; s += p[0] * q[1] - q[0] * p[1]; } return s / 2; };
 
   /* gom các vật thể dạng lăng trụ: {poly, z0, z1, cls, fill} */
-  function solids(doc, vis) {
+  function solids(doc, vis, ph) {
     const out = [];
-    if (vis('walls')) for (const w of doc.walls) for (const s of doc.wallPieces(w)) out.push({ poly: s.poly, z0: s.z0, z1: s.z1, cls: 'wall' });
-    if (vis('floors')) for (const f of doc.floors) { const z = doc.floorZ(f); out.push({ poly: f.pts, z0: z.z0, z1: z.z1, cls: 'floor' }); }
-    if (vis('columns')) for (const c of doc.columns) { const z = doc.columnZ(c); out.push({ poly: doc.columnPolygon(c), z0: z.z0, z1: z.z1, cls: 'col' }); }
-    for (const o of doc.openings) {
+    if (vis('walls')) for (const w of doc.walls.filter(ph)) for (const s of doc.wallPieces(w)) out.push({ poly: s.poly, z0: s.z0, z1: s.z1, cls: 'wall' });
+    if (vis('floors')) for (const f of doc.floors.filter(ph)) { const z = doc.floorZ(f); out.push({ poly: f.pts, z0: z.z0, z1: z.z1, cls: 'floor' }); }
+    if (vis('columns')) for (const c of doc.columns.filter(ph)) { const z = doc.columnZ(c); out.push({ poly: doc.columnPolygon(c), z0: z.z0, z1: z.z1, cls: 'col' }); }
+    for (const o of doc.openings.filter(ph)) {
       if (!vis(o.kind === 'door' ? 'doors' : 'windows')) continue; const g = doc.openingGeom(o); if (!g) continue; const hw = o.kind === 'door' ? 22 : 12;
       const P = (a, s) => [a[0] + g.n[0] * s, a[1] + g.n[1] * s];
       out.push({ poly: [P(g.p0, hw), P(g.p1, hw), P(g.p1, -hw), P(g.p0, -hw)], z0: g.z0, z1: g.z1, cls: o.kind });
@@ -40,23 +40,23 @@
   }
 
   /* ---------------- mặt bằng ---------------- */
-  function renderPlan(doc, lvId, vis, N) {
+  function renderPlan(doc, lvId, vis, N, ph, detail) {
     const items = [], z = doc.vrZ(lvId), cutPolys = [];
     const add = (it) => items.push(it);
-    if (vis('floors')) for (const f of doc.floors) { const c = doc.classZ(doc.floorZ(f), lvId, z); if (c && c !== 'beyond') add({ k: 'poly', pts: f.pts, fill: 'none', lw: 'thin' }); }
+    if (vis('floors')) for (const f of doc.floors.filter(ph)) { const c = doc.classZ(doc.floorZ(f), lvId, z); if (c && c !== 'beyond') add({ k: 'poly', pts: f.pts, fill: 'none', lw: 'thin' }); }
     const consider = (poly, t, cls) => { const c = doc.classZ(t, lvId, z); if (c === 'cut') cutPolys.push(poly); else if (c === 'proj') add({ k: 'poly', pts: poly, fill: 'none', lw: 'proj' }); };
-    if (vis('walls')) for (const w of doc.walls) for (const s of doc.wallPieces(w)) consider(s.poly, s, 'wall');
-    if (vis('columns')) for (const c of doc.columns) consider(doc.columnPolygon(c), doc.columnZ(c), 'col');
+    if (vis('walls')) for (const w of doc.walls.filter(ph)) for (const s of doc.wallPieces(w)) consider(s.poly, s, 'wall');
+    if (vis('columns')) for (const c of doc.columns.filter(ph)) consider(doc.columnPolygon(c), doc.columnZ(c), 'col');
     // viền ngoài của phần cắt: vẽ nét dày gấp đôi rồi phủ nền lên → chỉ còn viền ở biên hợp
     for (const p of cutPolys) add({ k: 'poly', pts: p, fill: 'none', lw: 'cut', mul: 2 });
     for (const p of cutPolys) add({ k: 'poly', pts: p, fill: 'hatch', lw: null });
-    for (const o of doc.openings) {
+    for (const o of doc.openings.filter(ph)) {
       if (!vis(o.kind === 'door' ? 'doors' : 'windows')) continue; const w = doc.wall(o.wall), g = doc.openingGeom(o); if (!w || !g) continue;
       const wz = doc.wallZ(w), oz = { z0: wz.z0 + o.sill, z1: wz.z0 + o.sill + o.h }; if (doc.classZ(wz, lvId, z) !== 'cut') continue;
       const hi = Math.max(g.eL, g.eR), lo = Math.min(g.eL, g.eR), pt = (b, du, dn) => [b[0] + g.u[0] * du + g.n[0] * dn, b[1] + g.u[1] * du + g.n[1] * dn];
       add({ k: 'poly', pts: [pt(g.p0, 0, hi + 2), pt(g.p1, 0, hi + 2), pt(g.p1, 0, lo - 2), pt(g.p0, 0, lo - 2)], fill: 'white', lw: null });
       add({ k: 'line', a: pt(g.p0, 0, lo), b: pt(g.p0, 0, hi), lw: 'proj' }); add({ k: 'line', a: pt(g.p1, 0, lo), b: pt(g.p1, 0, hi), lw: 'proj' });
-      if (o.kind === 'window') { const t = hi - lo; for (const dn of [lo, hi, (lo + hi) / 2 - t / 6, (lo + hi) / 2 + t / 6]) add({ k: 'line', a: pt(g.p0, 0, dn), b: pt(g.p1, 0, dn), lw: dn === lo || dn === hi ? 'proj' : 'thin' }); }
+      if (o.kind === 'window') { const t = hi - lo; for (const dn of (detail === 'coarse' ? [lo, hi] : [lo, hi, (lo + hi) / 2 - t / 6, (lo + hi) / 2 + t / 6])) add({ k: 'line', a: pt(g.p0, 0, dn), b: pt(g.p1, 0, dn), lw: dn === lo || dn === hi ? 'proj' : 'thin' }); }
       else {
         const hg = o.hand >= 0 ? g.p0 : g.p1, ot = o.hand >= 0 ? g.p1 : g.p0, sd = o.swing >= 0 ? 1 : -1, E = pt(hg, 0, sd * o.w);
         add({ k: 'line', a: hg, b: E, lw: 'proj' }); add({ k: 'poly', pts: arcPts(hg, E, ot, 24), fill: 'none', lw: 'thin', open: true });
@@ -81,8 +81,8 @@
   }
 
   /* ---------------- mặt đứng / mặt cắt ---------------- */
-  function renderSide(doc, view, vis) {
-    const items = [], sol = solids(doc, vis);
+  function renderSide(doc, view, vis, ph) {
+    const items = [], sol = solids(doc, vis, ph);
     let f, r, a, L = Infinity, depthMax = Infinity, cutMode = false;
     if (view.kind === 'section') {
       const s = view.section; a = view.flip ? s.b : s.a; const b = view.flip ? s.a : s.b; L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; r = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; f = [-r[1], r[0]]; depthMax = s.depth || 20000; cutMode = true;
@@ -129,7 +129,7 @@
   /* view: {kind:'plan', level} | {kind:'elev', name:'front|back|left|right'} | {kind:'section', section, flip?} */
   function render(doc, view, opts) {
     opts = opts || {}; const vp = (opts.viewProp || {}).vis || {}, vis = opts.vis || ((c) => vp[c] !== false);
-    const items = view.kind === 'plan' ? renderPlan(doc, view.level || 1, vis, opts.scale || 100) : renderSide(doc, view, vis);
+    const pf = (opts.viewProp || {}).phaseFilter, ph = (e) => doc.phaseOk(e, pf), items = view.kind === 'plan' ? renderPlan(doc, view.level || 1, vis, opts.scale || 100, ph, (opts.viewProp || {}).detail) : renderSide(doc, view, vis, ph);
     let b = bounds(items) || { minU: 0, maxU: 1000, minV: 0, maxV: 1000 };
     if (view.kind === 'plan' && vis('grids')) { b = { minU: b.minU - 1500, maxU: b.maxU + 1500, minV: b.minV - 1500, maxV: b.maxV + 1500 }; }
     for (const it of items) if (it.k === 'text') { b.maxU = Math.max(b.maxU, it.p[0] + 5500); }

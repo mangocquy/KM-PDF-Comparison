@@ -153,3 +153,18 @@ test('Thông số chung kiểu Revit: vật liệu đổi màu, giá trị sai b
   assert.equal(d.setLevel(1, { comments: 'Sàn trệt', story: false }), true); assert.equal(d.level(1).story, false);
   const r = M.BimDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON()))); assert.equal(r.opening(o.id).frame, 'Nhôm'); assert.equal(r.column(c.id).struct, true);
 });
+
+test('Type kiểu Revit: đổi Type cập nhật mọi instance, cửa phải vừa tường, xóa Type đang dùng bị từ chối', () => {
+  const d = new M.BimDoc(); const ws = [d.addWall([0, 0], [4000, 0], 1)];
+  const a = d.addOpening('door', ws[0].id, 1000, d.typeProps('door', 1)), b = d.addOpening('door', ws[0].id, 3000, d.typeProps('door', 1));
+  assert.equal(a.w, 900); assert.equal(d.typeUse('door', 1), 2);
+  assert.equal(d.setTypeParams('door', 1, { w: 1000, h: 2200 }), true); assert.equal(a.w, 1000); assert.equal(b.h, 2200);
+  assert.equal(d.setTypeParams('door', 1, { w: 3000 }), false); assert.equal(a.w, 1000, 'không đổi khi không vừa');
+  assert.equal(d.setElemType('door', a, 3), true); assert.equal(a.w, 1500); assert.equal(a.type, 3); assert.equal(b.w, 1000);
+  assert.equal(d.removeType('door', 1), false); assert.equal(d.removeType('door', 2), true);
+  const t = d.addType('door', 'Cửa riêng', 1); assert.ok(t); assert.equal(d.addType('door', 'Cửa riêng', 1), null); assert.equal(d.renameType('door', t.id, 'Cửa riêng 2'), true);
+  const c = d.addColumn([1, 1], d.typeProps('column', 3)); assert.equal(c.shape, 'round'); d.setTypeParams('column', 3, { w: 500 }); assert.equal(c.w, 500);
+  const f = d.addFloor([[0, 0], [1000, 0], [1000, 1000], [0, 1000]], d.typeProps('floor', 3)); assert.equal(f.thick, 100); assert.equal(f.color, M.MAT['Gạch']);
+  const r = M.BimDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON()))); assert.equal(r.typesOf('door').length, 3); assert.equal(r.opening(a.id).type, 3);
+  assert.equal(d.phaseOk({ phase: 'exist' }, 'new'), false); assert.equal(d.phaseOk({}, 'new'), true);
+});
