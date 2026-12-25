@@ -402,3 +402,15 @@ test('mẫu tường gạch đôi 220 trát 2 mặt 10 = 240, dự án cũ (pres
   const d = new M.BimDoc(), g = d.groups.find((x) => /gạch đôi 220/i.test(x.name)); assert.ok(g); assert.equal(g.thickMm, 240); assert.deepEqual(g.layers.map((l) => l.thick), [10, 220, 10]);
   const old = d.toJSON(); old.presetsV = 1; old.groups = old.groups.filter((x) => !/gạch đôi/.test(x.name)); const r = M.BimDoc.fromJSON(old); assert.ok(r.groups.some((x) => /gạch đôi 220/.test(x.name))); assert.equal(r.groups.filter((x) => /gạch đơn 110/.test(x.name)).length, 1);
 });
+
+test('kích thước tạm của tường: dài, khoảng cách tới tường song song, sửa và đảo mặt', () => {
+  const d = new M.BimDoc(); d.addWall([0, 3000], [8000, 3000], 1); const w = d.addWall([0, 0], [6000, 0], 1); const w3 = d.addWall([0, 0], [0, 3000], 1);
+  const wid = d.walls[1].id, z = d.vrZ(1), td = d.tempDimsWall(wid, 1, z);
+  assert.equal(td.len.value, 6000); const up = td.perp.find((p) => Math.abs(p.value - 3000) < 1); assert.ok(up, JSON.stringify(td.perp));
+  assert.equal(d.setWallLength(wid, 5000), true); assert.deepEqual(d.walls[1].b, [5000, 0]); assert.deepEqual(d.walls[1].a, [0, 0]);
+  const t2 = d.tempDimsWall(wid, 1, z), p2 = t2.perp.find((p) => Math.abs(p.value - 3000) < 1); assert.ok(p2);
+  assert.equal(d.setWallGap(wid, p2.side, 2000, 1, z), true); assert.deepEqual(d.walls[1].a, [0, 1000]); assert.deepEqual(d.walls[2].a, [0, 1000]);
+  assert.equal(d.setWallLength(wid, -5), false);
+  d.addOpening('door', wid, 2000); assert.equal(d.setWallLength(wid, 100), false);
+  assert.equal(d.flipWall(wid), true); assert.deepEqual(d.walls[1].a, [5000, 1000]); assert.equal(d.openings[0].t, 3000);
+});

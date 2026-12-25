@@ -444,6 +444,36 @@
     if (S.tool === 'level' && S.lghost != null && S.view !== 'plan' && S.view !== '3d') { const [w] = size(), y = proj3(0, 0, S.lghost)[1]; h += '<g class="lv ghost"><line x1="0" y1="' + y.toFixed(1) + '" x2="' + w + '" y2="' + y.toFixed(1) + '"/><text x="' + (w - 8) + '" y="' + (y - 4).toFixed(1) + '" text-anchor="end">' + (S.lghost >= 0 ? '+' : '-') + (Math.abs(S.lghost) / 1000).toFixed(3) + '</text></g>'; }
     if (h !== planHtmlLast) { planHtmlLast = h; el.innerHTML = h; }
   }
+  /* kích thước tạm (Temporary Dimensions): chọn 1 tường → hiện chiều dài + khoảng cách tới tường/lưới song song; bấm số để sửa, tường tự đổi theo; mũi tên đôi đảo mặt trong/ngoài */
+  let tdLast = '';
+  const tdFmt = (v) => (Math.round(v * 10) / 10).toFixed(1);
+  function updateTemp() {
+    const el = $('#tdim'); if (!el || S.tdEdit) return; let html = '';
+    if (S.view === 'plan' && S.tool === 'select' && S.sel.length === 1 && !S.draft && !mv) {
+      const w = doc.wall(S.sel[0]), z = doc.vrZ(S.planLevel), T = w && doc.planClass(w, S.planLevel, z) ? doc.tempDimsWall(w.id, S.planLevel, z) : null;
+      if (T) {
+        placeCamera(); const sp = (q) => proj3(q[0], q[1], 0), mid = [(w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2], px = mmPerPx(mid), th = doc.group(w.grp).thickMm, e = doc.edges(w), ln = (a, b, c) => '<line x1="' + a[0].toFixed(1) + '" y1="' + a[1].toFixed(1) + '" x2="' + b[0].toFixed(1) + '" y2="' + b[1].toFixed(1) + '" class="' + (c || '') + '"/>', lab = (p, v, k, extra) => '<button class="tdv" data-td="' + k + '" ' + (extra || '') + ' style="left:' + p[0].toFixed(0) + 'px;top:' + p[1].toFixed(0) + 'px">' + tdFmt(v) + '</button>';
+        let svg = '', btn = ''; const off = (T.n[0] * (e.eL + px * 34)), offy = (T.n[1] * (e.eL + px * 34)); // đường kích thước chiều dài nằm phía mặt ngoài (+pháp tuyến)
+        const A = sp([w.a[0] + T.n[0] * e.eL, w.a[1] + T.n[1] * e.eL]), B = sp([w.b[0] + T.n[0] * e.eL, w.b[1] + T.n[1] * e.eL]), A2 = sp([w.a[0] + off, w.a[1] + offy]), B2 = sp([w.b[0] + off, w.b[1] + offy]);
+        svg += ln(A, A2, 'ext') + ln(B, B2, 'ext') + ln(A2, B2, 'dl') + '<circle cx="' + A2[0].toFixed(1) + '" cy="' + A2[1].toFixed(1) + '" r="3"/><circle cx="' + B2[0].toFixed(1) + '" cy="' + B2[1].toFixed(1) + '" r="3"/>';
+        btn += lab([(A2[0] + B2[0]) / 2, (A2[1] + B2[1]) / 2], T.len.value, 'len');
+        for (const d of T.perp) { const q0 = sp(d.p0), q1 = sp(d.p1); svg += ln(q0, q1, 'dl') + '<circle cx="' + q0[0].toFixed(1) + '" cy="' + q0[1].toFixed(1) + '" r="3"/><circle cx="' + q1[0].toFixed(1) + '" cy="' + q1[1].toFixed(1) + '" r="3"/>'; btn += lab([(q0[0] + q1[0]) / 2, (q0[1] + q1[1]) / 2], d.value, 'gap', 'data-side="' + d.side + '"'); }
+        const F = sp([mid[0] + T.n[0] * (e.eL + px * 14), mid[1] + T.n[1] * (e.eL + px * 14)]), ang = Math.atan2(sp([mid[0] + T.n[0] * 100, mid[1] + T.n[1] * 100])[1] - sp(mid)[1], sp([mid[0] + T.n[0] * 100, mid[1] + T.n[1] * 100])[0] - sp(mid)[0]) * 180 / Math.PI;
+        btn += '<button class="tdf" data-td="flip" title="Đảo mặt trong / mặt ngoài của tường (mặt ngoài là phía có mũi tên)" style="left:' + F[0].toFixed(0) + 'px;top:' + F[1].toFixed(0) + 'px"><svg viewBox="-10 -10 20 20" width="18" height="18" style="transform:rotate(' + ang.toFixed(0) + 'deg)"><path d="M0 -8V8M-4 -4L0 -8L4 -4M-4 4L0 8L4 4" fill="none" stroke="#6aa6ff" stroke-width="1.8"/></svg></button>';
+        html = '<svg>' + svg + '</svg>' + btn;
+      }
+    }
+    if (html !== tdLast) { tdLast = html; el.innerHTML = html; }
+  }
+  $('#tdim').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-td]'); if (!b || !S.sel.length) return; const k = b.dataset.td, id = S.sel[0];
+    if (k === 'flip') { commit(() => doc.flipWall(id)); toast('Đã đảo mặt trong / ngoài của tường.'); return; }
+    const old = b.textContent; S.tdEdit = true; b.outerHTML = '<span class="tdv ed" style="left:' + b.style.left + ';top:' + b.style.top + '"><input type="text" value="' + parseFloat(old) + '" data-k="' + k + '" data-side="' + (b.dataset.side || '') + '"></span>';
+    const inp = $('#tdim input'); inp.focus(); inp.select();
+    const end = (apply) => { if (!S.tdEdit) return; const v = parseFloat(String(inp.value).replace(',', '.')); S.tdEdit = false; tdLast = null; if (apply && v >= 0 && isFinite(v)) { const side = +inp.dataset.side, z = doc.vrZ(S.planLevel); let ok = false; const run = () => { ok = k === 'len' ? doc.setWallLength(id, v) : doc.setWallGap(id, side, v, S.planLevel, z); return ok; }; const snap = snapshot(); const t = run(); restore(snap); if (t) { commit(run); S.sel = []; renderAll(); } else toast('Không sửa được: tường sẽ co lại, cửa không còn đủ chỗ hoặc giá trị không hợp lệ.', 'err'); } redraw(); };
+    inp.addEventListener('keydown', (ev) => { ev.stopPropagation(); if (ev.key === 'Enter') { ev.preventDefault(); end(true); } else if (ev.key === 'Escape') { ev.preventDefault(); end(false); } });
+    inp.addEventListener('blur', () => end(false));
+  });
   let dimHtmlLast = '';
   function updateDims() {
     annot(); const el = $('#dimSvg'); let h = '';
@@ -786,7 +816,7 @@
   /* ---------- lớp phủ: dấu bắt điểm, nhãn kích thước ---------- */
   function hideMarks() { $('#snapMark').hidden = true; $('#dimLbl').hidden = true; }
   function updateOverlay() {
-    updatePlanSvg(); updateDims(); const mk = $('#snapMark'), lb = $('#dimLbl');
+    updatePlanSvg(); updateDims(); updateTemp(); const mk = $('#snapMark'), lb = $('#dimLbl');
     const one = S.tool === 'select' && S.sel.length === 1 ? doc.wall(S.sel[0]) : null;
     const zT = $('#zgripT'), zB = $('#zgripB'), zw = one && S.view !== 'plan' ? one : null; zT.hidden = zB.hidden = !zw;
     if (zw) { const z = doc.wallZ(zw), mx = (zw.a[0] + zw.b[0]) / 2, my = (zw.a[1] + zw.b[1]) / 2, t = proj3(mx, my, z.z1), b = proj3(mx, my, z.z0); zT.style.left = t[0] + 'px'; zT.style.top = (t[1] - 12) + 'px'; zB.style.left = b[0] + 'px'; zB.style.top = (b[1] + 12) + 'px'; }
@@ -1551,7 +1581,7 @@
     if (S.tool === 'grid') $('#stHint').textContent = (S.gshape === 'pick' ? 'Bấm vào một tường để tạo lưới trục theo đường tim' : S.gshape === 'arc' ? (S.gp ? (S.gp.length === 1 ? 'Bấm điểm cuối của cung' : 'Bấm một điểm nằm trên cung') : 'Bấm điểm đầu của cung') : S.gp ? 'Bấm điểm cuối của lưới trục' : 'Bấm điểm đầu của lưới trục') + ' · Esc / chuột phải: hủy';
     $('#docName').textContent = doc.name; $('[data-cmd=undo]').disabled = !S.undo.length; $('[data-cmd=redo]').disabled = !S.redo.length;
   }
-  function syncView() { for (const b of $$('[data-view]')) b.classList.toggle('on', b.dataset.view === S.view); $('#stView').textContent = isSheet() ? (curSheet() ? curSheet().number + ' – ' + curSheet().name : '') : isSec() ? (curSec() ? curSec().name : '') : S.view === 'plan' ? 'Mặt bằng — ' + doc.level(S.planLevel).name : VIEWS[S.view]; }
+  function syncView() { renderVcb(); for (const b of $$('[data-view]')) b.classList.toggle('on', b.dataset.view === S.view); $('#stView').textContent = isSheet() ? (curSheet() ? curSheet().number + ' – ' + curSheet().name : '') : isSec() ? (curSec() ? curSec().name : '') : S.view === 'plan' ? 'Mặt bằng — ' + doc.level(S.planLevel).name : VIEWS[S.view]; }
   const prow = (l, v, cls) => '<tr><td class="pl">' + l + '</td><td class="pv' + (cls ? ' ' + cls : '') + '">' + v + '</td></tr>';
   const psec = (title, rows, attr) => '<div class="psec"' + (attr || '') + '><div class="ph"><span>' + title + '</span><span class="car">▴</span></div><table class="pt">' + rows + '</table></div>';
   function typeBar(selId, curId, many) {

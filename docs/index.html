@@ -6814,6 +6814,13 @@ table.sch{border-collapse:collapse;width:100%;background:#fff}table.sch th,table
 .vcb label{display:flex;align-items:center;gap:6px}.vcb select{background:var(--bg);border:1px solid var(--line);border-radius:4px;color:var(--text);padding:2px 4px;font-size:12px}
 .qb.on{background:#26426e;border-color:#3f6fb5;color:#fff}
 
+/* kích thước tạm */
+#tdim{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:6}
+#tdim svg{position:absolute;inset:0;width:100%;height:100%}#tdim line{stroke:#6aa6ff;stroke-width:1}#tdim line.ext{stroke-opacity:.6}#tdim circle{fill:#6aa6ff}
+.tdv{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;background:#161d2b;color:#8fbaff;border:1px solid #3f6fb5;border-radius:3px;padding:1px 6px;font:12px Arial,sans-serif;cursor:text}
+.tdv:hover{background:#1f2e4a}.tdv.ed{padding:0;border:0;background:none}.tdv input{width:84px;background:#0f1420;color:#fff;border:1px solid #6aa6ff;border-radius:3px;font:12px Arial,sans-serif;padding:2px 4px;text-align:center}
+.tdf{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;width:24px;height:24px;display:flex;align-items:center;justify-content:center;background:#161d2b;border:1px solid #3f6fb5;border-radius:50%;cursor:pointer;padding:0}.tdf:hover{background:#1f2e4a}
+
 &lt;/style&gt;
 &lt;/head&gt;
 &lt;body&gt;
@@ -6842,6 +6849,7 @@ table.sch{border-collapse:collapse;width:100%;background:#fff}table.sch th,table
       &lt;div class=&quot;vctl&quot;&gt;
         &lt;button data-view=&quot;plan&quot; title=&quot;Mặt bằng&quot;&gt;Top&lt;/button&gt;&lt;button data-view=&quot;front&quot; title=&quot;Mặt đứng trước&quot;&gt;Trước&lt;/button&gt;&lt;button data-view=&quot;right&quot; title=&quot;Mặt đứng phải&quot;&gt;Phải&lt;/button&gt;&lt;button data-view=&quot;3d&quot; title=&quot;Góc nhìn 3D&quot;&gt;3D&lt;/button&gt;
       &lt;/div&gt;
+      &lt;div id=&quot;tdim&quot;&gt;&lt;/div&gt;
       &lt;div id=&quot;snapMark&quot; hidden&gt;&lt;/div&gt;
       &lt;div id=&quot;dimLbl&quot; hidden&gt;&lt;/div&gt;
       &lt;div id=&quot;selBox&quot; hidden&gt;&lt;/div&gt;
@@ -7603,6 +7611,38 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
       else if (tgt.t === &#39;c&#39;) { const c = this.column(tgt.id); if (!c) return { ok: false, err: &#39;none&#39; }; c.p = mv(c.p); }
       else return { ok: false, err: &#39;none&#39; };
       return { ok: true, moved: Math.abs(d) };
+    },
+    /* ===== Kích thước tạm của tường (Temporary Dimensions): chiều dài + khoảng cách tới tường/lưới song song gần nhất ở mỗi bên ===== */
+    tempDimsWall(id, lv, z) {
+      const w = this.wall(id); if (!w) return null; const L = this.length(w); if (L &lt; 1) return null; const u = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L], n = [-u[1], u[0]], pr = (p) =&gt; (p[0] - w.a[0]) * u[0] + (p[1] - w.a[1]) * u[1], pn = (p) =&gt; (p[0] - w.a[0]) * n[0] + (p[1] - w.a[1]) * n[1];
+      const best = { 1: null, &#39;-1&#39;: null }, take = (sd, d, t, tgt) =&gt; { const k = sd &gt; 0 ? 1 : -1, a = Math.abs(d); if (a &lt; 1) return; if (!best[k] || a &lt; best[k].value) best[k] = { side: k, value: a, t, tgt }; };
+      for (const o of this.walls) {
+        if (o === w || !this.planClass(o, lv, z)) continue; const Lo = this.length(o); if (Lo &lt; 1) continue; const vo = [(o.b[0] - o.a[0]) / Lo, (o.b[1] - o.a[1]) / Lo]; if (Math.abs(vo[0] * n[0] + vo[1] * n[1]) &gt; 0.02) continue;
+        const t0 = Math.max(0, Math.min(pr(o.a), pr(o.b))), t1 = Math.min(L, Math.max(pr(o.a), pr(o.b))); if (t1 - t0 &lt; 1) continue; take(pn(o.a), pn(o.a), (t0 + t1) / 2, { t: &#39;w&#39;, id: o.id });
+      }
+      for (const g of this.grids) { if (g.kind === &#39;arc&#39;) continue; const Lg = dist(g.a, g.b), vg = [(g.b[0] - g.a[0]) / Lg, (g.b[1] - g.a[1]) / Lg]; if (Lg &lt; 1 || Math.abs(vg[0] * n[0] + vg[1] * n[1]) &gt; 0.02) continue; take(pn(g.a), pn(g.a), L / 2, { t: &#39;g&#39;, id: g.id }); }
+      return { len: { a: w.a.slice(), b: w.b.slice(), value: L }, perp: [best[1], best[-1]].filter(Boolean).map((d) =&gt; ({ side: d.side, value: d.value, t: d.t, p0: [w.a[0] + u[0] * d.t, w.a[1] + u[1] * d.t], p1: [w.a[0] + u[0] * d.t + n[0] * d.side * d.value, w.a[1] + u[1] * d.t + n[1] * d.side * d.value], tgt: d.tgt })), u, n };
+    },
+    /* đổi chiều dài tường: đầu a đứng yên, đầu b dời; các tường nối ở b đi theo. false nếu cửa không còn đủ chỗ */
+    setWallLength(id, len) {
+      const w = this.wall(id); if (!w || !(len &gt;= 1)) return false; const L = this.length(w), u = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L], p = [w.a[0] + u[0] * len, w.a[1] + u[1] * len], snap = this.walls.map((o) =&gt; [o, o.a.slice(), o.b.slice()]);
+      if (!this.moveEndpoint(id, &#39;b&#39;, p)) return false; const fits = (x) =&gt; this.length(x) &gt; 1 &amp;&amp; this.openingsOf(x.id).every((q) =&gt; q.t - q.w / 2 &gt;= -0.5 &amp;&amp; q.t + q.w / 2 &lt;= this.length(x) + 0.5);
+      if (!this.walls.every(fits)) { for (const [o, a, b] of snap) { o.a = a; o.b = b; } return false; } return true;
+    },
+    /* tịnh tiến tường theo vec; tường nối ở hai đầu mút đi theo (giữ nguyên nối góc) */
+    shiftWall(id, vec) {
+      const W = this.wall(id); if (!W) return false; const oa = W.a.slice(), ob = W.b.slice(), mv = (p) =&gt; [p[0] + vec[0], p[1] + vec[1]], near = (p, q) =&gt; dist(p, q) &lt; 2, snap = this.walls.map((o) =&gt; [o, o.a.slice(), o.b.slice()]);
+      W.a = mv(W.a); W.b = mv(W.b); for (const o of this.walls) { if (o === W) continue; if (near(o.a, oa) || near(o.a, ob)) o.a = mv(o.a); if (near(o.b, oa) || near(o.b, ob)) o.b = mv(o.b); }
+      const fits = (x) =&gt; this.length(x) &gt; 1 &amp;&amp; this.openingsOf(x.id).every((q) =&gt; q.t - q.w / 2 &gt;= -0.5 &amp;&amp; q.t + q.w / 2 &lt;= this.length(x) + 0.5); if (!this.walls.every(fits)) { for (const [o, a, b] of snap) { o.a = a; o.b = b; } return false; } return true;
+    },
+    /* đổi khoảng cách từ tường tới đường song song ở phía side (±1 theo pháp tuyến) thành value: tường dời, đường kia đứng yên */
+    setWallGap(id, side, value, lv, z) {
+      const T = this.tempDimsWall(id, lv, z); if (!T) return false; const d = T.perp.find((x) =&gt; x.side === side); if (!d || !(value &gt;= 0)) return false; const delta = value - d.value; return this.shiftWall(id, [-T.n[0] * side * delta, -T.n[1] * side * delta]);
+    },
+    /* đảo mặt trong / mặt ngoài của tường: đảo hướng a↔b (mặt ngoài nằm bên trái hướng a→b); cửa giữ nguyên vị trí vật lý */
+    flipWall(id) {
+      const w = this.wall(id); if (!w) return false; const L = this.length(w); [w.a, w.b] = [w.b, w.a]; const ja = w.jA, jb = w.jB; delete w.jA; delete w.jB; if (jb) w.jA = jb; if (ja) w.jB = ja;
+      for (const o of this.openingsOf(id)) { o.t = L - o.t; o.hand = -(o.hand || 1); o.swing = -(o.swing || 1); } return true;
     },
     /* sao chép tường (cùng cửa) qua phép biến đổi điểm fn; mirror=true thì đổi hướng bản lề cửa và ext/int */
     copyWallsXf(ids, fn, mirror) {
@@ -8449,6 +8489,36 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     if (S.tool === &#39;level&#39; &amp;&amp; S.lghost != null &amp;&amp; S.view !== &#39;plan&#39; &amp;&amp; S.view !== &#39;3d&#39;) { const [w] = size(), y = proj3(0, 0, S.lghost)[1]; h += &#39;&lt;g class=&quot;lv ghost&quot;&gt;&lt;line x1=&quot;0&quot; y1=&quot;&#39; + y.toFixed(1) + &#39;&quot; x2=&quot;&#39; + w + &#39;&quot; y2=&quot;&#39; + y.toFixed(1) + &#39;&quot;/&gt;&lt;text x=&quot;&#39; + (w - 8) + &#39;&quot; y=&quot;&#39; + (y - 4).toFixed(1) + &#39;&quot; text-anchor=&quot;end&quot;&gt;&#39; + (S.lghost &gt;= 0 ? &#39;+&#39; : &#39;-&#39;) + (Math.abs(S.lghost) / 1000).toFixed(3) + &#39;&lt;/text&gt;&lt;/g&gt;&#39;; }
     if (h !== planHtmlLast) { planHtmlLast = h; el.innerHTML = h; }
   }
+  /* kích thước tạm (Temporary Dimensions): chọn 1 tường → hiện chiều dài + khoảng cách tới tường/lưới song song; bấm số để sửa, tường tự đổi theo; mũi tên đôi đảo mặt trong/ngoài */
+  let tdLast = &#39;&#39;;
+  const tdFmt = (v) =&gt; (Math.round(v * 10) / 10).toFixed(1);
+  function updateTemp() {
+    const el = $(&#39;#tdim&#39;); if (!el || S.tdEdit) return; let html = &#39;&#39;;
+    if (S.view === &#39;plan&#39; &amp;&amp; S.tool === &#39;select&#39; &amp;&amp; S.sel.length === 1 &amp;&amp; !S.draft &amp;&amp; !mv) {
+      const w = doc.wall(S.sel[0]), z = doc.vrZ(S.planLevel), T = w &amp;&amp; doc.planClass(w, S.planLevel, z) ? doc.tempDimsWall(w.id, S.planLevel, z) : null;
+      if (T) {
+        placeCamera(); const sp = (q) =&gt; proj3(q[0], q[1], 0), mid = [(w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2], px = mmPerPx(mid), th = doc.group(w.grp).thickMm, e = doc.edges(w), ln = (a, b, c) =&gt; &#39;&lt;line x1=&quot;&#39; + a[0].toFixed(1) + &#39;&quot; y1=&quot;&#39; + a[1].toFixed(1) + &#39;&quot; x2=&quot;&#39; + b[0].toFixed(1) + &#39;&quot; y2=&quot;&#39; + b[1].toFixed(1) + &#39;&quot; class=&quot;&#39; + (c || &#39;&#39;) + &#39;&quot;/&gt;&#39;, lab = (p, v, k, extra) =&gt; &#39;&lt;button class=&quot;tdv&quot; data-td=&quot;&#39; + k + &#39;&quot; &#39; + (extra || &#39;&#39;) + &#39; style=&quot;left:&#39; + p[0].toFixed(0) + &#39;px;top:&#39; + p[1].toFixed(0) + &#39;px&quot;&gt;&#39; + tdFmt(v) + &#39;&lt;/button&gt;&#39;;
+        let svg = &#39;&#39;, btn = &#39;&#39;; const off = (T.n[0] * (e.eL + px * 34)), offy = (T.n[1] * (e.eL + px * 34)); // đường kích thước chiều dài nằm phía mặt ngoài (+pháp tuyến)
+        const A = sp([w.a[0] + T.n[0] * e.eL, w.a[1] + T.n[1] * e.eL]), B = sp([w.b[0] + T.n[0] * e.eL, w.b[1] + T.n[1] * e.eL]), A2 = sp([w.a[0] + off, w.a[1] + offy]), B2 = sp([w.b[0] + off, w.b[1] + offy]);
+        svg += ln(A, A2, &#39;ext&#39;) + ln(B, B2, &#39;ext&#39;) + ln(A2, B2, &#39;dl&#39;) + &#39;&lt;circle cx=&quot;&#39; + A2[0].toFixed(1) + &#39;&quot; cy=&quot;&#39; + A2[1].toFixed(1) + &#39;&quot; r=&quot;3&quot;/&gt;&lt;circle cx=&quot;&#39; + B2[0].toFixed(1) + &#39;&quot; cy=&quot;&#39; + B2[1].toFixed(1) + &#39;&quot; r=&quot;3&quot;/&gt;&#39;;
+        btn += lab([(A2[0] + B2[0]) / 2, (A2[1] + B2[1]) / 2], T.len.value, &#39;len&#39;);
+        for (const d of T.perp) { const q0 = sp(d.p0), q1 = sp(d.p1); svg += ln(q0, q1, &#39;dl&#39;) + &#39;&lt;circle cx=&quot;&#39; + q0[0].toFixed(1) + &#39;&quot; cy=&quot;&#39; + q0[1].toFixed(1) + &#39;&quot; r=&quot;3&quot;/&gt;&lt;circle cx=&quot;&#39; + q1[0].toFixed(1) + &#39;&quot; cy=&quot;&#39; + q1[1].toFixed(1) + &#39;&quot; r=&quot;3&quot;/&gt;&#39;; btn += lab([(q0[0] + q1[0]) / 2, (q0[1] + q1[1]) / 2], d.value, &#39;gap&#39;, &#39;data-side=&quot;&#39; + d.side + &#39;&quot;&#39;); }
+        const F = sp([mid[0] + T.n[0] * (e.eL + px * 14), mid[1] + T.n[1] * (e.eL + px * 14)]), ang = Math.atan2(sp([mid[0] + T.n[0] * 100, mid[1] + T.n[1] * 100])[1] - sp(mid)[1], sp([mid[0] + T.n[0] * 100, mid[1] + T.n[1] * 100])[0] - sp(mid)[0]) * 180 / Math.PI;
+        btn += &#39;&lt;button class=&quot;tdf&quot; data-td=&quot;flip&quot; title=&quot;Đảo mặt trong / mặt ngoài của tường (mặt ngoài là phía có mũi tên)&quot; style=&quot;left:&#39; + F[0].toFixed(0) + &#39;px;top:&#39; + F[1].toFixed(0) + &#39;px&quot;&gt;&lt;svg viewBox=&quot;-10 -10 20 20&quot; width=&quot;18&quot; height=&quot;18&quot; style=&quot;transform:rotate(&#39; + ang.toFixed(0) + &#39;deg)&quot;&gt;&lt;path d=&quot;M0 -8V8M-4 -4L0 -8L4 -4M-4 4L0 8L4 4&quot; fill=&quot;none&quot; stroke=&quot;#6aa6ff&quot; stroke-width=&quot;1.8&quot;/&gt;&lt;/svg&gt;&lt;/button&gt;&#39;;
+        html = &#39;&lt;svg&gt;&#39; + svg + &#39;&lt;/svg&gt;&#39; + btn;
+      }
+    }
+    if (html !== tdLast) { tdLast = html; el.innerHTML = html; }
+  }
+  $(&#39;#tdim&#39;).addEventListener(&#39;click&#39;, (e) =&gt; {
+    const b = e.target.closest(&#39;[data-td]&#39;); if (!b || !S.sel.length) return; const k = b.dataset.td, id = S.sel[0];
+    if (k === &#39;flip&#39;) { commit(() =&gt; doc.flipWall(id)); toast(&#39;Đã đảo mặt trong / ngoài của tường.&#39;); return; }
+    const old = b.textContent; S.tdEdit = true; b.outerHTML = &#39;&lt;span class=&quot;tdv ed&quot; style=&quot;left:&#39; + b.style.left + &#39;;top:&#39; + b.style.top + &#39;&quot;&gt;&lt;input type=&quot;text&quot; value=&quot;&#39; + parseFloat(old) + &#39;&quot; data-k=&quot;&#39; + k + &#39;&quot; data-side=&quot;&#39; + (b.dataset.side || &#39;&#39;) + &#39;&quot;&gt;&lt;/span&gt;&#39;;
+    const inp = $(&#39;#tdim input&#39;); inp.focus(); inp.select();
+    const end = (apply) =&gt; { if (!S.tdEdit) return; const v = parseFloat(String(inp.value).replace(&#39;,&#39;, &#39;.&#39;)); S.tdEdit = false; tdLast = null; if (apply &amp;&amp; v &gt;= 0 &amp;&amp; isFinite(v)) { const side = +inp.dataset.side, z = doc.vrZ(S.planLevel); let ok = false; const run = () =&gt; { ok = k === &#39;len&#39; ? doc.setWallLength(id, v) : doc.setWallGap(id, side, v, S.planLevel, z); return ok; }; const snap = snapshot(); const t = run(); restore(snap); if (t) { commit(run); S.sel = []; renderAll(); } else toast(&#39;Không sửa được: tường sẽ co lại, cửa không còn đủ chỗ hoặc giá trị không hợp lệ.&#39;, &#39;err&#39;); } redraw(); };
+    inp.addEventListener(&#39;keydown&#39;, (ev) =&gt; { ev.stopPropagation(); if (ev.key === &#39;Enter&#39;) { ev.preventDefault(); end(true); } else if (ev.key === &#39;Escape&#39;) { ev.preventDefault(); end(false); } });
+    inp.addEventListener(&#39;blur&#39;, () =&gt; end(false));
+  });
   let dimHtmlLast = &#39;&#39;;
   function updateDims() {
     annot(); const el = $(&#39;#dimSvg&#39;); let h = &#39;&#39;;
@@ -8791,7 +8861,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
   /* ---------- lớp phủ: dấu bắt điểm, nhãn kích thước ---------- */
   function hideMarks() { $(&#39;#snapMark&#39;).hidden = true; $(&#39;#dimLbl&#39;).hidden = true; }
   function updateOverlay() {
-    updatePlanSvg(); updateDims(); const mk = $(&#39;#snapMark&#39;), lb = $(&#39;#dimLbl&#39;);
+    updatePlanSvg(); updateDims(); updateTemp(); const mk = $(&#39;#snapMark&#39;), lb = $(&#39;#dimLbl&#39;);
     const one = S.tool === &#39;select&#39; &amp;&amp; S.sel.length === 1 ? doc.wall(S.sel[0]) : null;
     const zT = $(&#39;#zgripT&#39;), zB = $(&#39;#zgripB&#39;), zw = one &amp;&amp; S.view !== &#39;plan&#39; ? one : null; zT.hidden = zB.hidden = !zw;
     if (zw) { const z = doc.wallZ(zw), mx = (zw.a[0] + zw.b[0]) / 2, my = (zw.a[1] + zw.b[1]) / 2, t = proj3(mx, my, z.z1), b = proj3(mx, my, z.z0); zT.style.left = t[0] + &#39;px&#39;; zT.style.top = (t[1] - 12) + &#39;px&#39;; zB.style.left = b[0] + &#39;px&#39;; zB.style.top = (b[1] + 12) + &#39;px&#39;; }
@@ -9556,7 +9626,7 @@ function(t,e){&quot;object&quot;==typeof exports&amp;&amp;&quot;undefined&quot;!
     if (S.tool === &#39;grid&#39;) $(&#39;#stHint&#39;).textContent = (S.gshape === &#39;pick&#39; ? &#39;Bấm vào một tường để tạo lưới trục theo đường tim&#39; : S.gshape === &#39;arc&#39; ? (S.gp ? (S.gp.length === 1 ? &#39;Bấm điểm cuối của cung&#39; : &#39;Bấm một điểm nằm trên cung&#39;) : &#39;Bấm điểm đầu của cung&#39;) : S.gp ? &#39;Bấm điểm cuối của lưới trục&#39; : &#39;Bấm điểm đầu của lưới trục&#39;) + &#39; · Esc / chuột phải: hủy&#39;;
     $(&#39;#docName&#39;).textContent = doc.name; $(&#39;[data-cmd=undo]&#39;).disabled = !S.undo.length; $(&#39;[data-cmd=redo]&#39;).disabled = !S.redo.length;
   }
-  function syncView() { for (const b of $$(&#39;[data-view]&#39;)) b.classList.toggle(&#39;on&#39;, b.dataset.view === S.view); $(&#39;#stView&#39;).textContent = isSheet() ? (curSheet() ? curSheet().number + &#39; – &#39; + curSheet().name : &#39;&#39;) : isSec() ? (curSec() ? curSec().name : &#39;&#39;) : S.view === &#39;plan&#39; ? &#39;Mặt bằng — &#39; + doc.level(S.planLevel).name : VIEWS[S.view]; }
+  function syncView() { renderVcb(); for (const b of $$(&#39;[data-view]&#39;)) b.classList.toggle(&#39;on&#39;, b.dataset.view === S.view); $(&#39;#stView&#39;).textContent = isSheet() ? (curSheet() ? curSheet().number + &#39; – &#39; + curSheet().name : &#39;&#39;) : isSec() ? (curSec() ? curSec().name : &#39;&#39;) : S.view === &#39;plan&#39; ? &#39;Mặt bằng — &#39; + doc.level(S.planLevel).name : VIEWS[S.view]; }
   const prow = (l, v, cls) =&gt; &#39;&lt;tr&gt;&lt;td class=&quot;pl&quot;&gt;&#39; + l + &#39;&lt;/td&gt;&lt;td class=&quot;pv&#39; + (cls ? &#39; &#39; + cls : &#39;&#39;) + &#39;&quot;&gt;&#39; + v + &#39;&lt;/td&gt;&lt;/tr&gt;&#39;;
   const psec = (title, rows, attr) =&gt; &#39;&lt;div class=&quot;psec&quot;&#39; + (attr || &#39;&#39;) + &#39;&gt;&lt;div class=&quot;ph&quot;&gt;&lt;span&gt;&#39; + title + &#39;&lt;/span&gt;&lt;span class=&quot;car&quot;&gt;▴&lt;/span&gt;&lt;/div&gt;&lt;table class=&quot;pt&quot;&gt;&#39; + rows + &#39;&lt;/table&gt;&lt;/div&gt;&#39;;
   function typeBar(selId, curId, many) {

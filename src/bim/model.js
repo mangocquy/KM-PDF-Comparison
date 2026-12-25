@@ -735,6 +735,38 @@
       else return { ok: false, err: 'none' };
       return { ok: true, moved: Math.abs(d) };
     },
+    /* ===== Kích thước tạm của tường (Temporary Dimensions): chiều dài + khoảng cách tới tường/lưới song song gần nhất ở mỗi bên ===== */
+    tempDimsWall(id, lv, z) {
+      const w = this.wall(id); if (!w) return null; const L = this.length(w); if (L < 1) return null; const u = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L], n = [-u[1], u[0]], pr = (p) => (p[0] - w.a[0]) * u[0] + (p[1] - w.a[1]) * u[1], pn = (p) => (p[0] - w.a[0]) * n[0] + (p[1] - w.a[1]) * n[1];
+      const best = { 1: null, '-1': null }, take = (sd, d, t, tgt) => { const k = sd > 0 ? 1 : -1, a = Math.abs(d); if (a < 1) return; if (!best[k] || a < best[k].value) best[k] = { side: k, value: a, t, tgt }; };
+      for (const o of this.walls) {
+        if (o === w || !this.planClass(o, lv, z)) continue; const Lo = this.length(o); if (Lo < 1) continue; const vo = [(o.b[0] - o.a[0]) / Lo, (o.b[1] - o.a[1]) / Lo]; if (Math.abs(vo[0] * n[0] + vo[1] * n[1]) > 0.02) continue;
+        const t0 = Math.max(0, Math.min(pr(o.a), pr(o.b))), t1 = Math.min(L, Math.max(pr(o.a), pr(o.b))); if (t1 - t0 < 1) continue; take(pn(o.a), pn(o.a), (t0 + t1) / 2, { t: 'w', id: o.id });
+      }
+      for (const g of this.grids) { if (g.kind === 'arc') continue; const Lg = dist(g.a, g.b), vg = [(g.b[0] - g.a[0]) / Lg, (g.b[1] - g.a[1]) / Lg]; if (Lg < 1 || Math.abs(vg[0] * n[0] + vg[1] * n[1]) > 0.02) continue; take(pn(g.a), pn(g.a), L / 2, { t: 'g', id: g.id }); }
+      return { len: { a: w.a.slice(), b: w.b.slice(), value: L }, perp: [best[1], best[-1]].filter(Boolean).map((d) => ({ side: d.side, value: d.value, t: d.t, p0: [w.a[0] + u[0] * d.t, w.a[1] + u[1] * d.t], p1: [w.a[0] + u[0] * d.t + n[0] * d.side * d.value, w.a[1] + u[1] * d.t + n[1] * d.side * d.value], tgt: d.tgt })), u, n };
+    },
+    /* đổi chiều dài tường: đầu a đứng yên, đầu b dời; các tường nối ở b đi theo. false nếu cửa không còn đủ chỗ */
+    setWallLength(id, len) {
+      const w = this.wall(id); if (!w || !(len >= 1)) return false; const L = this.length(w), u = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L], p = [w.a[0] + u[0] * len, w.a[1] + u[1] * len], snap = this.walls.map((o) => [o, o.a.slice(), o.b.slice()]);
+      if (!this.moveEndpoint(id, 'b', p)) return false; const fits = (x) => this.length(x) > 1 && this.openingsOf(x.id).every((q) => q.t - q.w / 2 >= -0.5 && q.t + q.w / 2 <= this.length(x) + 0.5);
+      if (!this.walls.every(fits)) { for (const [o, a, b] of snap) { o.a = a; o.b = b; } return false; } return true;
+    },
+    /* tịnh tiến tường theo vec; tường nối ở hai đầu mút đi theo (giữ nguyên nối góc) */
+    shiftWall(id, vec) {
+      const W = this.wall(id); if (!W) return false; const oa = W.a.slice(), ob = W.b.slice(), mv = (p) => [p[0] + vec[0], p[1] + vec[1]], near = (p, q) => dist(p, q) < 2, snap = this.walls.map((o) => [o, o.a.slice(), o.b.slice()]);
+      W.a = mv(W.a); W.b = mv(W.b); for (const o of this.walls) { if (o === W) continue; if (near(o.a, oa) || near(o.a, ob)) o.a = mv(o.a); if (near(o.b, oa) || near(o.b, ob)) o.b = mv(o.b); }
+      const fits = (x) => this.length(x) > 1 && this.openingsOf(x.id).every((q) => q.t - q.w / 2 >= -0.5 && q.t + q.w / 2 <= this.length(x) + 0.5); if (!this.walls.every(fits)) { for (const [o, a, b] of snap) { o.a = a; o.b = b; } return false; } return true;
+    },
+    /* đổi khoảng cách từ tường tới đường song song ở phía side (±1 theo pháp tuyến) thành value: tường dời, đường kia đứng yên */
+    setWallGap(id, side, value, lv, z) {
+      const T = this.tempDimsWall(id, lv, z); if (!T) return false; const d = T.perp.find((x) => x.side === side); if (!d || !(value >= 0)) return false; const delta = value - d.value; return this.shiftWall(id, [-T.n[0] * side * delta, -T.n[1] * side * delta]);
+    },
+    /* đảo mặt trong / mặt ngoài của tường: đảo hướng a↔b (mặt ngoài nằm bên trái hướng a→b); cửa giữ nguyên vị trí vật lý */
+    flipWall(id) {
+      const w = this.wall(id); if (!w) return false; const L = this.length(w); [w.a, w.b] = [w.b, w.a]; const ja = w.jA, jb = w.jB; delete w.jA; delete w.jB; if (jb) w.jA = jb; if (ja) w.jB = ja;
+      for (const o of this.openingsOf(id)) { o.t = L - o.t; o.hand = -(o.hand || 1); o.swing = -(o.swing || 1); } return true;
+    },
     /* sao chép tường (cùng cửa) qua phép biến đổi điểm fn; mirror=true thì đổi hướng bản lề cửa và ext/int */
     copyWallsXf(ids, fn, mirror) {
       const map = new Map(), out = []; for (const id of ids) { const w = this.wall(id); if (!w) continue; const w2 = Object.assign({}, JSON.parse(JSON.stringify(w)), { id: this.nextId++, a: fn(w.a), b: fn(w.b) }); if (mirror) w2.loc = w.loc === 'ext' ? 'int' : w.loc === 'int' ? 'ext' : w.loc; this.walls.push(w2); map.set(id, w2.id); out.push(w2); }
