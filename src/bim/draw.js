@@ -25,6 +25,7 @@
     const out = [];
     if (vis('walls')) for (const w of doc.walls.filter(ph)) for (const s of doc.wallPieces(w)) out.push({ poly: s.poly, z0: s.z0, z1: s.z1, cls: 'wall' });
     if (vis('floors')) for (const f of doc.floors.filter(ph)) { const z = doc.floorZ(f); out.push({ poly: f.pts, z0: z.z0, z1: z.z1, cls: 'floor' }); }
+    if (vis('stairs')) for (const s of (doc.stairs || []).filter(ph)) for (const st of doc.stairGeom(s).steps) out.push({ poly: st.poly, z0: st.z0, z1: st.z1, cls: 'stair' });
     if (vis('columns')) for (const c of doc.columns.filter(ph)) { const z = doc.columnZ(c); out.push({ poly: doc.columnPolygon(c), z0: z.z0, z1: z.z1, cls: 'col' }); }
     for (const o of doc.openings.filter(ph)) {
       if (!vis(o.kind === 'door' ? 'doors' : 'windows')) continue; const g = doc.openingGeom(o); if (!g) continue; const hw = o.kind === 'door' ? 22 : 12;
@@ -44,6 +45,7 @@
     const items = [], z = doc.vrZ(lvId), cutPolys = [];
     const add = (it) => items.push(it);
     if (vis('floors')) for (const f of doc.floors.filter(ph)) { const c = doc.classZ(doc.floorZ(f), lvId, z); if (c && c !== 'beyond') add({ k: 'poly', pts: f.pts, fill: 'none', lw: 'thin' }); }
+    if (vis('stairs')) for (const s of (doc.stairs || []).filter(ph)) { const zz = doc.stairZ(s), c = doc.classZ(zz, lvId, z); if (!c || c === 'beyond') continue; const g = doc.stairGeom(s); add({ k: 'poly', pts: g.outline, fill: 'none', lw: 'proj' }); for (const st of g.steps) add({ k: 'line', a: st.poly[1], b: st.poly[2], lw: 'thin' }); add({ k: 'line', a: g.P(0, 0), b: g.P(g.L, 0), lw: 'thin' }); }
     const consider = (poly, t, cls, dem) => { const c = doc.classZ(t, lvId, z); if (c === 'cut') cutPolys.push(dem ? { pts: poly, dem: true } : poly); else if (c === 'proj') add({ k: 'poly', pts: poly, fill: 'none', lw: 'proj', dash: dem ? '1.5 1' : undefined }); };
     if (vis('walls')) for (const w of doc.walls.filter(ph)) for (const s of doc.wallPieces(w)) consider(s.poly, s, 'wall', doc.demolished(w));
     if (vis('columns')) for (const c of doc.columns.filter(ph)) consider(doc.columnPolygon(c), doc.columnZ(c), 'col', doc.demolished(c));

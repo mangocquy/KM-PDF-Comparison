@@ -179,3 +179,15 @@ test('Sàn gắn tường tự theo tường; xoay/đối xứng; giai đoạn p
   d.rotateElem('f', f, 90); assert.equal(f.bound, undefined);
   assert.equal(d.demolished({ phaseDem: 'new' }), true); assert.equal(d.demolished({}), false);
 });
+
+test('Cầu thang thẳng: số bậc, nối tầng, JSON, di chuyển/xoay', () => {
+  const d = new M.BimDoc(); const lv2 = d.addLevel ? d.addLevel('Tầng 2', 3400) : null;
+  const s = d.addStair([0, 0], [2800, 0], { w: 1000, h: 3000 }); const g = d.stairGeom(s);
+  assert.equal(g.n, 18); assert.equal(g.steps.length, 17); assert.ok(Math.abs(g.riser - 3000 / 18) < 1e-9);
+  assert.equal(g.steps[16].z1 - g.steps[0].z0, 17 * g.riser);
+  if (lv2) { d.setStair(s.id, { top: d.levels[d.levels.length - 1].id }); assert.equal(d.stairRise(s), d.levels[d.levels.length - 1].elev - d.levels[0].elev); }
+  const d2 = M.BimDoc.fromJSON(JSON.parse(JSON.stringify(d.toJSON()))); assert.equal(d2.stairs.length, 1);
+  assert.equal(d.addStair([0, 0], [10, 0]), null);
+  d.rotateElem('t', s, 90); assert.ok(Math.abs(s.a[0] - s.b[0]) < 1e-6);
+  assert.equal(d.removeStair(s.id), true);
+});
