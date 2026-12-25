@@ -3826,12 +3826,11 @@ a.btn{text-decoration:none;color:var(--text)}
     if (cal &amp;&amp; it.showLabels !== false) label(g, Lab.formatLengthMm(Cal.toMm(cal, gm.len)), gm.text, gm.angleDeg, 10 * S.zoom, col, true);
   }
   // tường: nét dày đúng độ dày thật của nhóm (bán trong suốt) + đường tim; ghi chiều dài từng đoạn
-  // gắn cửa vào nét tường gần nhất: tự biết thuộc nhóm tường nào, cửa nằm trên đường tim và quay theo phương tường
-  function placeOpening(t, p) {
-    const cal = pageCal(); if (!cal) return toast(&#39;Chưa set tỉ lệ trang nên chưa gắn cửa được&#39;, &#39;err&#39;);
-    const tol = 16 / S.vp.scale; let best = null;
+  // điểm gần nhất trên đường tim các nét tường (hoặc chỉ tường hostId): {d, q, ang, it}
+  function wallNearest(p, tol, hostId) {
+    let best = null;
     for (const it of S.doc.items(S.page)) {
-      if (it.type !== &#39;measure&#39; || it.kind !== &#39;wall&#39;) continue;
+      if (it.type !== &#39;measure&#39; || it.kind !== &#39;wall&#39; || (hostId &amp;&amp; it.id !== hostId)) continue;
       const pts = W.points(it.path, 48);
       for (let i = 0; i + 1 &lt; pts.length; i++) {
         const a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy; if (!L2) continue;
@@ -3839,13 +3838,28 @@ a.btn{text-decoration:none;color:var(--text)}
         if (d &lt;= tol &amp;&amp; (!best || d &lt; best.d)) best = { d, q, ang: Math.atan2(dy, dx), it };
       }
     }
-    if (!best) return toast(&#39;Bấm vào nét tường để gắn cửa&#39;, &#39;err&#39;);
+    return best;
+  }
+  // gắn cửa như một block: rộng đúng bằng kích thước nhập, nằm trên tường, che đoạn tường tương ứng; kéo trượt dọc tường được
+  function placeOpening(t, p) {
+    const cal = pageCal(); if (!cal) return toast(&#39;Chưa set tỉ lệ trang nên chưa gắn cửa được&#39;, &#39;err&#39;);
+    const best = wallNearest(p, 16 / S.vp.scale); if (!best) return toast(&#39;Bấm vào nét tường để gắn cửa&#39;, &#39;err&#39;);
     const df = S.doc.openDef[t === &#39;window&#39; ? &#39;window&#39; : &#39;door&#39;];
     mutate(() =&gt; { const o = S.doc.addItem(S.page, { type: &#39;measure&#39;, kind: &#39;opening&#39;, otype: t, wall: best.it.wall, host: best.it.id, pos: best.q, ang: best.ang, wMm: df.w, hMm: df.h, mpu: cal.mmPerUnit, color: t === &#39;window&#39; ? &#39;#2aa1d8&#39; : &#39;#e08a1e&#39; }); S.doc.rebuildOpening(o); });
   }
-  function drawOpening(g, it) {
-    if (!it.path) return; const col = it.color || &#39;#e08a1e&#39;, on = S.msel.includes(it.id) || (S.sel &amp;&amp; S.sel.kind === &#39;item&#39; &amp;&amp; S.sel.id === it.id);
-    el(&#39;path&#39;, { d: pathD(it.path), stroke: col, &#39;stroke-width&#39;: on ? 2.4 : 1.6, fill: col, &#39;fill-opacity&#39;: 0.55, class: &#39;hitf&#39; }, g);
+  function drawOpening(g, it, ghost) {
+    if (!it.path) return; const col = it.color || &#39;#e08a1e&#39;, on = !ghost &amp;&amp; (S.msel.includes(it.id) || (S.sel &amp;&amp; S.sel.kind === &#39;item&#39; &amp;&amp; S.sel.id === it.id));
+    const q = it.path.segments.map((sg) =&gt; toScr(sg.a)), mid = (a, b) =&gt; [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], ml = mid(q[0], q[3]), mr = mid(q[1], q[2]);
+    const poly = &#39;M&#39; + q.map((v) =&gt; v[0].toFixed(1) + &#39; &#39; + v[1].toFixed(1)).join(&#39;L&#39;) + &#39;Z&#39;, o = ghost ? { opacity: 0.6, style: &#39;pointer-events:none&#39; } : {};
+    // lớp che đoạn tường phía dưới + tô màu loại cửa
+    el(&#39;path&#39;, { d: poly, fill: &#39;#fff&#39;, &#39;fill-opacity&#39;: 0.96, stroke: &#39;none&#39;, ...o }, g);
+    el(&#39;path&#39;, { d: poly, stroke: col, &#39;stroke-width&#39;: on ? 2.6 : 1.6, fill: col, &#39;fill-opacity&#39;: 0.22, class: ghost ? &#39;&#39; : &#39;hitf&#39;, ...o }, g);
+    const ln = (a, b, w) =&gt; el(&#39;line&#39;, { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: col, &#39;stroke-width&#39;: w || 1.2, style: &#39;pointer-events:none&#39; }, g);
+    if (it.otype === &#39;window&#39;) { ln(ml, mr, 1.4); const l = (f) =&gt; [q[0][0] + (q[3][0] - q[0][0]) * f, q[0][1] + (q[3][1] - q[0][1]) * f], r = (f) =&gt; [q[1][0] + (q[2][0] - q[1][0]) * f, q[1][1] + (q[2][1] - q[1][1]) * f]; ln(l(0.3), r(0.3), 0.9); ln(l(0.7), r(0.7), 0.9); }
+    else { // cửa đi: bản lề ở đầu trái, cánh vuông góc, cung mở 90°
+      const vx = mr[0] - ml[0], vy = mr[1] - ml[1], L = Math.hypot(vx, vy) || 1, nx = -vy / L, ny = vx / L, tip = [ml[0] + nx * L, ml[1] + ny * L], cr = (tip[0] - ml[0]) * (mr[1] - ml[1]) - (tip[1] - ml[1]) * (mr[0] - ml[0]);
+      ln(ml, tip, 1.5); el(&#39;path&#39;, { d: `M${tip[0].toFixed(1)} ${tip[1].toFixed(1)}A${L.toFixed(1)} ${L.toFixed(1)} 0 0 ${cr &gt; 0 ? 1 : 0} ${mr[0].toFixed(1)} ${mr[1].toFixed(1)}`, stroke: col, &#39;stroke-width&#39;: 0.9, &#39;stroke-dasharray&#39;: &#39;3 2&#39;, fill: &#39;none&#39;, style: &#39;pointer-events:none&#39; }, g);
+    }
     const c = toScr(it.pos), px = 7 * S.zoom, t = el(&#39;text&#39;, { x: c[0], y: c[1] - 9 * S.zoom, &#39;text-anchor&#39;: &#39;middle&#39;, &#39;font-size&#39;: px, &#39;font-weight&#39;: 700, fill: col, style: &#39;stroke:#000;stroke-width:2.5px;paint-order:stroke;pointer-events:none&#39; }, g);
     t.textContent = (it.otype === &#39;window&#39; ? &#39;CS &#39; : &#39;CĐ &#39;) + it.wMm + &#39;×&#39; + it.hMm;
   }
@@ -3944,7 +3958,9 @@ a.btn{text-decoration:none;color:var(--text)}
         const t = el(&#39;text&#39;, { x: q[0], y: q[1], &#39;text-anchor&#39;: &#39;middle&#39;, &#39;dominant-baseline&#39;: &#39;central&#39;, &#39;font-size&#39;: r * 1.15, &#39;font-weight&#39;: 700, fill: &#39;#000&#39;, style: &#39;stroke:none&#39; }, c); t.textContent = String(pt.n);
       }
     }
+    const ops = []; // cửa vẽ sau cùng để nằm trên tường và che đoạn tường tương ứng
     for (const it of S.doc.items(S.page)) {
+      if (it.type === &#39;measure&#39; &amp;&amp; it.kind === &#39;opening&#39;) { ops.push(it); continue; }
       const g = el(&#39;g&#39;, { &#39;data-kind&#39;: &#39;item&#39;, &#39;data-id&#39;: it.id }, root);
       if (it.type === &#39;measure&#39;) {
         if (it.kind === &#39;count&#39;) {
@@ -3955,9 +3971,13 @@ a.btn{text-decoration:none;color:var(--text)}
         }
         else if (it.kind === &#39;dim&#39;) drawDim(g, it, cal);
         else if (it.kind === &#39;wall&#39;) drawWall(g, it, cal);
-        else if (it.kind === &#39;opening&#39;) drawOpening(g, it);
         else drawPathItem(g, it.path, it.color, it.kind === &#39;area&#39;, cal, it.showLabels, it.kind === &#39;area&#39;);
       } else drawMarkup(g, it);
+    }
+    for (const it of ops) drawOpening(el(&#39;g&#39;, { &#39;data-kind&#39;: &#39;item&#39;, &#39;data-id&#39;: it.id }, root), it);
+    if ((S.tool === &#39;door&#39; || S.tool === &#39;window&#39;) &amp;&amp; S.cursor &amp;&amp; cal) { // bản xem trước: block cửa bám theo tường gần con trỏ
+      const b = wallNearest(S.cursor, 16 / S.vp.scale), df = S.doc.openDef[S.tool];
+      if (b) { const gh = { pos: b.q, ang: b.ang, wall: b.it.wall, wMm: df.w, hMm: df.h, mpu: cal.mmPerUnit, otype: S.tool, color: S.tool === &#39;window&#39; ? &#39;#2aa1d8&#39; : &#39;#e08a1e&#39; }; S.doc.rebuildOpening(gh); drawOpening(el(&#39;g&#39;, {}, root), gh, true); }
     }
     drawTable(root);
     // chọn + tay cầm
@@ -4050,6 +4070,11 @@ a.btn{text-decoration:none;color:var(--text)}
   function moveObj(k, dx, dy) {
     if (k.kind === &#39;zone&#39;) { const z = S.doc.zones.zones.find((x) =&gt; x.id === k.id); if (z) { shiftPath(z.outer, dx, dy); (z.holes || []).forEach((h) =&gt; shiftPath(h, dx, dy)); } return; }
     const it = S.doc.findItem(k.id); if (!it) return;
+    if (it.kind === &#39;opening&#39;) { // cửa chỉ trượt dọc theo tường chủ; nếu tường chủ cũng đang được chọn thì đi theo tường
+      const host = S.doc.findItem(it.host), inSel = host &amp;&amp; curSet().some((x) =&gt; x.kind === &#39;item&#39; &amp;&amp; x.id === host.id);
+      if (host &amp;&amp; !inSel) { const b = wallNearest([it.pos[0] + dx, it.pos[1] + dy], Infinity, host.id); if (b) { it.pos = b.q; it.ang = b.ang; S.doc.rebuildOpening(it); } return; }
+    }
+    if (it.kind === &#39;wall&#39;) { const sel = curSet(); for (const o of S.doc.items(S.page)) if (o.type === &#39;measure&#39; &amp;&amp; o.kind === &#39;opening&#39; &amp;&amp; o.host === it.id &amp;&amp; !sel.some((x) =&gt; x.kind === &#39;item&#39; &amp;&amp; x.id === o.id)) { shiftPath(o.path, dx, dy); o.pos = [o.pos[0] + dx, o.pos[1] + dy]; } } // cửa đi theo tường khi dời tường
     if (it.path) shiftPath(it.path, dx, dy);
     for (const f of [&#39;pos&#39;, &#39;a&#39;, &#39;b&#39;, &#39;k&#39;]) if (it[f]) it[f] = [it[f][0] + dx, it[f][1] + dy];
     if (it.rect) it.rect = [it.rect[0] + dx, it.rect[1] + dy, it.rect[2] + dx, it.rect[3] + dy];
@@ -4465,7 +4490,7 @@ a.btn{text-decoration:none;color:var(--text)}
     S.cursor = eventPt(e);
     const hintChanged = (S.hint ? S.hint.p.join() + S.hint.kind : &#39;&#39;) !== prevHint;
     const cal = pageCal(); $(&#39;#stScale&#39;).textContent = cal ? &#39;Tỉ lệ 1:&#39; + Math.round(cal.mmPerUnit / (25.4 / 72)) : &#39;Chưa chỉnh tỉ lệ&#39;;
-    if (S.draft || S.calPts || S.dim || S.press || S.anchor || (hintChanged &amp;&amp; S.tool !== &#39;select&#39;)) drawOverlay();
+    if (S.draft || S.calPts || S.dim || S.press || S.anchor || (hintChanged &amp;&amp; S.tool !== &#39;select&#39;) || S.tool === &#39;door&#39; || S.tool === &#39;window&#39;) drawOverlay();
   }
   function onUp(e) {
     if (S.box) {

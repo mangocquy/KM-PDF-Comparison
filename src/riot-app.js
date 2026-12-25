@@ -333,12 +333,11 @@
     if (cal && it.showLabels !== false) label(g, Lab.formatLengthMm(Cal.toMm(cal, gm.len)), gm.text, gm.angleDeg, 10 * S.zoom, col, true);
   }
   // tường: nét dày đúng độ dày thật của nhóm (bán trong suốt) + đường tim; ghi chiều dài từng đoạn
-  // gắn cửa vào nét tường gần nhất: tự biết thuộc nhóm tường nào, cửa nằm trên đường tim và quay theo phương tường
-  function placeOpening(t, p) {
-    const cal = pageCal(); if (!cal) return toast('Chưa set tỉ lệ trang nên chưa gắn cửa được', 'err');
-    const tol = 16 / S.vp.scale; let best = null;
+  // điểm gần nhất trên đường tim các nét tường (hoặc chỉ tường hostId): {d, q, ang, it}
+  function wallNearest(p, tol, hostId) {
+    let best = null;
     for (const it of S.doc.items(S.page)) {
-      if (it.type !== 'measure' || it.kind !== 'wall') continue;
+      if (it.type !== 'measure' || it.kind !== 'wall' || (hostId && it.id !== hostId)) continue;
       const pts = W.points(it.path, 48);
       for (let i = 0; i + 1 < pts.length; i++) {
         const a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy; if (!L2) continue;
@@ -346,13 +345,28 @@
         if (d <= tol && (!best || d < best.d)) best = { d, q, ang: Math.atan2(dy, dx), it };
       }
     }
-    if (!best) return toast('Bấm vào nét tường để gắn cửa', 'err');
+    return best;
+  }
+  // gắn cửa như một block: rộng đúng bằng kích thước nhập, nằm trên tường, che đoạn tường tương ứng; kéo trượt dọc tường được
+  function placeOpening(t, p) {
+    const cal = pageCal(); if (!cal) return toast('Chưa set tỉ lệ trang nên chưa gắn cửa được', 'err');
+    const best = wallNearest(p, 16 / S.vp.scale); if (!best) return toast('Bấm vào nét tường để gắn cửa', 'err');
     const df = S.doc.openDef[t === 'window' ? 'window' : 'door'];
     mutate(() => { const o = S.doc.addItem(S.page, { type: 'measure', kind: 'opening', otype: t, wall: best.it.wall, host: best.it.id, pos: best.q, ang: best.ang, wMm: df.w, hMm: df.h, mpu: cal.mmPerUnit, color: t === 'window' ? '#2aa1d8' : '#e08a1e' }); S.doc.rebuildOpening(o); });
   }
-  function drawOpening(g, it) {
-    if (!it.path) return; const col = it.color || '#e08a1e', on = S.msel.includes(it.id) || (S.sel && S.sel.kind === 'item' && S.sel.id === it.id);
-    el('path', { d: pathD(it.path), stroke: col, 'stroke-width': on ? 2.4 : 1.6, fill: col, 'fill-opacity': 0.55, class: 'hitf' }, g);
+  function drawOpening(g, it, ghost) {
+    if (!it.path) return; const col = it.color || '#e08a1e', on = !ghost && (S.msel.includes(it.id) || (S.sel && S.sel.kind === 'item' && S.sel.id === it.id));
+    const q = it.path.segments.map((sg) => toScr(sg.a)), mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], ml = mid(q[0], q[3]), mr = mid(q[1], q[2]);
+    const poly = 'M' + q.map((v) => v[0].toFixed(1) + ' ' + v[1].toFixed(1)).join('L') + 'Z', o = ghost ? { opacity: 0.6, style: 'pointer-events:none' } : {};
+    // lớp che đoạn tường phía dưới + tô màu loại cửa
+    el('path', { d: poly, fill: '#fff', 'fill-opacity': 0.96, stroke: 'none', ...o }, g);
+    el('path', { d: poly, stroke: col, 'stroke-width': on ? 2.6 : 1.6, fill: col, 'fill-opacity': 0.22, class: ghost ? '' : 'hitf', ...o }, g);
+    const ln = (a, b, w) => el('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: col, 'stroke-width': w || 1.2, style: 'pointer-events:none' }, g);
+    if (it.otype === 'window') { ln(ml, mr, 1.4); const l = (f) => [q[0][0] + (q[3][0] - q[0][0]) * f, q[0][1] + (q[3][1] - q[0][1]) * f], r = (f) => [q[1][0] + (q[2][0] - q[1][0]) * f, q[1][1] + (q[2][1] - q[1][1]) * f]; ln(l(0.3), r(0.3), 0.9); ln(l(0.7), r(0.7), 0.9); }
+    else { // cửa đi: bản lề ở đầu trái, cánh vuông góc, cung mở 90°
+      const vx = mr[0] - ml[0], vy = mr[1] - ml[1], L = Math.hypot(vx, vy) || 1, nx = -vy / L, ny = vx / L, tip = [ml[0] + nx * L, ml[1] + ny * L], cr = (tip[0] - ml[0]) * (mr[1] - ml[1]) - (tip[1] - ml[1]) * (mr[0] - ml[0]);
+      ln(ml, tip, 1.5); el('path', { d: `M${tip[0].toFixed(1)} ${tip[1].toFixed(1)}A${L.toFixed(1)} ${L.toFixed(1)} 0 0 ${cr > 0 ? 1 : 0} ${mr[0].toFixed(1)} ${mr[1].toFixed(1)}`, stroke: col, 'stroke-width': 0.9, 'stroke-dasharray': '3 2', fill: 'none', style: 'pointer-events:none' }, g);
+    }
     const c = toScr(it.pos), px = 7 * S.zoom, t = el('text', { x: c[0], y: c[1] - 9 * S.zoom, 'text-anchor': 'middle', 'font-size': px, 'font-weight': 700, fill: col, style: 'stroke:#000;stroke-width:2.5px;paint-order:stroke;pointer-events:none' }, g);
     t.textContent = (it.otype === 'window' ? 'CS ' : 'CĐ ') + it.wMm + '×' + it.hMm;
   }
@@ -451,7 +465,9 @@
         const t = el('text', { x: q[0], y: q[1], 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': r * 1.15, 'font-weight': 700, fill: '#000', style: 'stroke:none' }, c); t.textContent = String(pt.n);
       }
     }
+    const ops = []; // cửa vẽ sau cùng để nằm trên tường và che đoạn tường tương ứng
     for (const it of S.doc.items(S.page)) {
+      if (it.type === 'measure' && it.kind === 'opening') { ops.push(it); continue; }
       const g = el('g', { 'data-kind': 'item', 'data-id': it.id }, root);
       if (it.type === 'measure') {
         if (it.kind === 'count') {
@@ -462,9 +478,13 @@
         }
         else if (it.kind === 'dim') drawDim(g, it, cal);
         else if (it.kind === 'wall') drawWall(g, it, cal);
-        else if (it.kind === 'opening') drawOpening(g, it);
         else drawPathItem(g, it.path, it.color, it.kind === 'area', cal, it.showLabels, it.kind === 'area');
       } else drawMarkup(g, it);
+    }
+    for (const it of ops) drawOpening(el('g', { 'data-kind': 'item', 'data-id': it.id }, root), it);
+    if ((S.tool === 'door' || S.tool === 'window') && S.cursor && cal) { // bản xem trước: block cửa bám theo tường gần con trỏ
+      const b = wallNearest(S.cursor, 16 / S.vp.scale), df = S.doc.openDef[S.tool];
+      if (b) { const gh = { pos: b.q, ang: b.ang, wall: b.it.wall, wMm: df.w, hMm: df.h, mpu: cal.mmPerUnit, otype: S.tool, color: S.tool === 'window' ? '#2aa1d8' : '#e08a1e' }; S.doc.rebuildOpening(gh); drawOpening(el('g', {}, root), gh, true); }
     }
     drawTable(root);
     // chọn + tay cầm
@@ -557,6 +577,11 @@
   function moveObj(k, dx, dy) {
     if (k.kind === 'zone') { const z = S.doc.zones.zones.find((x) => x.id === k.id); if (z) { shiftPath(z.outer, dx, dy); (z.holes || []).forEach((h) => shiftPath(h, dx, dy)); } return; }
     const it = S.doc.findItem(k.id); if (!it) return;
+    if (it.kind === 'opening') { // cửa chỉ trượt dọc theo tường chủ; nếu tường chủ cũng đang được chọn thì đi theo tường
+      const host = S.doc.findItem(it.host), inSel = host && curSet().some((x) => x.kind === 'item' && x.id === host.id);
+      if (host && !inSel) { const b = wallNearest([it.pos[0] + dx, it.pos[1] + dy], Infinity, host.id); if (b) { it.pos = b.q; it.ang = b.ang; S.doc.rebuildOpening(it); } return; }
+    }
+    if (it.kind === 'wall') { const sel = curSet(); for (const o of S.doc.items(S.page)) if (o.type === 'measure' && o.kind === 'opening' && o.host === it.id && !sel.some((x) => x.kind === 'item' && x.id === o.id)) { shiftPath(o.path, dx, dy); o.pos = [o.pos[0] + dx, o.pos[1] + dy]; } } // cửa đi theo tường khi dời tường
     if (it.path) shiftPath(it.path, dx, dy);
     for (const f of ['pos', 'a', 'b', 'k']) if (it[f]) it[f] = [it[f][0] + dx, it[f][1] + dy];
     if (it.rect) it.rect = [it.rect[0] + dx, it.rect[1] + dy, it.rect[2] + dx, it.rect[3] + dy];
@@ -972,7 +997,7 @@
     S.cursor = eventPt(e);
     const hintChanged = (S.hint ? S.hint.p.join() + S.hint.kind : '') !== prevHint;
     const cal = pageCal(); $('#stScale').textContent = cal ? 'Tỉ lệ 1:' + Math.round(cal.mmPerUnit / (25.4 / 72)) : 'Chưa chỉnh tỉ lệ';
-    if (S.draft || S.calPts || S.dim || S.press || S.anchor || (hintChanged && S.tool !== 'select')) drawOverlay();
+    if (S.draft || S.calPts || S.dim || S.press || S.anchor || (hintChanged && S.tool !== 'select') || S.tool === 'door' || S.tool === 'window') drawOverlay();
   }
   function onUp(e) {
     if (S.box) {
