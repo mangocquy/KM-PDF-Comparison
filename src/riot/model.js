@@ -230,12 +230,12 @@
   function zoneFlat(zt, fmtA, fmtL, opt) { const o = Object.assign({ area: true, points: true, total: true }, opt || {}), out = []; for (const r of zt.rows) { out.push({ name: r.name, color: r.color, value: o.area ? fmtA(r.areaM2) : '', header: true }); if (o.points) for (const e of r.edges || []) out.push({ name: '  Điểm ' + e.label, color: r.color, value: fmtL(e.m), sub: true }); } return out; }
   /** bảng thống kê tường: Nhóm tường | Dày | Dài | Cao | Diện tích thực (đã trừ cửa); fmt2(v) định dạng số 2 lẻ */
   function wallSpec(wt, f2) {
-    const rows = wt.groups.filter((r) => r.count).map((r) => ({ color: r.color, cells: [r.name, String(r.thickMm), f2(r.lengthMm / 1000), f2(r.heightMm / 1000), f2(r.netAreaM2)] }));
+    const rows = wt.groups.filter((r) => r.count).map((r) => ({ cells: [r.name, String(r.thickMm), f2(r.lengthMm / 1000), f2(r.heightMm / 1000), f2(r.netAreaM2)] }));
     return { cols: [88, 48, 46, 42, 66], align: ['l', 'r', 'r', 'r', 'r'], headers: ['Nhóm tường', 'Dày (mm)', 'Dài (m)', 'Cao (m)', 'DT thực (m²)'], rows, total: ['Tổng', '', f2(wt.totalLengthMm / 1000), '', f2(wt.totalNetAreaM2)] };
   }
   /** bảng thống kê cửa: STT | Loại cửa (mã) | Kích thước | Số lượng — chỉ các nhóm có cửa */
   function openSpec(types) {
-    const used = types.filter((t) => t.count), rows = used.map((t, i) => ({ color: t.otype === 'window' ? '#3b82c4' : '#d9822b', cells: [String(i + 1), t.name + ' (' + t.code + ')', t.wMm + ' x ' + t.hMm, String(t.count)] }));
+    const used = types.filter((t) => t.count), rows = used.map((t, i) => ({ cells: [String(i + 1), t.name + ' (' + t.code + ')', t.wMm + ' x ' + t.hMm, String(t.count)] }));
     return { cols: [28, 112, 70, 40], align: ['l', 'l', 'r', 'r'], headers: ['STT', 'Loại cửa', 'Kích thước', 'SL'], rows, total: ['Tổng', '', '', String(used.reduce((a, t) => a + t.count, 0))] };
   }
   const api = { RiotDoc, VERSION, zoneFlat, wallSpec, openSpec };

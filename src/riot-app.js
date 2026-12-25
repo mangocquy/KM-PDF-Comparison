@@ -507,7 +507,7 @@
     const tx = (str, col, yy, h, bold, right) => { const cx = x0[0] + cols.slice(0, col).reduce((a, b) => a + b, 0) * z; const t = el('text', { x: right ? cx + cols[col] * z - 5 * z : cx + 5 * z, y: yy + h / 2, 'dominant-baseline': 'central', 'text-anchor': right ? 'end' : 'start', 'font-size': 9 * z, 'font-weight': bold ? 700 : 400, fill: '#000', style: 'pointer-events:none;stroke:none' }, g); t.textContent = str; };
     el('rect', { x: x0[0], y, width: Wd, height: hh + rh * (rows.length + (hasTot ? 1 : 0)), fill: '#fff', stroke: '#8c8c8c', 'stroke-width': 0.6, class: 'hitf' }, g);
     headers.forEach((h, c) => tx(h, c, y, hh, true, alg[c] === 'r')); y += hh;
-    for (const r of rows) { el('rect', { x: x0[0], y, width: Wd, height: rh, fill: r.color, 'fill-opacity': r.header ? 0.6 : 0.35, stroke: '#8c8c8c', 'stroke-width': 0.6, style: 'pointer-events:none' }, g); const cs = r.cells || [r.name, r.value]; cs.forEach((c, k) => tx(c, k, y, rh, !!r.header, alg[k] === 'r')); y += rh; }
+    for (const r of rows) { el('rect', { x: x0[0], y, width: Wd, height: rh, fill: r.color || 'none', 'fill-opacity': r.header ? 0.6 : 0.35, stroke: '#8c8c8c', 'stroke-width': 0.6, style: 'pointer-events:none' }, g); const cs = r.cells || [r.name, r.value]; cs.forEach((c, k) => tx(c, k, y, rh, !!r.header, alg[k] === 'r')); y += rh; }
     if (hasTot) { el('rect', { x: x0[0], y, width: Wd, height: rh, fill: 'none', stroke: '#8c8c8c', 'stroke-width': 0.6, style: 'pointer-events:none' }, g); const tc = Array.isArray(totalText) ? totalText : ['Tổng', totalText]; tc.forEach((c, k) => { if (c !== '') tx(c, k, y, rh, true, alg[k] === 'r'); }); }
     for (let c = 1, cx = 0; c < cols.length; c++) { cx += cols[c - 1]; el('line', { x1: x0[0] + cx * z, y1: x0[1], x2: x0[0] + cx * z, y2: y + (hasTot ? rh : 0), stroke: '#8c8c8c', 'stroke-width': 0.6, style: 'pointer-events:none' }, g); }
   }
@@ -517,9 +517,9 @@
     const lt = S.doc.ltable[S.page];
     if (lt) { const t = S.doc.lineTable(lt.all ? null : S.page); drawStatTable(root, 'ltable', lt, ['Đường line', 'Chiều dài (m)'], t.rows.length ? t.flat.map((r) => ({ header: r.header, name: r.name, color: r.color, value: fmtM(r.mm).replace(' m', '') })) : [{ name: '(chưa có đường line nào)', color: '#9aa0a6', value: '0,00' }], fmtM(t.totalMm).replace(' m', '')); }
     const wtb = S.doc.wtable[S.page];
-    if (wtb) { const sp = Model.wallSpec(S.doc.wallTable(wtb.all ? null : S.page), (v) => v.toFixed(2).replace('.', ',')); drawStatTable(root, 'wtable', wtb, sp.headers, sp.rows.length ? sp.rows : [{ cells: ['(chưa có tường nào)', '', '', '', ''], color: '#9aa0a6' }], sp.total, sp); }
+    if (wtb) { const sp = Model.wallSpec(S.doc.wallTable(wtb.all ? null : S.page), (v) => v.toFixed(2).replace('.', ',')); drawStatTable(root, 'wtable', wtb, sp.headers, sp.rows.length ? sp.rows : [{ cells: ['(chưa có tường nào)', '', '', '', ''] }], sp.total, sp); }
     const otb = S.doc.otable[S.page];
-    if (otb) { const sp = Model.openSpec(S.doc.openTypes(otb.all ? null : S.page)); drawStatTable(root, 'otable', otb, sp.headers, sp.rows.length ? sp.rows : [{ cells: ['', '(chưa có cửa nào)', '', ''], color: '#9aa0a6' }], sp.total, sp); }
+    if (otb) { const sp = Model.openSpec(S.doc.openTypes(otb.all ? null : S.page)); drawStatTable(root, 'otable', otb, sp.headers, sp.rows.length ? sp.rows : [{ cells: ['', '(chưa có cửa nào)', '', ''] }], sp.total, sp); }
     const pt = S.doc.ptable[S.page];
     if (pt) { const t = S.doc.pointTable(pt.all ? null : S.page); drawStatTable(root, 'ptable', pt, ['Nhóm điểm', 'Số lượng'], t.rows.length ? t.flat.map((r) => ({ header: r.header, name: r.name, color: r.color, value: String(r.count) })) : [{ name: '(chưa có điểm nào)', color: '#9aa0a6', value: '0' }], String(t.total)); }
   }

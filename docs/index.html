@@ -3176,12 +3176,12 @@ a.btn{text-decoration:none;color:var(--text)}
   function zoneFlat(zt, fmtA, fmtL, opt) { const o = Object.assign({ area: true, points: true, total: true }, opt || {}), out = []; for (const r of zt.rows) { out.push({ name: r.name, color: r.color, value: o.area ? fmtA(r.areaM2) : &#39;&#39;, header: true }); if (o.points) for (const e of r.edges || []) out.push({ name: &#39;  Điểm &#39; + e.label, color: r.color, value: fmtL(e.m), sub: true }); } return out; }
   /** bảng thống kê tường: Nhóm tường | Dày | Dài | Cao | Diện tích thực (đã trừ cửa); fmt2(v) định dạng số 2 lẻ */
   function wallSpec(wt, f2) {
-    const rows = wt.groups.filter((r) =&gt; r.count).map((r) =&gt; ({ color: r.color, cells: [r.name, String(r.thickMm), f2(r.lengthMm / 1000), f2(r.heightMm / 1000), f2(r.netAreaM2)] }));
+    const rows = wt.groups.filter((r) =&gt; r.count).map((r) =&gt; ({ cells: [r.name, String(r.thickMm), f2(r.lengthMm / 1000), f2(r.heightMm / 1000), f2(r.netAreaM2)] }));
     return { cols: [88, 48, 46, 42, 66], align: [&#39;l&#39;, &#39;r&#39;, &#39;r&#39;, &#39;r&#39;, &#39;r&#39;], headers: [&#39;Nhóm tường&#39;, &#39;Dày (mm)&#39;, &#39;Dài (m)&#39;, &#39;Cao (m)&#39;, &#39;DT thực (m²)&#39;], rows, total: [&#39;Tổng&#39;, &#39;&#39;, f2(wt.totalLengthMm / 1000), &#39;&#39;, f2(wt.totalNetAreaM2)] };
   }
   /** bảng thống kê cửa: STT | Loại cửa (mã) | Kích thước | Số lượng — chỉ các nhóm có cửa */
   function openSpec(types) {
-    const used = types.filter((t) =&gt; t.count), rows = used.map((t, i) =&gt; ({ color: t.otype === &#39;window&#39; ? &#39;#3b82c4&#39; : &#39;#d9822b&#39;, cells: [String(i + 1), t.name + &#39; (&#39; + t.code + &#39;)&#39;, t.wMm + &#39; x &#39; + t.hMm, String(t.count)] }));
+    const used = types.filter((t) =&gt; t.count), rows = used.map((t, i) =&gt; ({ cells: [String(i + 1), t.name + &#39; (&#39; + t.code + &#39;)&#39;, t.wMm + &#39; x &#39; + t.hMm, String(t.count)] }));
     return { cols: [28, 112, 70, 40], align: [&#39;l&#39;, &#39;l&#39;, &#39;r&#39;, &#39;r&#39;], headers: [&#39;STT&#39;, &#39;Loại cửa&#39;, &#39;Kích thước&#39;, &#39;SL&#39;], rows, total: [&#39;Tổng&#39;, &#39;&#39;, &#39;&#39;, String(used.reduce((a, t) =&gt; a + t.count, 0))] };
   }
   const api = { RiotDoc, VERSION, zoneFlat, wallSpec, openSpec };
@@ -3513,8 +3513,8 @@ a.btn{text-decoration:none;color:var(--text)}
       let yy = yTop;
       for (let c = 0; c &lt; headers.length; c++) await cell(headers[c], c, yy, hdrH, true, alg[c] === &#39;r&#39;); yy -= hdrH;
       for (const r of rows) {
-        fills += `${rgbOps(r.color)}\n${n2(x0)} ${n2(yy - rowH)} ${n2(W)} ${n2(rowH)} re f\n`;
-        if (r.header) fills += `${n2(x0)} ${n2(yy - rowH)} ${n2(W)} ${n2(rowH)} re f\n`; // tiêu đề nhóm đậm hơn
+        if (r.color) fills += `${rgbOps(r.color)}\n${n2(x0)} ${n2(yy - rowH)} ${n2(W)} ${n2(rowH)} re f\n`;
+        if (r.color &amp;&amp; r.header) fills += `${n2(x0)} ${n2(yy - rowH)} ${n2(W)} ${n2(rowH)} re f\n`; // tiêu đề nhóm đậm hơn
         const cs = r.cells || [r.name, r.value]; for (let c = 0; c &lt; cs.length; c++) await cell(cs[c], c, yy, rowH, !!r.header, alg[c] === &#39;r&#39;); yy -= rowH;
       }
       if (hasTot) { const tc = Array.isArray(totalText) ? totalText : [&#39;Tổng&#39;, totalText]; for (let c = 0; c &lt; tc.length; c++) if (tc[c] !== &#39;&#39;) await cell(tc[c], c, yy, rowH, true, alg[c] === &#39;r&#39;); yy -= rowH; }
@@ -4070,7 +4070,7 @@ a.btn{text-decoration:none;color:var(--text)}
     const tx = (str, col, yy, h, bold, right) =&gt; { const cx = x0[0] + cols.slice(0, col).reduce((a, b) =&gt; a + b, 0) * z; const t = el(&#39;text&#39;, { x: right ? cx + cols[col] * z - 5 * z : cx + 5 * z, y: yy + h / 2, &#39;dominant-baseline&#39;: &#39;central&#39;, &#39;text-anchor&#39;: right ? &#39;end&#39; : &#39;start&#39;, &#39;font-size&#39;: 9 * z, &#39;font-weight&#39;: bold ? 700 : 400, fill: &#39;#000&#39;, style: &#39;pointer-events:none;stroke:none&#39; }, g); t.textContent = str; };
     el(&#39;rect&#39;, { x: x0[0], y, width: Wd, height: hh + rh * (rows.length + (hasTot ? 1 : 0)), fill: &#39;#fff&#39;, stroke: &#39;#8c8c8c&#39;, &#39;stroke-width&#39;: 0.6, class: &#39;hitf&#39; }, g);
     headers.forEach((h, c) =&gt; tx(h, c, y, hh, true, alg[c] === &#39;r&#39;)); y += hh;
-    for (const r of rows) { el(&#39;rect&#39;, { x: x0[0], y, width: Wd, height: rh, fill: r.color, &#39;fill-opacity&#39;: r.header ? 0.6 : 0.35, stroke: &#39;#8c8c8c&#39;, &#39;stroke-width&#39;: 0.6, style: &#39;pointer-events:none&#39; }, g); const cs = r.cells || [r.name, r.value]; cs.forEach((c, k) =&gt; tx(c, k, y, rh, !!r.header, alg[k] === &#39;r&#39;)); y += rh; }
+    for (const r of rows) { el(&#39;rect&#39;, { x: x0[0], y, width: Wd, height: rh, fill: r.color || &#39;none&#39;, &#39;fill-opacity&#39;: r.header ? 0.6 : 0.35, stroke: &#39;#8c8c8c&#39;, &#39;stroke-width&#39;: 0.6, style: &#39;pointer-events:none&#39; }, g); const cs = r.cells || [r.name, r.value]; cs.forEach((c, k) =&gt; tx(c, k, y, rh, !!r.header, alg[k] === &#39;r&#39;)); y += rh; }
     if (hasTot) { el(&#39;rect&#39;, { x: x0[0], y, width: Wd, height: rh, fill: &#39;none&#39;, stroke: &#39;#8c8c8c&#39;, &#39;stroke-width&#39;: 0.6, style: &#39;pointer-events:none&#39; }, g); const tc = Array.isArray(totalText) ? totalText : [&#39;Tổng&#39;, totalText]; tc.forEach((c, k) =&gt; { if (c !== &#39;&#39;) tx(c, k, y, rh, true, alg[k] === &#39;r&#39;); }); }
     for (let c = 1, cx = 0; c &lt; cols.length; c++) { cx += cols[c - 1]; el(&#39;line&#39;, { x1: x0[0] + cx * z, y1: x0[1], x2: x0[0] + cx * z, y2: y + (hasTot ? rh : 0), stroke: &#39;#8c8c8c&#39;, &#39;stroke-width&#39;: 0.6, style: &#39;pointer-events:none&#39; }, g); }
   }
@@ -4080,9 +4080,9 @@ a.btn{text-decoration:none;color:var(--text)}
     const lt = S.doc.ltable[S.page];
     if (lt) { const t = S.doc.lineTable(lt.all ? null : S.page); drawStatTable(root, &#39;ltable&#39;, lt, [&#39;Đường line&#39;, &#39;Chiều dài (m)&#39;], t.rows.length ? t.flat.map((r) =&gt; ({ header: r.header, name: r.name, color: r.color, value: fmtM(r.mm).replace(&#39; m&#39;, &#39;&#39;) })) : [{ name: &#39;(chưa có đường line nào)&#39;, color: &#39;#9aa0a6&#39;, value: &#39;0,00&#39; }], fmtM(t.totalMm).replace(&#39; m&#39;, &#39;&#39;)); }
     const wtb = S.doc.wtable[S.page];
-    if (wtb) { const sp = Model.wallSpec(S.doc.wallTable(wtb.all ? null : S.page), (v) =&gt; v.toFixed(2).replace(&#39;.&#39;, &#39;,&#39;)); drawStatTable(root, &#39;wtable&#39;, wtb, sp.headers, sp.rows.length ? sp.rows : [{ cells: [&#39;(chưa có tường nào)&#39;, &#39;&#39;, &#39;&#39;, &#39;&#39;, &#39;&#39;], color: &#39;#9aa0a6&#39; }], sp.total, sp); }
+    if (wtb) { const sp = Model.wallSpec(S.doc.wallTable(wtb.all ? null : S.page), (v) =&gt; v.toFixed(2).replace(&#39;.&#39;, &#39;,&#39;)); drawStatTable(root, &#39;wtable&#39;, wtb, sp.headers, sp.rows.length ? sp.rows : [{ cells: [&#39;(chưa có tường nào)&#39;, &#39;&#39;, &#39;&#39;, &#39;&#39;, &#39;&#39;] }], sp.total, sp); }
     const otb = S.doc.otable[S.page];
-    if (otb) { const sp = Model.openSpec(S.doc.openTypes(otb.all ? null : S.page)); drawStatTable(root, &#39;otable&#39;, otb, sp.headers, sp.rows.length ? sp.rows : [{ cells: [&#39;&#39;, &#39;(chưa có cửa nào)&#39;, &#39;&#39;, &#39;&#39;], color: &#39;#9aa0a6&#39; }], sp.total, sp); }
+    if (otb) { const sp = Model.openSpec(S.doc.openTypes(otb.all ? null : S.page)); drawStatTable(root, &#39;otable&#39;, otb, sp.headers, sp.rows.length ? sp.rows : [{ cells: [&#39;&#39;, &#39;(chưa có cửa nào)&#39;, &#39;&#39;, &#39;&#39;] }], sp.total, sp); }
     const pt = S.doc.ptable[S.page];
     if (pt) { const t = S.doc.pointTable(pt.all ? null : S.page); drawStatTable(root, &#39;ptable&#39;, pt, [&#39;Nhóm điểm&#39;, &#39;Số lượng&#39;], t.rows.length ? t.flat.map((r) =&gt; ({ header: r.header, name: r.name, color: r.color, value: String(r.count) })) : [{ name: &#39;(chưa có điểm nào)&#39;, color: &#39;#9aa0a6&#39;, value: &#39;0&#39; }], String(t.total)); }
   }

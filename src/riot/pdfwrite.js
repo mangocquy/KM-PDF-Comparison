@@ -292,8 +292,8 @@
       let yy = yTop;
       for (let c = 0; c < headers.length; c++) await cell(headers[c], c, yy, hdrH, true, alg[c] === 'r'); yy -= hdrH;
       for (const r of rows) {
-        fills += `${rgbOps(r.color)}\n${n2(x0)} ${n2(yy - rowH)} ${n2(W)} ${n2(rowH)} re f\n`;
-        if (r.header) fills += `${n2(x0)} ${n2(yy - rowH)} ${n2(W)} ${n2(rowH)} re f\n`; // tiêu đề nhóm đậm hơn
+        if (r.color) fills += `${rgbOps(r.color)}\n${n2(x0)} ${n2(yy - rowH)} ${n2(W)} ${n2(rowH)} re f\n`;
+        if (r.color && r.header) fills += `${n2(x0)} ${n2(yy - rowH)} ${n2(W)} ${n2(rowH)} re f\n`; // tiêu đề nhóm đậm hơn
         const cs = r.cells || [r.name, r.value]; for (let c = 0; c < cs.length; c++) await cell(cs[c], c, yy, rowH, !!r.header, alg[c] === 'r'); yy -= rowH;
       }
       if (hasTot) { const tc = Array.isArray(totalText) ? totalText : ['Tổng', totalText]; for (let c = 0; c < tc.length; c++) if (tc[c] !== '') await cell(tc[c], c, yy, rowH, true, alg[c] === 'r'); yy -= rowH; }
