@@ -1131,7 +1131,7 @@
     ptable: '<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M3 10h18M12 10v9"/><circle cx="7.5" cy="14.5" r="1.4" fill="currentColor"/><circle cx="16.5" cy="14.5" r="1.4" fill="currentColor"/>',
     table: '<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M3 10h18M3 14.5h18M12 10v9"/>',
   };
-  const TOOL_LABEL = { length: 'Đường line', ltable: 'Bảng đường line', dim: 'Kích thước', count: 'Điểm', ptable: 'Bảng điểm', table: 'Bảng Zone', rect: 'Chữ nhật', ellipse: 'Elip', cloud: 'Mây', arrow: 'Mũi tên', highlight: 'Tô sáng', ink: 'Vẽ tay', text: 'Chữ', textbox: 'Textbox', callout: 'Callout', table: 'Bảng' };
+  const TOOL_LABEL = { zone: 'Diện tích', hole: 'Lỗ mở', length: 'Đường line', ltable: 'Bảng đường line', dim: 'Kích thước', count: 'Điểm', ptable: 'Bảng điểm', table: 'Bảng Zone', rect: 'Chữ nhật', ellipse: 'Elip', cloud: 'Mây', arrow: 'Mũi tên', highlight: 'Tô sáng', ink: 'Vẽ tay', text: 'Chữ', textbox: 'Textbox', callout: 'Callout', table: 'Bảng' };
   // nút nhóm kiểu Photoshop: bấm = chữ nhật mặc định; giữ ~2 giây = menu Zigzag / Tròn / Chữ nhật
   function groupButton(b, tool) {
     b.classList.add('grp'); let timer = null, held = false;

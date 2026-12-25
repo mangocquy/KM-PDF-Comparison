@@ -4546,7 +4546,7 @@ a.btn{text-decoration:none;color:var(--text)}
     ptable: &#39;&lt;rect x=&quot;3&quot; y=&quot;5&quot; width=&quot;18&quot; height=&quot;14&quot; rx=&quot;1&quot;/&gt;&lt;path d=&quot;M3 10h18M12 10v9&quot;/&gt;&lt;circle cx=&quot;7.5&quot; cy=&quot;14.5&quot; r=&quot;1.4&quot; fill=&quot;currentColor&quot;/&gt;&lt;circle cx=&quot;16.5&quot; cy=&quot;14.5&quot; r=&quot;1.4&quot; fill=&quot;currentColor&quot;/&gt;&#39;,
     table: &#39;&lt;rect x=&quot;3&quot; y=&quot;5&quot; width=&quot;18&quot; height=&quot;14&quot; rx=&quot;1&quot;/&gt;&lt;path d=&quot;M3 10h18M3 14.5h18M12 10v9&quot;/&gt;&#39;,
   };
-  const TOOL_LABEL = { length: &#39;Đường line&#39;, ltable: &#39;Bảng đường line&#39;, dim: &#39;Kích thước&#39;, count: &#39;Điểm&#39;, ptable: &#39;Bảng điểm&#39;, table: &#39;Bảng Zone&#39;, rect: &#39;Chữ nhật&#39;, ellipse: &#39;Elip&#39;, cloud: &#39;Mây&#39;, arrow: &#39;Mũi tên&#39;, highlight: &#39;Tô sáng&#39;, ink: &#39;Vẽ tay&#39;, text: &#39;Chữ&#39;, textbox: &#39;Textbox&#39;, callout: &#39;Callout&#39;, table: &#39;Bảng&#39; };
+  const TOOL_LABEL = { zone: &#39;Diện tích&#39;, hole: &#39;Lỗ mở&#39;, length: &#39;Đường line&#39;, ltable: &#39;Bảng đường line&#39;, dim: &#39;Kích thước&#39;, count: &#39;Điểm&#39;, ptable: &#39;Bảng điểm&#39;, table: &#39;Bảng Zone&#39;, rect: &#39;Chữ nhật&#39;, ellipse: &#39;Elip&#39;, cloud: &#39;Mây&#39;, arrow: &#39;Mũi tên&#39;, highlight: &#39;Tô sáng&#39;, ink: &#39;Vẽ tay&#39;, text: &#39;Chữ&#39;, textbox: &#39;Textbox&#39;, callout: &#39;Callout&#39;, table: &#39;Bảng&#39; };
   // nút nhóm kiểu Photoshop: bấm = chữ nhật mặc định; giữ ~2 giây = menu Zigzag / Tròn / Chữ nhật
   function groupButton(b, tool) {
     b.classList.add(&#39;grp&#39;); let timer = null, held = false;
