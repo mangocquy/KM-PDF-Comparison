@@ -1182,7 +1182,13 @@
     peHover(e);
   }
   function onCtx(e) {
-    e.preventDefault(); closeCtxMenu(); if (S.tool !== 'select' || !S.pdf) return;
+    e.preventDefault(); closeCtxMenu();
+    if (S.draft && isLn(S.draft.tool)) { // đang vẽ tường / line: chuột phải = kết thúc lệnh (giống Esc), giữ phần đã vẽ
+      const d = S.draft, l = d.segs[d.segs.length - 1]; if (l && l.type === 'seg' && same(l.a, l.b)) d.segs.pop();
+      if (d.segs.length) finishDraft(false); else { S.draft = null; drawOverlay(); }
+      return;
+    }
+    if (S.tool !== 'select' || !S.pdf) return;
     if (S.pe) return exitPe();
     const els = document.elementsFromPoint(e.clientX, e.clientY), gz = els.map((x) => x.closest && x.closest('g[data-kind=zone]')).find(Boolean), gi = els.map((x) => x.closest && x.closest('g[data-kind=item]')).find(Boolean);
     if (gz) { const id = +gz.dataset.id; if (!(S.sel && S.sel.kind === 'zone' && S.sel.id === id)) { S.msel = []; S.zsel = []; S.sel = { kind: 'zone', id }; refresh(); } }

@@ -4730,7 +4730,13 @@ a.btn{text-decoration:none;color:var(--text)}
     peHover(e);
   }
   function onCtx(e) {
-    e.preventDefault(); closeCtxMenu(); if (S.tool !== &#39;select&#39; || !S.pdf) return;
+    e.preventDefault(); closeCtxMenu();
+    if (S.draft &amp;&amp; isLn(S.draft.tool)) { // đang vẽ tường / line: chuột phải = kết thúc lệnh (giống Esc), giữ phần đã vẽ
+      const d = S.draft, l = d.segs[d.segs.length - 1]; if (l &amp;&amp; l.type === &#39;seg&#39; &amp;&amp; same(l.a, l.b)) d.segs.pop();
+      if (d.segs.length) finishDraft(false); else { S.draft = null; drawOverlay(); }
+      return;
+    }
+    if (S.tool !== &#39;select&#39; || !S.pdf) return;
     if (S.pe) return exitPe();
     const els = document.elementsFromPoint(e.clientX, e.clientY), gz = els.map((x) =&gt; x.closest &amp;&amp; x.closest(&#39;g[data-kind=zone]&#39;)).find(Boolean), gi = els.map((x) =&gt; x.closest &amp;&amp; x.closest(&#39;g[data-kind=item]&#39;)).find(Boolean);
     if (gz) { const id = +gz.dataset.id; if (!(S.sel &amp;&amp; S.sel.kind === &#39;zone&#39; &amp;&amp; S.sel.id === id)) { S.msel = []; S.zsel = []; S.sel = { kind: &#39;zone&#39;, id }; refresh(); } }
