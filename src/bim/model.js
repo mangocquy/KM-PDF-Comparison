@@ -744,12 +744,12 @@
         const t0 = Math.max(0, Math.min(pr(o.a), pr(o.b))), t1 = Math.min(L, Math.max(pr(o.a), pr(o.b))); if (t1 - t0 < 1) continue; take(pn(o.a), pn(o.a), (t0 + t1) / 2, { t: 'w', id: o.id });
       }
       for (const g of this.grids) { if (g.kind === 'arc') continue; const Lg = dist(g.a, g.b), vg = [(g.b[0] - g.a[0]) / Lg, (g.b[1] - g.a[1]) / Lg]; if (Lg < 1 || Math.abs(vg[0] * n[0] + vg[1] * n[1]) > 0.02) continue; take(pn(g.a), pn(g.a), L / 2, { t: 'g', id: g.id }); }
-      return { len: { a: w.a.slice(), b: w.b.slice(), value: L }, perp: [best[1], best[-1]].filter(Boolean).map((d) => ({ side: d.side, value: d.value, t: d.t, p0: [w.a[0] + u[0] * d.t, w.a[1] + u[1] * d.t], p1: [w.a[0] + u[0] * d.t + n[0] * d.side * d.value, w.a[1] + u[1] * d.t + n[1] * d.side * d.value], tgt: d.tgt })), u, n };
+      return { len: (this.isJoined(w, 'a') && this.isJoined(w, 'b')) ? null : { a: w.a.slice(), b: w.b.slice(), value: L }, perp: [best[1], best[-1]].filter(Boolean).map((d) => ({ side: d.side, value: d.value, t: d.t, p0: [w.a[0] + u[0] * d.t, w.a[1] + u[1] * d.t], p1: [w.a[0] + u[0] * d.t + n[0] * d.side * d.value, w.a[1] + u[1] * d.t + n[1] * d.side * d.value], tgt: d.tgt })), u, n };
     },
     /* đổi chiều dài tường: đầu a đứng yên, đầu b dời; các tường nối ở b đi theo. false nếu cửa không còn đủ chỗ */
     setWallLength(id, len) {
-      const w = this.wall(id); if (!w || !(len >= 1)) return false; const L = this.length(w), u = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L], p = [w.a[0] + u[0] * len, w.a[1] + u[1] * len], snap = this.walls.map((o) => [o, o.a.slice(), o.b.slice()]);
-      if (!this.moveEndpoint(id, 'b', p)) return false; const fits = (x) => this.length(x) > 1 && this.openingsOf(x.id).every((q) => q.t - q.w / 2 >= -0.5 && q.t + q.w / 2 <= this.length(x) + 0.5);
+      const w = this.wall(id); if (!w || !(len >= 1)) return false; const L = this.length(w), jA = this.isJoined(w, 'a'), jB = this.isJoined(w, 'b'); if (jA && jB) return false; const end = jB ? 'a' : 'b', fix = end === 'b' ? w.a : w.b, u = end === 'b' ? [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L] : [(w.a[0] - w.b[0]) / L, (w.a[1] - w.b[1]) / L], p = [fix[0] + u[0] * len, fix[1] + u[1] * len], snap = this.walls.map((o) => [o, o.a.slice(), o.b.slice()]);
+      if (!this.moveEndpoint(id, end, p)) return false; const fits = (x) => this.length(x) > 1 && this.openingsOf(x.id).every((q) => q.t - q.w / 2 >= -0.5 && q.t + q.w / 2 <= this.length(x) + 0.5);
       if (!this.walls.every(fits)) { for (const [o, a, b] of snap) { o.a = a; o.b = b; } return false; } return true;
     },
     /* tịnh tiến tường theo vec; tường nối ở hai đầu mút đi theo (giữ nguyên nối góc) */

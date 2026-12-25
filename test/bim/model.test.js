@@ -414,3 +414,12 @@ test('kích thước tạm của tường: dài, khoảng cách tới tường s
   d.addOpening('door', wid, 2000); assert.equal(d.setWallLength(wid, 100), false);
   assert.equal(d.flipWall(wid), true); assert.deepEqual(d.walls[1].a, [5000, 1000]); assert.equal(d.openings[0].t, 3000);
 });
+
+test('kích thước tạm: phòng kín không hiện dim chiều dài; đầu tự do giãn, đầu nối khóa', () => {
+  const d = new M.BimDoc(); d.addWall([0, 0], [4000, 0], 1); d.addWall([4000, 0], [4000, 3000], 1); d.addWall([4000, 3000], [0, 3000], 1); d.addWall([0, 3000], [0, 0], 1);
+  const id = d.walls[0].id; assert.equal(d.tempDimsWall(id, 1, d.vrZ(1)).len, null); assert.equal(d.setWallLength(id, 3000), false);
+  const e = new M.BimDoc(); e.addWall([0, 0], [5000, 0], 1); e.addWall([0, 0], [0, 3000], 1); const w = e.walls[1], wid = w.id;
+  assert.equal(e.setWallLength(wid, 2000), true); assert.deepEqual(e.walls[1].a, [0, 0]); assert.deepEqual(e.walls[1].b, [0, 2000]);
+  const f = new M.BimDoc(); f.addWall([0, 0], [5000, 0], 1); f.addWall([5000, 0], [5000, 3000], 1); f.walls[0].b = [5000, 0];
+  const g = new M.BimDoc(); g.addWall([1000, 0], [1000, 3000], 1); g.addWall([1000, 3000], [4000, 3000], 1); assert.equal(g.setWallLength(g.walls[0].id, 2000), true); assert.deepEqual(g.walls[0].a, [1000, 1000]); assert.deepEqual(g.walls[0].b, [1000, 3000]);
+});
